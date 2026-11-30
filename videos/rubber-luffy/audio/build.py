@@ -14,6 +14,24 @@ N = ns(DUR)
 
 def buf(): return np.zeros((2, N + ns(3.0)))
 
+import subprocess
+from engine.dsp import fades as _fades
+_cache = {}
+def real(name, a, b, rms_db=-20.0, fin=0.02, fout=0.15, low=None):
+    """a trimmed, loudness-matched clip from sfx/real/<name>.mp3 (falls back to silence if the file is missing)"""
+    path = os.path.join(ROOT, "sfx", "real", f"{name}.mp3")
+    if not os.path.exists(path):
+        print(f"NOTE: sfx/real/{name}.mp3 missing — slot left to the synth fallback"); return None
+    if path not in _cache:
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", str(SR), "-f", "s16le", "-"], capture_output=True).stdout
+        _cache[path] = np.frombuffer(raw, np.int16).astype(float) / 32768.0
+    x = _cache[path][ns(a):ns(b)].copy()
+    if low: x = lp(x, low, 2)
+    x *= dbg(rms_db) / (np.sqrt(np.mean(x ** 2)) + 1e-12)
+    return _fades(x, fin, fout)
+def either(real_clip, synth):
+    return real_clip if real_clip is not None else synth
+
 def sfx_track():
     r = rng(11); B = buf()
     P = lambda x, t, g=1.0, p=0.0: place(B, pan(x, p) if np.ndim(x) == 1 else x, t, g)
@@ -27,11 +45,11 @@ def sfx_track():
     P(S.whip(r), 2.80, 0.6); P(S.boing(r, 0.7, 120, 480), 2.92, 0.7)
     P(S.thwip(r), 4.28, 0.7); P(S.sparkle(r), 5.72, 0.5, 0.4); P(S.whip(r), 5.95, 0.6)
     # S4 car pass, tyre sizzle on "hot" / "bending"
-    P(S.car_by(r, 3.4), 6.06, 0.75); P(S.sizzle(r, 0.6), 7.34, 0.35, 0.2); P(S.sizzle(r, 0.6), 8.58, 0.35, 0.2)
+    P(either(real("car_pass", 6.05, 9.45, -20, 0.3, 0.4), S.car_by(r, 3.4)), 6.06, 0.75); P(S.car_by(r, 3.4), 6.06, 0.25); P(S.sizzle(r, 0.6), 7.34, 0.35, 0.2); P(S.sizzle(r, 0.6), 8.58, 0.35, 0.2)
     # S5 rubber band creak, warm fwoom on "heat"
     P(S.stretch_creak(r, 2.3, 20, 90), 9.5, 0.45); P(S.warm_fwoom(r), 11.74, 0.6)
     # S6 single punch, bag creak, seagull
-    P(S.punch(r, 0.8), 12.58, 0.7); P(S.bag_creak(r), 12.65, 0.6, 0.3); P(S.seagull(r), 12.95, 0.5, 0.6)
+    P(S.punch(r, 0.8), 12.58, 0.7); P(S.bag_creak(r), 12.65, 0.6, 0.3); P(either(real("seagulls", 4.35, 5.45, -22, 0.05, 0.25), S.seagull(r)), 12.95, 0.55, 0.6)
     # S7 crash-zoom whoosh, machine-gun Gatling, counter stamps, impact on "hundreds"
     P(S.whoosh(r, 0.35, 400, 4000, 0.8), 13.30, 0.6)
     for k, tk in enumerate(np.arange(13.62, 16.55, 0.07)):
@@ -60,12 +78,15 @@ def sfx_track():
     P(S.whoosh(r, 0.18, 1500, 6000), 30.12, 0.4)  # crash zoom on the eyes
     P(S.rubber_snap(r), 31.16, 1.0); P(S.impact_boom(r, 0.6), 31.16, 0.6); P(S.spin_whirr(r, 0.5), 31.22, 0.6)
     # S15 distant thunder as the storm creeps in, wind starts
-    P(S.thunder(r, 3.0, 0.0), 34.40, 0.55); P(S.wind(r, 6.0, 1.0, 600), 33.5, 0.25)
+    P(either(real("storm", 0.0, 3.2, -24, 0.4, 0.8, low=900), S.thunder(r, 3.0, 0.0)), 34.40, 0.7); P(either(real("wind", 0.0, 6.0, -26, 0.8, 0.6), S.wind(r, 6.0, 1.0, 600)), 33.5, 0.6)
     # S16 electric hum rising + dial ticks as the needle climbs
     P(S.elec_hum(r, 3.0, 1.0), 35.30, 0.35); P(S.dial_ticks(r, np.arange(0, 2.0, 0.18), 2.0), 35.40, 1.0, 0.3)
+    # storm bed from the sky dive through Enel (rain + wind), cut by the white-out
+    P(either(real("storm", 4.0, 11.4, -30, 1.0, 0.05), np.zeros(1)), 40.6, 0.8)
+    P(either(real("seagulls", 1.0, 3.0, -34, 0.3, 0.6), np.zeros(1)), 0.4, 0.6, -0.5)
     # S17 crackle building, glass crack + ping on "million", impact
     P(S.crackle(r, 1.9, 60), 38.30, 0.5); P(S.reverse_swell(r, 0.4), 39.86, 0.5)
-    P(S.glass_crack(r), 40.26, 0.8); P(S.ping(r, 2900), 40.30, 0.6, 0.6); P(S.impact_boom(r, 0.8), 40.26, 0.7)
+    P(either(real("glass", 15.98, 17.40, -16, 0.002, 0.3), S.glass_crack(r)), 40.24, 0.9); P(S.ping(r, 2900), 40.30, 0.6, 0.6); P(S.impact_boom(r, 0.8), 40.26, 0.7)
     # S18 dive: wind rush + crackle trail
     P(S.wind_rush(r, 2.8), 40.90, 0.7); P(S.crackle(r, 2.7, 25, False), 40.95, 0.25)
     # S19 sizzling rubber + gulp
@@ -75,11 +96,11 @@ def sfx_track():
     # S21 charge whine, BZZT crackle, white-out zap
     P(S.charge_whine(r, 0.4), 47.62, 0.6); P(S.crackle(r, 0.4, 200), 47.65, 0.5); P(S.zap(r, 0.6), 48.0, 0.8)
     # S22 THE thunderclap + 3 impact frames, smoke sizzle, hat flutter
-    P(S.reverse_swell(r, 0.25), 48.99, 0.6); P(widen(S.thunder(r, 4.0, 1.0), r), 49.24, 1.4)
+    P(S.reverse_swell(r, 0.25), 48.99, 0.6); P(widen(S.thunder(r, 4.0, 1.0), r), 49.24, 1.1); P(either(real("storm", 0.0, 4.0, -16, 0.005, 1.2), None if False else np.zeros(1)), 49.24, 0.9)
     P(S.impact_boom(r, 1.2), 49.24, 0.9)
     P(S.sizzle(r, 1.5), 49.5, 0.35); P(S.whoosh(r, 1.2, 400, 900, 0.3), 49.4, 0.2, -0.4)
     # S23 KO: ringing + wind
-    P(S.tinnitus(r, 1.6), 50.75, 0.8); P(S.wind(r, 2.5, 1.0, 500, 0.2), 50.8, 0.2)
+    P(S.tinnitus(r, 1.6), 50.75, 0.8); P(either(real("wind", 3.0, 5.6, -28, 0.4, 0.5), S.wind(r, 2.5, 1.0, 500, 0.2)), 50.8, 0.5)
     # S24 "Unless…": heartbeat on the hat twitch, light-leak shimmer
     P(S.heartbeat(r, 0.9), 52.00, 1.0); P(S.shimmer(r, 1.2), 52.2, 0.35, 0.2)
     # S25 teaser: second heartbeat, riser into the cut

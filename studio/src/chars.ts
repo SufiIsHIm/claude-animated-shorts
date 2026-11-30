@@ -150,7 +150,47 @@ const sweatPts = (x: number, y: number, r: number): P[] => [[x, y - 2 * r], ...e
 
 // ---------------- costumes ----------------
 export type Who = "hero" | "doctor" | "enel" | "gear5";
-type Pose = { face: Face; arm?: "down" | "wave" | "thumb" | "point" | "punch" | "hips"; blink?: boolean; bob?: number; noHat?: boolean };
+export type Hand = "fist" | "open" | "point" | "thumb" | "grip";
+/** sh: shoulder angle in degrees (0 = hanging down, 90 = straight out sideways, 180 = straight up);
+ *  el: elbow bend added on top (same direction); reach 0..1 = punching toward the camera (foreshortened, bigger fist) */
+export type Arm = { sh: number; el: number; hand?: Hand; reach?: number };
+export type Arms = [Arm, Arm];
+type Legacy = "down" | "wave" | "thumb" | "point" | "punch" | "hips";
+type Pose = { face: Face; arm?: Legacy; arms?: Arms; blink?: boolean; bob?: number; noHat?: boolean };
+const LEGACY: Record<Legacy, Arm> = {
+  down: { sh: 12, el: 8, hand: "open" }, wave: { sh: 130, el: 35, hand: "open" }, thumb: { sh: 55, el: 85, hand: "thumb" },
+  point: { sh: 150, el: 10, hand: "point" }, punch: { sh: 85, el: 0, hand: "fist" }, hips: { sh: 40, el: -95, hand: "fist" },
+};
+const legacyArm = (k: Legacy, side: number, who: string): Arm => (who === "enel" && side < 0 ? { sh: 32, el: -22, hand: "grip" } : LEGACY[k]);
+const UPPER = 92, FORE = 92;
+/** canvas direction for an angle measured from "down", mirrored per side */
+const adir = (deg: number, side: number): P => [side * Math.sin(rad(deg)), Math.cos(rad(deg))];
+const armGeo = (a: Arm, side: number, x0: number, y0: number) => {
+  const reach = a.reach ?? 0, fs = 1 - 0.55 * reach;
+  const d1 = adir(a.sh, side), d2 = adir(a.sh + a.el, side);
+  const elbow: P = [x0 + d1[0] * UPPER * fs, y0 + d1[1] * UPPER * fs];
+  const wrist: P = [elbow[0] + d2[0] * FORE * fs, elbow[1] + d2[1] * FORE * fs];
+  // quadratic through the elbow: soft noodle bend
+  const c: P = [2 * elbow[0] - (x0 + wrist[0]) / 2, 2 * elbow[1] - (y0 + wrist[1]) / 2];
+  const path: P[] = [];
+  for (let i = 0; i <= 14; i++) { const t = i / 14, u = 1 - t; path.push([u * u * x0 + 2 * u * t * c[0] + t * t * wrist[0], u * u * y0 + 2 * u * t * c[1] + t * t * wrist[1]]); }
+  return { path, wrist, dir: d2 };
+};
+const drawHand = (p: Pen, w: P, d: P, hand: Hand, sc: number, side: number) => {
+  const ang = Math.atan2(d[1], d[0]), deg = (ang * 180) / Math.PI;
+  const at = (fwd: number, sideOff: number): P => [w[0] + d[0] * fwd - d[1] * sideOff, w[1] + d[1] * fwd + d[0] * sideOff];
+  if (hand === "open") {
+    const c = at(12 * sc, 0);
+    p.ell(c[0], c[1], 21 * sc, 15 * sc, INK, 0, 0, 360, deg);
+    const th = at(4 * sc, -side * 15 * sc);
+    p.ell(th[0], th[1], 9 * sc, 6 * sc, INK, 0, 0, 360, deg - side * 50);
+    return;
+  }
+  const c = at(6 * sc, 0);
+  p.ell(c[0], c[1], 19 * sc, 17 * sc, INK, 0, 0, 360, deg);
+  if (hand === "point") { const tip = at(44 * sc, -side * 4 * sc); p.stroke([at(14 * sc, -side * 4 * sc), tip], 10 * sc); }
+  if (hand === "thumb") p.stroke([[c[0], c[1] - 6 * sc], [c[0] + side * 2 * sc, c[1] - 36 * sc]], 12 * sc);
+};
 
 const COL = {
   vest: "#d8343a", shorts: "#2f5fae", sandal: "#c9935a", straw: "#efc95a", strawDark: "#c99a32", band: "#d02c33", hair: "#1d1a22",
@@ -257,31 +297,20 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
   }
   if (who !== "doctor") p.crescent(torso, "#000", 0.28);
   p.shape(torso, null, 14);
-  // arms
-  const sh: P = [cx, chest + 26];
-  for (const s of [-1, 1]) {
-    const a0: P = [sh[0] + s * torsoW * 0.42, sh[1]];
-    let pts: P[];
-    const arm = s > 0 ? pose.arm ?? "down" : "down";
-    if (who === "enel" && s < 0) {
-      const hand: P = [a0[0] - 70, a0[1] + 120];
-      p.stroke([a0, [a0[0] - 60, a0[1] + 40], hand], limbW);
-      staff(p, hand[0], hand[1]);
-      p.dot(hand[0], hand[1], 17);
-      continue;
-    }
-    if (arm === "wave") pts = [a0, [a0[0] + 70, a0[1] - 40], [a0[0] + 90, a0[1] - 140]];
-    else if (arm === "thumb") pts = [a0, [a0[0] + 80, a0[1] + 30], [a0[0] + 110, a0[1] - 30]];
-    else if (arm === "point") pts = [a0, [a0[0] + 70, a0[1] - 50], [a0[0] + 120, a0[1] - 150]];
-    else if (arm === "punch") pts = [a0, [a0[0] + 120, a0[1] - 10], [a0[0] + 230, a0[1] - 20]];
-    else if (arm === "hips") pts = [a0, [a0[0] + s * 60, a0[1] + 70], [a0[0] + s * 10, a0[1] + 130]];
-    else pts = [a0, [a0[0] + s * 34, a0[1] + 90], [a0[0] + s * 30, a0[1] + 170]];
-    p.stroke(pts, limbW);
-    const hand = pts[pts.length - 1];
-    p.dot(hand[0], hand[1], arm === "punch" ? 22 : 15);
-    if (arm === "thumb") p.stroke([[hand[0], hand[1]], [hand[0] - 2, hand[1] - 30]], 12);
-    if (arm === "point") p.stroke([[hand[0], hand[1]], [hand[0] + 10, hand[1] - 34]], 10);
-  }
+  // arms: two-joint rig (shoulder angle + elbow bend), noodle curve, oriented hands.
+  // Raised arms are drawn after the head so a hand lifted above the face stays visible.
+  const arms: Arms = pose.arms ?? [legacyArm("down", -1, who), legacyArm(pose.arm ?? "down", 1, who)];
+  const shY = chest + 26;
+  const geo = arms.map((a, i) => armGeo(a, i ? 1 : -1, cx + (i ? 1 : -1) * torsoW * 0.42, shY));
+  const raised = (a: Arm) => a.sh + a.el > 125 || (a.reach ?? 0) > 0.45; // raised or punching at the lens -> in front of the head
+  const drawArm = (i: number) => {
+    const a = arms[i], gm = geo[i];
+    p.stroke(gm.path, limbW);
+    if (who === "enel" && i === 0) staff(p, gm.wrist[0], gm.wrist[1]);
+    drawHand(p, gm.wrist, gm.dir, a.hand ?? "fist", 1 + 2.2 * (a.reach ?? 0), i ? 1 : -1);
+  };
+  [0, 1].forEach((i) => { if (!raised(arms[i])) drawArm(i); });
+  const lateArms = [0, 1].filter((i) => raised(arms[i]));
   // head
   const head = headPts(cx, hc, R);
   if (who === "enel") {
@@ -336,6 +365,7 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
     p.ell(cx + 0.82 * R, hc - 0.42 * R, 0.16 * R, 0.13 * R, COL.wrap, 10);
   }
   drawFace(p, cx, hc + 8, R, pose.blink ? { ...pose.face, eyes: "closed" } : pose.face);
+  const finishArms = () => lateArms.forEach(drawArm);
   if (who === "hero" || who === "gear5") {
     // scar under the character's left eye (viewer's right): curved line + stitches
     const u = R / 50, sx = cx + 17 * u, sy = hc + 8 + 6.5 * u;
@@ -363,4 +393,5 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
     p.arc(cx, chest + 36, 46, 50, 10, 170, 7, "#3a3a46");
     p.dot(cx + 40, chest + 92, 11, "#c0c4cc");
   }
+  finishArms();
 };
