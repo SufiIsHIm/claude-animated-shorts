@@ -202,7 +202,7 @@ const SH: Shot[] = [
       zoom(g, T > 30.1 ? 1.8 : 1.3, 360, 700, () => put(g, "hero", 380, 1750, 0.95, T > 30.1 ? "shock" : "worried", "punch"));
       g.strokeStyle = "#22161f"; g.lineWidth = 18; g.beginPath(); g.moveTo(600, 1100); g.lineTo(W, 1100 + Math.sin(f * 3) * 6); g.stroke(); g.restore();
     } else {
-      put(g, "hero", W / 2, 1750, 0.95, "shock", "down", { rot: (T - 31.16) * 14 });
+      put(g, "hero", W / 2, 1750, 0.95, "dazed", "down", { rot: (T - 31.16) * 14 });
       sfxCard(g, "SNAP!", W / 2, 600, 1.5);
     }
   } },
@@ -252,7 +252,7 @@ const SH: Shot[] = [
   } },
   { id: "S22", a: 49.24, b: 50.79, note: "Impact frames · Luffy flat & smoking · hat floats down onto his face", impacts: [49.27, 49.37, 49.47], draw: (g, t, T, f) => {
     deck(g, T, 0.6); g.fillStyle = "#3a2a20"; g.beginPath(); g.ellipse(W / 2, 1500, 420, 110, 0, 0, Math.PI * 2); g.fill();
-    put(g, "hero", W / 2 + 300, 1560, 0.8, "shock", "down", { rot: -Math.PI / 2, noHat: true });
+    put(g, "hero", W / 2 + 300, 1560, 0.8, "ko", "down", { rot: -Math.PI / 2, noHat: true });
     for (let i = 0; i < 6; i++) { g.fillStyle = "rgba(90,90,100,0.5)"; g.beginPath(); g.arc(380 + i * 70, 1350 - ((t * 160 + i * 60) % 400), 50, 0, Math.PI * 2); g.fill(); }
     const hy = lerp(300, 1500, ease(t / 1.4)), hx = 386 + Math.sin(t * 4) * 120 * (1 - ease(t / 1.4));
     g.fillStyle = "#efc95a"; g.strokeStyle = "#22161f"; g.lineWidth = 10; g.beginPath(); g.ellipse(hx, hy, 190, 45, Math.sin(t * 4) * 0.3, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -261,13 +261,13 @@ const SH: Shot[] = [
   { id: "S23 KO", a: 50.79, b: 51.69, note: "World freezes grey · slow push-in on the hat over his face", draw: (g, t, T, f) => {
     zoom(g, lerp(1.2, 1.5, t / 0.9), 386, 1500, () => {
       deck(g, 50.79, 0.6); g.fillStyle = "#3a2a20"; g.beginPath(); g.ellipse(W / 2, 1500, 420, 110, 0, 0, Math.PI * 2); g.fill();
-      put(g, "hero", W / 2 + 300, 1560, 0.8, "shock", "down", { rot: -Math.PI / 2, noHat: true }); hatOn(g, 386, 1500, 0);
+      put(g, "hero", W / 2 + 300, 1560, 0.8, "ko", "down", { rot: -Math.PI / 2, noHat: true }); hatOn(g, 386, 1500, 0);
     });
     grey(g, 1);
   } },
   { id: "S24", a: 51.69, b: 52.6, note: "\"Unless…\" · the hat twitches · heartbeat · light leaks under the brim", draw: (g, t, T, f) => {
     zoom(g, lerp(1.5, 1.8, t / 0.9), 386, 1500, () => {
-      deck(g, 50.79, 0.6); put(g, "hero", W / 2 + 300, 1560, 0.8, "shock", "down", { rot: -Math.PI / 2, noHat: true });
+      deck(g, 50.79, 0.6); put(g, "hero", W / 2 + 300, 1560, 0.8, "ko", "down", { rot: -Math.PI / 2, noHat: true });
       glow(g, 386, 1540, 300 * ease(t / 0.9), "rgba(255,255,255,0.95)");
       hatOn(g, 386, 1500, (T > 52.0 && T < 52.15) ? 1 : 0);
     });

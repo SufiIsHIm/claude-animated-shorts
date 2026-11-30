@@ -10,7 +10,7 @@ const TONGUE = "#e8707a";
 type P = [number, number];
 const rad = (d: number) => (d * Math.PI) / 180;
 
-export type Eyes = "dot" | "half" | "happy" | "closed" | "ring" | "wink" | "side" | "squint" | "o";
+export type Eyes = "dot" | "half" | "happy" | "closed" | "ring" | "wink" | "side" | "squint" | "o" | "x" | "spiral";
 export type Mouth = "line" | "smile" | "grin" | "bigGrin" | "o" | "O" | "frown" | "teeth" | "wave" | "smirk";
 export type Brows = "flat" | "up" | "angry" | "worried" | "raised1" | "none";
 export type Face = { eyes: Eyes; mouth: Mouth; brows: Brows; sweat?: boolean; look?: number };
@@ -26,6 +26,8 @@ export const FACES: Record<string, Face> = {
   angry: { eyes: "squint", mouth: "teeth", brows: "angry" },
   confident: { eyes: "dot", mouth: "grin", brows: "flat" },
   talk: { eyes: "dot", mouth: "o", brows: "up" },
+  ko: { eyes: "x", mouth: "wave", brows: "none" },
+  dazed: { eyes: "spiral", mouth: "wave", brows: "worried" },
 };
 
 export class Pen {
@@ -104,6 +106,8 @@ export const drawFace = (p: Pen, cx: number, cy: number, R: number, f: Face, til
       case "happy": p.arc(x, ey + 4 * u, 8 * u, 6.5 * u, 200, 340, 3.8 * u); break;
       case "closed": p.stroke([[x - 8 * u, ey + u], [x + 8 * u, ey + u]], 3.6 * u); break;
       case "ring": p.ell(x, ey, 11 * u, 11 * u, WHITE, 3 * u); p.dot(x + look * 0.5, ey, 3.2 * u); break;
+      case "x": p.stroke([[x - 7 * u, ey - 7 * u], [x + 7 * u, ey + 7 * u]], 3.8 * u); p.stroke([[x + 7 * u, ey - 7 * u], [x - 7 * u, ey + 7 * u]], 3.8 * u); break;
+      case "spiral": { const sp: P[] = []; for (let k = 0; k < 40; k++) { const a = k * 0.45 * s, rr = k * 0.28 * u; sp.push([x + Math.cos(a) * rr, ey + Math.sin(a) * rr]); } p.stroke(sp, 2.6 * u); break; }
     }
     // brows
     const by = ey - 15 * u, bw = 4.4 * u;
