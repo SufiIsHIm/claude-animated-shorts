@@ -1,0 +1,12 @@
+{
+ "voice": "voice/voice_locked.wav",
+ "words": "voice/words_locked.json",
+ "laugh": {
+  "file": "audio/sfx/gear5_laugh2_faded.wav",
+  "start": 52.05,
+  "end": 55.231,
+  "fade_in": 1.1,
+  "gain_db": -4
+ },
+ "video_end": 55.281
+}
