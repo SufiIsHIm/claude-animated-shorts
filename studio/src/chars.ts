@@ -13,7 +13,7 @@ const rad = (d: number) => (d * Math.PI) / 180;
 export type Eyes = "dot" | "half" | "happy" | "closed" | "ring" | "wink" | "side" | "squint" | "o" | "x" | "spiral" | "red";
 export type Mouth = "line" | "smile" | "grin" | "bigGrin" | "o" | "O" | "frown" | "teeth" | "wave" | "smirk" | "toothy";
 export type Brows = "flat" | "up" | "angry" | "worried" | "raised1" | "none";
-export type Face = { eyes: Eyes; mouth: Mouth; brows: Brows; sweat?: boolean; look?: number };
+export type Face = { eyes: Eyes; mouth: Mouth; brows: Brows; sweat?: boolean; look?: number; pupil?: number };
 
 export const FACES: Record<string, Face> = {
   neutral: { eyes: "dot", mouth: "line", brows: "flat" },
@@ -92,6 +92,20 @@ const headPts = (cx: number, cy: number, R: number): P[] => {
 };
 
 // ---------------- face ----------------
+/** reference-style eye: white sclera, outline, pupil with highlight, upper lid; lid 0 open .. 1 shut */
+const realEye = (p: Pen, x: number, ey: number, u: number, look: number, lid: number, pupil = 1) => {
+  const rx = 8.5 * u, ry = 10 * u, px = x + look * 0.55, py = ey + 1.5 * u;
+  p.ell(x, ey, rx, ry, WHITE, 0);
+  p.clip(ellPts(x, ey, rx, ry), () => {
+    p.ell(px, py, 5.6 * u * pupil, 6.4 * u * pupil, INK, 0);
+    p.dot(px + 1.8 * u, py - 2.4 * u, 1.7 * u, WHITE);
+    if (lid > 0) p.ell(x, ey - ry, rx * 1.3, ry * 2 * lid, SKIN_LID, 0);
+  });
+  p.ell(x, ey, rx, ry, null, 2.4 * u);
+  const ly = ey - ry + 2 * ry * lid;
+  p.arc(x, lid > 0 ? ly : ey, rx + 0.5 * u, lid > 0 ? 1.5 * u : ry, lid > 0 ? 180 : 200, lid > 0 ? 360 : 340, 3.6 * u);
+};
+let SKIN_LID = "#ffd9b8";
 export const drawFace = (p: Pen, cx: number, cy: number, R: number, f: Face, tilt = 0) => {
   const u = R / 50, look = (f.look ?? 0) * 4 * u, ey = cy - 2 * u, ex = 15 * u;
   for (const s of [-1, 1]) {
@@ -99,14 +113,13 @@ export const drawFace = (p: Pen, cx: number, cy: number, R: number, f: Face, til
     let kind = f.eyes;
     if (kind === "wink") kind = s < 0 ? "happy" : "dot";
     switch (kind) {
-      case "dot": p.ell(x, ey, 4.2 * u, 6 * u, INK, 0); break;
+      case "dot": case "side": realEye(p, x, ey, u, look, 0, f.pupil); break;
+      case "half": realEye(p, x, ey, u, look, 0.5, f.pupil); break;
+      case "squint": realEye(p, x, ey, u, look, 0.7, f.pupil); break;
       case "o": p.ell(x, ey, 7 * u, 7 * u, WHITE, 2.6 * u); p.dot(x, ey, 3 * u); break;
-      case "side": p.ell(x, ey, 4.2 * u, 6 * u, INK, 0); break;
-      case "half": p.ell(x + 1.5 * u, ey + u, 7.5 * u, 6 * u, INK, 0, 0, 180); p.stroke([[x - 9 * u, ey + u], [x + 9 * u, ey + u]], 3.6 * u); break;
-      case "squint": p.ell(x, ey + u, 7 * u, 3 * u, INK, 0, 0, 180); p.stroke([[x - 9 * u, ey + u], [x + 9 * u, ey + u]], 3.6 * u); break;
       case "happy": p.arc(x, ey + 4 * u, 8 * u, 6.5 * u, 200, 340, 3.8 * u); break;
       case "closed": p.stroke([[x - 8 * u, ey + u], [x + 8 * u, ey + u]], 3.6 * u); break;
-      case "ring": p.ell(x, ey, 11 * u, 11 * u, WHITE, 3 * u); p.dot(x + look * 0.5, ey, 3.2 * u); break;
+      case "ring": p.ell(x, ey, 11 * u, 12 * u, WHITE, 2.6 * u); p.dot(x + look * 0.5, ey, 2.4 * u); break;
       case "red": p.ell(x, ey, 10 * u, 9 * u, WHITE, 3 * u); p.ell(x + look * 0.4, ey + u, 6 * u, 6 * u, "#d23a4a", 0); p.dot(x + look * 0.4, ey + u, 2.6 * u); break;
       case "x": p.stroke([[x - 7 * u, ey - 7 * u], [x + 7 * u, ey + 7 * u]], 3.8 * u); p.stroke([[x + 7 * u, ey - 7 * u], [x - 7 * u, ey + 7 * u]], 3.8 * u); break;
       case "spiral": { const sp: P[] = []; for (let k = 0; k < 40; k++) { const a = k * 0.45 * s, rr = k * 0.28 * u; sp.push([x + Math.cos(a) * rr, ey + Math.sin(a) * rr]); } p.stroke(sp, 2.6 * u); break; }
@@ -122,7 +135,8 @@ export const drawFace = (p: Pen, cx: number, cy: number, R: number, f: Face, til
       case "none": break;
     }
   }
-  const mx = cx + look * 0.6, my = cy + 20 * u, mw = 3.8 * u;
+  p.arc(cx + look * 0.8 + 2 * u, cy + 8 * u, 3 * u, 3.2 * u, -40, 120, 2.4 * u); // nose
+  const mx = cx + look * 0.6, my = cy + 22 * u, mw = 3.6 * u;
   switch (f.mouth) {
     case "line": p.stroke([[mx - 6 * u, my], [mx + 6 * u, my]], mw); break;
     case "smile": p.arc(mx, my - 4 * u, 9 * u, 5 * u, 20, 160, mw); break;
@@ -326,7 +340,16 @@ export const strawHat = (p: Pen, cx: number, brimY: number, R: number) => {
   p.shape(dome, null, 14);
 };
 
+const SKINS: Record<Who, string> = { hero: "#ffd2a8", doctor: "#ffe0c4", enel: "#ffe6cf", gear5: "#ffffff" };
+const SLEEVE: Partial<Record<Who, string>> = { doctor: "#eef2f7" };
+const LEGCOL: Partial<Record<Who, string>> = { doctor: "#3d4256" };
+/** outlined coloured limb (ink rim + fill + soft shade line) */
+const limb = (p: Pen, pts: P[], w: number, col: string) => {
+  p.stroke(pts, w + 9); p.stroke(pts, w, col);
+  p.g.save(); p.g.globalAlpha = 0.25; p.stroke(pts.map(([x, y]) => [x + w * 0.22, y + w * 0.1] as P), w * 0.35, "#5a2a3a"); p.g.restore();
+};
 export const drawChar = (p: Pen, who: Who, pose: Pose) => {
+  const skin = SKINS[who]; SKIN_LID = skin;
   const sole = 975, R = 132, bob = pose.bob ?? 0;
   const legH = 230, torsoH = 230, torsoW = 150;
   const hip = sole - legH + bob, chest = hip - torsoH, hc = chest - R * 0.82, cx = 300;
@@ -335,7 +358,7 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
   // legs (bent "noodle" knees)
   for (const s of [-1, 1]) {
     const x = cx + s * 38;
-    p.stroke([[x, hip - 10], [x + s * 14, hip + legH * 0.5], [x + s * 4, sole - 12]], limbW);
+    limb(p, [[x, hip - 10], [x + s * 14, hip + legH * 0.5], [x + s * 4, sole - 12]], limbW + 3, LEGCOL[who] ?? skin);
     // feet
     if (who === "hero" || who === "gear5") sandal(p, x + s * 14, sole, s);
     else if (who === "enel") p.ell(x + s * 16, sole - 8, 30, 11, "#8a5a34", 8);
@@ -358,8 +381,8 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
       p.g.fillStyle = g5 ? COL.g5shirt : COL.vest; p.g.fillRect(0, 0, 600, 1000);
       p.g.fillStyle = g5 ? COL.g5shorts : COL.shorts; p.g.fillRect(0, chest + torsoH * 0.68, 600, 400);
       // open vest: white chest V
-      p.shape([[cx - 26, chest - 20], [cx + 26, chest - 20], [cx + 14, chest + torsoH * 0.62], [cx - 14, chest + torsoH * 0.62]], WHITE, 0);
-      p.stroke([[cx - 26, chest - 20], [cx - 14, chest + torsoH * 0.62]], 7); p.stroke([[cx + 26, chest - 20], [cx + 14, chest + torsoH * 0.62]], 7);
+      p.shape([[cx - 24, chest - 20], [cx + 24, chest - 20], [cx + 40, chest + torsoH * 0.62], [cx - 40, chest + torsoH * 0.62]], g5 ? WHITE : SKINS.hero, 0);
+      p.stroke([[cx - 24, chest - 20], [cx - 40, chest + torsoH * 0.62]], 7); p.stroke([[cx + 24, chest - 20], [cx + 40, chest + torsoH * 0.62]], 7);
       p.stroke([[0, chest + torsoH * 0.68], [600, chest + torsoH * 0.68]], 7);
       // sash: yellow (Luffy) / purple (Gear 5)
       p.g.fillStyle = g5 ? COL.g5sash : "#f2c230"; p.g.fillRect(0, chest + torsoH * 0.6, 600, g5 ? 30 : 22);
@@ -411,9 +434,9 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
   const raised = (a: Arm) => a.sh + a.el > 125 || (a.reach ?? 0) > 0.45; // raised or punching at the lens -> in front of the head
   const drawArm = (i: number) => {
     const a = arms[i], gm = geo[i];
-    p.stroke(gm.path, limbW);
+    limb(p, gm.path, limbW + 3, SLEEVE[who] ?? skin);
     if (who === "enel" && i === 0) staff(p, gm.wrist[0], gm.wrist[1]);
-    drawHand(p, gm.wrist, gm.dir, a.hand ?? "fist", 1 + 2.2 * (a.reach ?? 0), i ? 1 : -1, pose.handFill);
+    drawHand(p, gm.wrist, gm.dir, a.hand ?? "fist", 1 + 2.2 * (a.reach ?? 0), i ? 1 : -1, pose.handFill ?? skin);
   };
   const showArm = (i: number) => !pose.skipArms && pose.hideArm !== i;
   [0, 1].forEach((i) => { if (showArm(i) && !raised(arms[i])) drawArm(i); });
@@ -430,8 +453,14 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
     for (const sd of [-1, 1]) cloud(p, cx + sd * 1.42 * R, hc + 0.75 * R, 0.62 * R, sd * 3 + 1);
     cloud(p, cx, hc - 0.55 * R, 1.15 * R, 7, true);
   }
-  p.shape(head, WHITE, 16);
-  p.crescent(head, "#8a7f9a", 0.16);
+  p.shape(head, skin, 16);
+  p.clip(head, () => {                                  // cel shadow on the jaw side + soft cheek warmth
+    p.g.save(); p.g.translate(R * 0.16, R * 0.2); p.shape(headPts(cx, hc, R), null, 0); p.g.restore();
+    const gr = p.g.createRadialGradient(cx - R * 0.35, hc - R * 0.4, R * 0.2, cx, hc, R * 1.25);
+    gr.addColorStop(0, "rgba(255,255,255,0.28)"); gr.addColorStop(0.55, "rgba(255,255,255,0)"); gr.addColorStop(1, "rgba(150,70,80,0.30)");
+    p.g.fillStyle = gr; p.g.fillRect(cx - 2 * R, hc - 2 * R, 4 * R, 4 * R);
+  });
+  p.shape(head, null, 16);
   if (who === "hero") {
     // messy black hair: spiky fringe under the brim + side tufts
     const by = hc - 0.6 * R, spikes: P[] = [[cx - 0.98 * R, by - 4]];
