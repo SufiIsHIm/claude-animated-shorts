@@ -1,6 +1,6 @@
 # Rubber Luffy — "Why Luffy's Rubber Body Wouldn't Save Him"
 
-Status: APPROVED (v1.1: the lightning man is now Enel).
+Status: v1.2: Enel ending + Gear 5 teaser (waiting for approval).
 Target: ~60 s, ~3.4 words/s, one steady narrator voice. Captions on (1–2 words, white with a black outline, ~70% height).
 
 ## Facts (verified)
@@ -39,12 +39,16 @@ Cartoon exaggerations (not claimed as fact): fists steaming and glowing, the exa
 | 14 | A lightning bolt carries about three hundred million. | The dial spins past its maximum and the needle snaps off. |
 | 15 | And it just travelled a kilometre through air to reach you. | The camera flies down a lightning path from the clouds to the deck. |
 | 16 | A few centimetres of rubber won't stop it. | Macro: a thin rubber layer next to a giant bolt. |
-| 17 | So when Enel, the god of lightning, points one finger at him, | Enel on a cloud, drums glowing, lifting one finger, smug. |
-| 18 | Luffy just grins. He thinks he's safe. | The hero grins and waves; the doctor's eyes pop. |
-| (end) | Hard stop on the white flash. | Flash, the straw hat flies up and spins, cut mid-reaction. |
+| 17 | So when Enel points one finger and fires his strongest bolt, | Enel on a cloud, drums glowing; the sky turns purple; a huge bolt forms. |
+| 18 | the rubber doesn't save him. | White flash. Luffy flat on the deck, smoking, spiral eyes; his straw hat floats down onto his face. |
+| — | *(0.5 s near-silence, faint ringing)* | Slow push-in on the hat over his face. |
+| 19 | *(no words)* thump… thump-thump… thump-thump… | The hat twitches on each beat; white light leaks from under the brim. |
+| 20 | "Unless…" | 1.5 s teaser: backlit silhouette rising, white flame-like hair flaring, huge white grin, glowing ring eyes. |
+| (end) | Hard cut to black on the loudest drum beat (loops well). | — |
 
 ## Notes
 - The hook is a strange claim, shown on frame 1.
 - The science term "hysteresis" is never said.
-- The ending matches the railroad's: the biggest visual, mid-reaction, no moral.
+- Ending: the science wins (Luffy loses), then a 1.5 s Gear 5 teaser with an original heartbeat-to-drums rhythm. Sets up a part 2 on the science of Gear 5.
+- The drum rhythm is our own composition, not the anime soundtrack.
 - Character and attack names are said in narration only; no official art, footage or music.
