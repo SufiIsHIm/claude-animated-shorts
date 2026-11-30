@@ -236,3 +236,15 @@ def shimmer(r, dur=1.2):
         p = ping(r, float(r.choice([1568, 1976, 2349, 2637, 3136]))) * 0.25
         i = ns(r.uniform(0, dur * 0.7)); out[i:i + len(p)] += p[: len(out) - i]
     return out
+
+
+def pop(r, f=900, vel=0.6):
+    """bright cartoon pop (bubble / pop-in)"""
+    t = tt(0.12); fr = f * (1 + 1.5 * np.exp(-t / 0.01))
+    return fades(np.sin(phase(fr)) * np.exp(-t / 0.03) * vel + 0.2 * hp(_n(r, len(t)), 3000) * np.exp(-t / 0.004), 0.0005, 0.02)
+
+def swish(r, dur=0.25, up=True):
+    return whoosh(r, dur, 1200 if up else 5000, 5000 if up else 1200, 0.6, 0.8)
+
+def ding(r, f=2093):
+    return 0.5 * modal(0.8, [(f, 1, 0.3), (f * 2.0, 0.3, 0.15), (f * 3.01, 0.15, 0.06)], r)

@@ -105,7 +105,13 @@ def sfx_track():
     P(S.heartbeat(r, 0.9), 52.00, 1.0); P(S.shimmer(r, 1.2), 52.2, 0.35, 0.2)
     # S25 teaser: second heartbeat, riser into the cut
     P(S.heartbeat(r, 1.1), 52.62, 1.0); P(S.riser(r, 2.4), 52.80, 0.45)
-    return B
+    # ---- bright cartoon layer: swish on every shot change, pop on pop-in moments, dings on reveals ----
+    shots = [2.92, 4.26, 6.06, 9.46, 12.08, 13.58, 16.58, 19.64, 21.42, 22.74, 25.36, 27.32, 29.54, 31.62, 34.78, 38.30, 40.90, 43.70, 45.86, 47.64]
+    for k, ts in enumerate(shots): P(S.swish(r, 0.22, k % 2 == 0), ts - 0.12, 0.45, 0.4 * (-1) ** k)
+    for tp in [5.72, 13.36, 25.86, 26.40, 33.80, 35.60, 36.90, 37.18, 46.52]: P(S.pop(r, 700 + 500 * r.random(), 0.7), tp, 0.5, 0.3 * r.standard_normal())
+    for tp in [0.05, 12.62, 22.06, 34.42, 40.30]: P(S.ding(r, 1568 + 500 * r.random()), tp, 0.25, 0.3)
+    for tp in np.arange(27.45, 29.3, 0.37): P(S.pop(r, 500 + 700 * (tp - 27.4) / 2, 0.5), tp, 0.35)   # metre marks popping on the ruler
+    return hp(B, 70, 2)
 
 def duck_env(voice, depth_db=-9.0, att=0.03, rel=0.35):
     """music gain: lowered while the narrator speaks (smooth attack/release)"""
@@ -134,17 +140,19 @@ def main():
     ir = make_ir(1.1, 3, hf=1.4)
     for x, wet in ((sfx, 0.14), (mus, 0.18)):
         x += wet * convolve_st(x, ir)[:, : x.shape[1]]
+    from engine.dsp import peq, shelf
+    mus = shelf(peq(mus, 260, -4.5, 0.8), 3500, 2.5, 'high')
     g = duck_env(voice[0])
     mus *= g[None, :]
-    stems = {"voice": voice * dbg(6), "laugh": laugh * dbg(8.5), "sfx": sfx * dbg(-9), "music": mus * dbg(-12)}
+    stems = {"voice": voice * dbg(6), "laugh": laugh * dbg(8.5), "sfx": sfx * dbg(-9), "music": mus * dbg(-8)}
     mix = sum(stems.values())[:, :N]
     # final: gentle glue limiter -> -14 LUFS, true peak <= -1 dBTP
-    lu = integrated(mix); mix *= dbg(-14.0 - lu)
+    lu = integrated(mix); mix *= dbg(-12.5 - lu)
     for _ in range(4):
         tp = true_peak(mix)
         if tp <= -1.0: break
         mix = np.tanh(mix / dbg(-1.2)) * dbg(-1.2)
-        mix *= dbg(-14.0 - integrated(mix))
+        mix *= dbg(-12.5 - integrated(mix))
     os.makedirs(os.path.join(ROOT, "out"), exist_ok=True)
     for k, s in stems.items(): write_wav(os.path.join(ROOT, "out", f"stem_{k}.wav"), s[:, :N])
     write_wav(os.path.join(ROOT, "out", "mix.wav"), mix)
