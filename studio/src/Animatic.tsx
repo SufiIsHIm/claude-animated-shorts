@@ -2,7 +2,7 @@
 // 2D only (no 3D world yet). Purpose: check pacing, gags and hook before building real scenes.
 import React, { useEffect, useRef } from "react";
 import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame } from "remotion";
-import { Pen, drawChar, FACES, Who } from "./chars";
+import { Pen, drawChar, drawHand, strawHat, FACES, Who } from "./chars";
 import type { Arms } from "./chars";
 import * as M from "./motion";
 import WORDS from "./words_locked.json";
@@ -74,15 +74,142 @@ const sfxCard = (g: G, text: string, x: number, y: number, s: number, col = "#ff
   g.font = "900 150px Impact, 'Arial Black', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
   g.lineJoin = "round"; g.lineWidth = 26; g.strokeStyle = "#22161f"; g.strokeText(text, 0, 0); g.fillStyle = col; g.fillText(text, 0, 0); g.restore();
 };
-const put = (g: G, who: Who, x: number, y: number, s: number, face: keyof typeof FACES, arm?: any, extra: { blink?: boolean; rot?: number; bob?: number; noHat?: boolean } = {}) => {
+const put = (g: G, who: Who, x: number, y: number, s: number, face: keyof typeof FACES, arm?: any, extra: { blink?: boolean; rot?: number; bob?: number; noHat?: boolean; skipArms?: boolean; handFill?: string; hideArm?: number } = {}) => {
   g.save(); g.translate(x, y); if (extra.rot) g.rotate(extra.rot); g.scale(s, s); g.translate(-300, -975);
-  drawChar(new Pen(g), who, { face: FACES[face], ...(Array.isArray(arm) ? { arms: arm as Arms } : { arm }), blink: extra.blink, bob: extra.bob, noHat: extra.noHat }); g.restore();
+  drawChar(new Pen(g), who, { face: FACES[face], ...(Array.isArray(arm) ? { arms: arm as Arms } : { arm }), blink: extra.blink, bob: extra.bob, noHat: extra.noHat, skipArms: extra.skipArms, handFill: extra.handFill, hideArm: extra.hideArm }); g.restore();
 };
 const zoom = (g: G, k: number, cx = W / 2, cy = H / 2, fn: () => void) => { g.save(); g.translate(cx, cy); g.scale(k, k); g.translate(-cx, -cy); fn(); g.restore(); };
 const shake = (g: G, amt: number, f: number) => g.translate(Math.sin(f * 2.1) * amt, Math.cos(f * 1.7) * amt);
 const glow = (g: G, x: number, y: number, r: number, col: string) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
 const heatCol = (k: number) => k < 0.33 ? lerpCol("#ffffff", "#ff7ab8", k / 0.33) : k < 0.66 ? lerpCol("#ff7ab8", "#ff8a1e", (k - 0.33) / 0.33) : lerpCol("#ff8a1e", "#fff3a0", (k - 0.66) / 0.34);
 const blinkAt = (T: number, seed = 0) => ((T + seed) % 3.1) < 0.07;
+
+// ---------- Gatling: stretching rubber arms firing fists in a wide spray ----------
+const rnd = (k: number, j: number) => { const x = Math.sin(k * 127.1 + j * 311.7) * 43758.5453; return x - Math.floor(x); };
+/** front-view fist coming at the lens: knuckles on top, finger creases, thumb tucked across */
+const fistFront = (g: G, x: number, y: number, r: number, fill: string, tilt: number) => {
+  g.save(); g.translate(x, y); g.rotate(tilt); g.lineJoin = "round"; g.lineCap = "round";
+  const lw = Math.max(3, r * 0.12), ink = "#22161f";
+  const blob = (bx: number, by: number, w: number, h: number, rr: number) => { g.beginPath(); g.roundRect(bx - w / 2, by - h / 2, w, h, rr); g.fill(); g.stroke(); };
+  g.fillStyle = fill; g.strokeStyle = ink; g.lineWidth = lw;
+  blob(0, r * 0.15, r * 1.9, r * 1.5, r * 0.5);                                   // back of the hand / palm mass
+  for (let k = 0; k < 4; k++) blob(-r * 0.69 + k * r * 0.46, -r * 0.28 + (k === 0 || k === 3 ? r * 0.06 : 0), r * 0.46, r * 0.95, r * 0.22); // four curled fingers
+  g.lineWidth = lw * 0.55; for (let k = 0; k < 4; k++) { const fx = -r * 0.69 + k * r * 0.46; g.beginPath(); g.moveTo(fx - r * 0.13, -r * 0.08); g.lineTo(fx + r * 0.13, -r * 0.08); g.stroke(); } // middle knuckle creases
+  g.lineWidth = lw; g.beginPath(); g.roundRect(-r * 0.95, r * 0.22, r * 1.25, r * 0.42, r * 0.21); g.fill(); g.stroke(); // thumb wrapped across
+  g.restore();
+};
+/** px,py = character feet anchor, s = character scale (same as put); heat 0..1 tints the fists */
+const gatlingSpray = (g: G, T: number, px: number, py: number, s: number, rate = 26, heat = 0) => {
+  const sh = [[px - 63 * s, py - 434 * s], [px + 63 * s, py - 434 * s]], chest = [px, py - 380 * s];
+  const life = 0.2, k1 = Math.floor(T * rate), items: { e: number; draw: () => void }[] = [];
+  for (let k = k1 - Math.ceil(life * rate) - 2; k <= k1; k++) {
+    const tk = k / rate;
+    for (const [dt, al] of [[0.03, 0.18], [0.015, 0.35], [0, 1]] as [number, number][]) {
+      const u = (T - dt - tk) / life; if (u < 0 || u > 1) continue;
+      const e = Math.sin(Math.PI * Math.min(1, u * 1.25)) ** 0.7;        // fast out, snap back
+      const side = k % 2 ? 1 : -1, s0 = sh[side > 0 ? 1 : 0];
+      const th = (-200 + 220 * rnd(k, 1)) * Math.PI / 180, D = (240 + 420 * rnd(k, 2)) * s;   // wide fan around the upper body
+      const tx = chest[0] + Math.cos(th) * D, ty = chest[1] + Math.sin(th) * D * 0.75 - 60 * s;
+      const fx = s0[0] + (tx - s0[0]) * e, fy = s0[1] + (ty - s0[1]) * e, r = (26 + 70 * e) * s;
+      const bend = (rnd(k, 3) - 0.5) * 120 * s * e;
+      items.push({ e: e + (al < 1 ? -1 : 0), draw: () => {
+        g.save(); g.globalAlpha = al;
+        const mx = (s0[0] + fx) / 2 - (fy - s0[1]) * 0.002 * bend, my = (s0[1] + fy) / 2 + bend * 0.3;
+        g.strokeStyle = "#22161f"; g.lineCap = "round"; g.lineWidth = (17 - 6 * e) * s;
+        g.beginPath(); g.moveTo(s0[0], s0[1]); g.quadraticCurveTo(mx, my, fx, fy); g.stroke();
+        fistFront(g, fx, fy, r, heat > 0 ? heatCol(heat * 0.75) : "#ffffff", (rnd(k, 4) - 0.5) * 0.6);
+        g.restore();
+      } });
+    }
+  }
+  items.sort((a, b) => a.e - b.e).forEach((it) => it.draw());
+};
+/** anime steam: outlined puffy wisps that rise, curl and fade (x,y = source) */
+const steam = (g: G, x: number, y: number, T: number, amount: number, spread = 80, scale = 1) => {
+  if (amount <= 0) return;
+  for (let k = 0; k < 7; k++) {
+    const a = ((T * 0.85 + k / 7) % 1), sx = x + (rnd(k, 9) - 0.5) * spread + Math.sin(a * 5 + k) * 30 * a * scale;
+    const sy = y - a * 320 * scale, r = (16 + 46 * a) * scale, al = amount * (1 - a) ** 1.2;
+    g.save(); g.globalAlpha = al; g.lineWidth = 4 * scale; g.strokeStyle = "rgba(120,110,140,0.9)"; g.fillStyle = "#ffffff";
+    const bumps: [number, number, number][] = [[0, 0, r], [-r * 0.7, r * 0.25, r * 0.65], [r * 0.7, r * 0.2, r * 0.6], [r * 0.2, -r * 0.55, r * 0.55]];
+    for (const [bx, by, br] of bumps) { g.beginPath(); g.arc(sx + bx, sy + by, br, 0, Math.PI * 2); g.stroke(); }
+    for (const [bx, by, br] of bumps) { g.beginPath(); g.arc(sx + bx, sy + by, br - 2, 0, Math.PI * 2); g.fill(); }
+    g.beginPath(); for (let j = 0; j <= 20; j++) { const q = j * 0.42, rr = r * 0.55 * (1 - j / 24); const X = sx + Math.cos(q + a * 4) * rr, Y = sy + Math.sin(q + a * 4) * rr; if (j) g.lineTo(X, Y); else g.moveTo(X, Y); } g.stroke();
+    g.restore();
+  }
+};
+
+
+// ---------- rubber-arm helpers (S12–S14) ----------
+/** screen position of a character's shoulder (side 1 = their left/our right) for put(x, y, s) */
+const shoulderOf = (x: number, y: number, s: number, side: number): [number, number] => [x + side * 63 * s, y - 434 * s];
+/** stretched rubber arm: ink outline + white skin + shade line; optional neck (thinning point) and sag */
+const rubberArm = (g: G, a: [number, number], b: [number, number], w: number, T: number, neck?: { x: number; k: number }, sag = 0) => {
+  const n = 60, pts: [number, number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, x = a[0] + (b[0] - a[0]) * u, wob = Math.sin(u * 18 - T * 20) * 2.5 + Math.sin(u * 7 + T * 13) * 2;
+    const y = a[1] + (b[1] - a[1]) * u + wob + sag * Math.sin(Math.PI * u);
+    let ww = w; if (neck) ww *= 1 - neck.k * Math.exp(-(((x - neck.x) / 160) ** 2));
+    pts.push([x, y, Math.max(1.2, ww)]);
+  }
+  const side = (sgn: number, k = 1) => pts.map(([x, y, ww], i) => { const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(n, i + 1)]; const dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy) || 1; return [x - (dy / l) * ww * sgn * k, y + (dx / l) * ww * sgn * k] as [number, number]; });
+  const poly = (L: [number, number][], R: [number, number][]) => { g.beginPath(); L.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); [...R].reverse().forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); };
+  g.save(); g.lineJoin = "round";
+  poly(side(1, 1) .map(([x, y], i) => [x + (x - pts[i][0]) * 0, y]) as [number, number][], side(-1, 1)); g.fillStyle = "#fff"; g.fill(); g.lineWidth = 7; g.strokeStyle = "#22161f"; g.stroke();
+  g.strokeStyle = "rgba(150,140,175,0.55)"; g.lineWidth = Math.max(2, w * 0.35); g.beginPath(); side(-1, 0.45).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+  g.restore();
+};
+/** jagged torn rubber end facing dir (-1 = torn edge faces right side of a left piece... i.e. the gap) */
+const tornEnd = (g: G, p: [number, number], dir: number, w: number) => {
+  g.save(); g.translate(p[0], p[1]); g.scale(dir, 1);
+  g.fillStyle = "#fff"; g.strokeStyle = "#22161f"; g.lineWidth = 6; g.lineJoin = "miter";
+  g.beginPath(); g.moveTo(-6, -w * 1.25); g.lineTo(16, -w * 0.9); g.lineTo(4, -w * 0.35); g.lineTo(22, 0); g.lineTo(6, w * 0.4); g.lineTo(18, w * 0.95); g.lineTo(-6, w * 1.25); g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = "rgba(255,255,255,0.9)"; g.lineWidth = 4; for (const yy of [-w * 1.8, 0, w * 1.8]) { g.beginPath(); g.moveTo(30, yy); g.lineTo(70, yy * 1.6); g.stroke(); }
+  g.restore();
+};
+/** anime stress lines around the thinning point */
+const stressLines = (g: G, x: number, y: number, k: number, f: number) => {
+  g.save(); g.strokeStyle = `rgba(34,22,31,${0.5 + 0.4 * k})`; g.lineWidth = 5;
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + f * 0.3, r0 = 50 + 20 * Math.sin(f + i), r1 = r0 + 40 + 50 * k; g.beginPath(); g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0 * 0.7); g.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1 * 0.7); g.stroke(); }
+  g.restore();
+};
+/** massive wooden ruler on the deck: 10 cm ticks, metre labels; origin at x0; lit = how far the arm has reached (m) */
+const giantRuler = (g: G, x0: number, y: number, PX: number, lit: number, maxM = 6) => {
+  g.save();
+  const h = 120;
+  g.fillStyle = "#f2cf6a"; g.strokeStyle = "#22161f"; g.lineWidth = 8;
+  g.beginPath(); g.roundRect(x0 - 40, y, maxM * PX + 120, h, 14); g.fill(); g.stroke();
+  g.fillStyle = "rgba(160,100,30,0.25)"; for (let k = 0; k < maxM * 4; k++) g.fillRect(x0 - 30 + k * PX / 4, y + 8, 3, h - 16); // wood grain
+  g.fillStyle = "rgba(255,140,40,0.35)"; g.fillRect(x0, y + 4, Math.max(0, lit) * PX, h - 8);                      // reached part
+  g.strokeStyle = "#22161f";
+  for (let c = 0; c <= maxM * 10; c++) { const xx = x0 + (c / 10) * PX, big = c % 10 === 0, mid = c % 5 === 0; g.lineWidth = big ? 7 : 4; g.beginPath(); g.moveTo(xx, y); g.lineTo(xx, y + (big ? 70 : mid ? 46 : 28)); g.stroke(); }
+  g.fillStyle = "#22161f"; g.textAlign = "center"; g.font = "900 54px 'Arial Black', sans-serif";
+  for (let m = 0; m <= maxM; m++) { const pop = m <= lit ? 1 + 0.35 * Math.max(0, 1 - (lit - m) * 4) : 1; g.save(); g.translate(x0 + m * PX + (m ? 0 : 30), y + 108); g.scale(pop, pop); g.fillText(`${m} m`, 0, 0); g.restore(); }
+  g.restore();
+};
+/** detailed tape measure: metal case in the doctor's hand + yellow tape with cm ticks */
+const tape = (g: G, x0: number, y: number, len: number) => {
+  g.save(); g.fillStyle = "#f6d94a"; g.strokeStyle = "#22161f"; g.lineWidth = 4;
+  g.fillRect(x0, y, len, 26); g.strokeRect(x0, y, len, 26);
+  for (let k = 0; k * 2.63 < len; k++) { const xx = x0 + k * 2.63, big = k % 10 === 0; g.lineWidth = big ? 3 : 1.5; g.beginPath(); g.moveTo(xx, y); g.lineTo(xx, y + (big ? 16 : 8)); g.stroke(); if (big && k) { g.font = "bold 12px sans-serif"; g.fillStyle = "#22161f"; g.fillText(String(k), xx + 2, y + 24); } }
+  g.fillStyle = "#c9ccd6"; g.lineWidth = 6; g.beginPath(); g.roundRect(x0 + len - 4, y - 26, 78, 78, 16); g.fill(); g.stroke();
+  g.fillStyle = "#d8343a"; g.beginPath(); g.arc(x0 + len + 35, y + 13, 18, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.restore();
+};
+const tag = (g: G, x: number, y: number, text: string, k: number) => {
+  g.save(); g.translate(x, y); g.scale(k, k); g.fillStyle = "#fff"; g.strokeStyle = "#22161f"; g.lineWidth = 6;
+  g.beginPath(); g.roundRect(-110, -50, 220, 96, 20); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-14, 46); g.lineTo(0, 76); g.lineTo(14, 46); g.fill(); g.stroke();
+  g.fillStyle = "#22161f"; g.font = "900 56px 'Arial Black', sans-serif"; g.textAlign = "center"; g.fillText(text, 0, 18); g.restore();
+};
+/** anime face inset panel (top of screen) with crash zoom */
+const faceInset = (g: G, T: number, k: number, face: keyof typeof FACES = "shock") => {
+  g.save(); const x = 90, y = 160, w = 900, h = 640;
+  g.translate(W / 2, y + h / 2); g.scale(k, k); g.translate(-W / 2, -(y + h / 2));
+  g.fillStyle = "#fff"; g.strokeStyle = "#22161f"; g.lineWidth = 14; g.beginPath(); g.moveTo(x, y + 30); g.lineTo(x + w, y); g.lineTo(x + w, y + h - 30); g.lineTo(x, y + h); g.closePath(); g.fill();
+  g.save(); g.clip(); g.fillStyle = "#6b3fb5"; g.fillRect(0, 0, W, H); speedLines(g, W / 2, y + h / 2, "rgba(255,200,255,0.4)", 50, 2);
+  put(g, "hero", W / 2, y + h / 2 + 60 + 568 * 1.35, 1.35, face, M.idle(T), { blink: false }); g.restore();
+  g.stroke(); g.restore();
+};
 
 // ---------- shots (from SHOTS.md) ----------
 type Shot = { id: string; a: number; b: number; note: string; draw: (g: G, t: number, T: number, f: number) => void; impacts?: number[] };
@@ -92,9 +219,9 @@ const SH: Shot[] = [
     zoom(g, k, W / 2, 1000, () => {
       deck(g, T); speedLines(g, W / 2, 900, "rgba(255,255,255,0.55)", 50, f % 3);
       const heat = clamp((T - 2.4) / 0.4);
-      for (const [dt, al] of [[0.045, 0.22], [0.025, 0.38]] as [number, number][]) { g.globalAlpha = al; put(g, "hero", W / 2, 1700, 1.05, "angry", M.gatling(T - dt)); }
-      g.globalAlpha = 1; put(g, "hero", W / 2, 1700, 1.05, "angry", M.gatling(T), { blink: blinkAt(T) });
-      if (heat > 0) for (let i = 0; i < 5; i++) glow(g, W / 2 + (i - 2) * 160, 820, 140, `rgba(255,255,255,${0.5 * heat})`);
+      put(g, "hero", W / 2, 1700, 1.05, "angry", M.idle(T), { blink: blinkAt(T), skipArms: true });
+      gatlingSpray(g, T, W / 2, 1700, 1.05, 44, heat);
+      steam(g, W / 2 - 150, 1150, T, heat, 260, 1.2); steam(g, W / 2 + 170, 1120, T + 0.4, heat, 260, 1.2);
     });
     if (T < 0.45) sfxCard(g, "DON!", 300, 420, 1.2 + 0.2 * Math.sin(f));
   } },
@@ -141,8 +268,7 @@ const SH: Shot[] = [
   { id: "S7", a: 13.58, b: 16.58, note: "Dutch angle · full Gatling · counter ×10 → ×100 → ×300 · impact on \"hundreds\"", impacts: [14.92], draw: (g, t, T, f) => {
     g.save(); g.translate(W / 2, H / 2); g.rotate(-0.12); g.translate(-W / 2, -H / 2); shake(g, 6, f);
     deck(g, T); speedLines(g, W / 2, 800, "rgba(255,255,255,0.6)", 64, f % 4);
-    for (const [dt, al] of [[0.05, 0.2], [0.03, 0.3], [0.015, 0.45]] as [number, number][]) { g.globalAlpha = al; put(g, "hero", W / 2, 1760, 1.0, "angry", M.gatling(T - dt, 11)); }
-    g.globalAlpha = 1; put(g, "hero", W / 2, 1760, 1.0, "angry", M.gatling(T, 11)); g.restore();
+    put(g, "hero", W / 2, 1760, 1.0, "angry", M.idle(T), { skipArms: true }); gatlingSpray(g, T, W / 2, 1760, 1.0, 52); g.restore();
     const c = T < 14.9 ? "×10" : T < 15.6 ? "×100" : "×300";
     sfxCard(g, c, 780, 380, 1 + 0.15 * Math.max(0, 1 - ((T - (T < 14.9 ? 13.6 : T < 15.6 ? 14.9 : 15.6)) * 6)), "#ffffff", 0.1);
   } },
@@ -163,10 +289,12 @@ const SH: Shot[] = [
   } },
   { id: "S9", a: 19.64, b: 21.42, note: "Fists glowing & steaming · blows on knuckles · worried → grin", draw: (g, t, T, f) => {
     deck(g, T); zoom(g, 1.35, W / 2, 900, () => {
-      put(g, "hero", W / 2, 1800, 1.0, T < 20.8 ? "worried" : "grin", M.blowKnuckles(T, M.ease((T - 20.7) / 0.2)), { blink: blinkAt(T) });
-      const hx = W / 2 + 230 * 1.0, hy = 1800 - (975 - 0) + 0; void hx; void hy;
-      glow(g, 840, 1010, 260, "rgba(255,180,60,0.75)");
-      for (let i = 0; i < 6; i++) { const yy = 950 - ((t * 300 + i * 90) % 500); g.fillStyle = `rgba(255,255,255,${0.7 - (950 - yy) / 700})`; g.beginPath(); g.arc(830 + Math.sin(i + t * 3) * 40, yy, 40 + i * 4, 0, Math.PI * 2); g.fill(); }
+      const pulse = 0.85 + 0.15 * Math.sin(T * 14);
+      put(g, "hero", W / 2, 1800, 1.0, T < 20.8 ? "worried" : "grin", M.blowKnuckles(T, M.ease((T - 20.7) / 0.2)), { blink: blinkAt(T), handFill: heatCol(0.8 * pulse) });
+      const rf = T < 20.75 ? [667, 1320] : [760, 1450], lf = [344, 1464];
+      glow(g, rf[0], rf[1], 120, `rgba(255,170,60,${0.5 * pulse})`); glow(g, lf[0], lf[1], 110, `rgba(255,170,60,${0.5 * pulse})`);
+      steam(g, rf[0], rf[1] - 20, T, 1, 30, 0.75); steam(g, lf[0], lf[1] - 20, T + 0.5, 1, 30, 0.75);
+      if (T > 20.3 && T < 20.8) { g.strokeStyle = "rgba(255,255,255,0.9)"; g.lineWidth = 6; for (let k = 0; k < 3; k++) { const yy = 1250 + k * 24; g.beginPath(); g.moveTo(590, yy); g.quadraticCurveTo(625, yy - 14, 650, yy); g.stroke(); } } // blowing puffs
     });
   } },
   { id: "S10", a: 21.42, b: 22.74, note: "Sudden quiet · fast pull-back · doctor enters with clipboard", draw: (g, t, T, f) => {
@@ -180,28 +308,51 @@ const SH: Shot[] = [
     if (!snapped) { const L = 140 + 900 * s; g.strokeStyle = "#22161f"; g.lineWidth = 40; g.beginPath(); g.moveTo(120, 1060); g.lineTo(120 + L, 1060); g.stroke(); g.strokeStyle = heatCol(s * 0.6); g.lineWidth = 24; g.stroke(); }
     else { const k = (T - 25.14) * 2000; g.strokeStyle = "#ff7ab8"; g.lineWidth = 24; g.beginPath(); g.moveTo(120 - k * 0.3, 1060 - k * 0.2); g.lineTo(400 - k * 0.3, 1000 - k * 0.4); g.stroke(); g.beginPath(); g.moveTo(1000 + k * 0.3, 1000 - k * 0.3); g.lineTo(700 + k * 0.3, 1060 + k * 0.1); g.stroke(); sfxCard(g, "SNAP!", W / 2, 700, 1.4); }
   } },
-  { id: "S12", a: 25.36, b: 27.32, note: "Doctor measures the bored T-posed arm · \"70 cm\" tag", draw: (g, t, T, f) => {
-    deck(g, T); put(g, "hero", 380, 1750, 0.95, "neutral", M.tpose(M.back(t / 0.3), T), { blink: blinkAt(T, 2) }); put(g, "doctor", 860, 1760, 0.8, "neutral", M.reachOut(T));
-    g.fillStyle = "#f6e27a"; g.strokeStyle = "#22161f"; g.lineWidth = 6; g.fillRect(420, 1090, 280 * ease(t / 0.8), 34); g.strokeRect(420, 1090, 280 * ease(t / 0.8), 34);
-    if (t > 0.8) { g.fillStyle = "#fff"; g.beginPath(); g.roundRect(480, 950, 200, 90, 20); g.fill(); g.stroke(); g.fillStyle = "#22161f"; g.font = "900 56px sans-serif"; g.textAlign = "center"; g.fillText("70 cm", 580, 1015); }
+  { id: "S12", a: 25.36, b: 27.32, note: "Doctor stretches a tape measure along the bored T-posed arm · \"70 cm\" tag", draw: (g, t, T, f) => {
+    deck(g, T);
+    put(g, "hero", 380, 1750, 1.0, "neutral", M.tpose(M.back(t / 0.3), T), { blink: blinkAt(T, 2) });
+    const sx = 380 + 63, sy = 1750 - 434, len = 184 * ease((t - 0.25) / 0.7);              // shoulder -> wrist ≈ 70 cm
+    put(g, "doctor", 860, 1770, 0.85, "neutral", M.reachOut(T));
+    tape(g, sx, sy + 26, len);
+    if (t > 1.0) tag(g, sx + 92, sy - 90, "70 cm", M.back((t - 1.0) / 0.25));
   } },
-  { id: "S13", a: 27.32, b: 29.54, note: "Camera flies beside the arm past chalk marks 1 m … 5 m", draw: (g, t, T, f) => {
-    deck(g, T); const s = ease(t / 2.0), x = lerp(0, -3200, s);
-    g.save(); g.translate(x, 0);
-    for (let m = 1; m <= 5; m++) { g.fillStyle = "#fff"; g.font = "900 90px sans-serif"; g.textAlign = "center"; g.fillText(`${m} m`, 400 + m * 700, 1500); g.fillRect(380 + m * 700, 1530, 40, 200); }
-    g.strokeStyle = "#22161f"; g.lineWidth = 46; g.beginPath(); g.moveTo(-400, 1200); g.lineTo(400 - x + 300, 1200); g.stroke(); g.strokeStyle = "#fff"; g.lineWidth = 26; g.stroke();
-    g.restore(); for (let i = 0; i < 14; i++) { g.strokeStyle = "rgba(255,255,255,0.6)"; g.lineWidth = 4; const yy = 200 + i * 120; g.beginPath(); g.moveTo(W, yy); g.lineTo(W - 400 - (i * 97) % 300, yy); g.stroke(); }
-    g.fillStyle = "#22161f"; g.beginPath(); g.arc(W - 160, 1200, 64, 0, Math.PI * 2); g.fill();
+  { id: "S13", a: 27.32, b: 29.54, note: "Arm stretches along a GIANT ruler: 1 m … 5 m · camera follows the fist", draw: (g, t, T, f) => {
+    const s = 1.25, fx0 = 250, fy0 = 1560, sh = shoulderOf(fx0, fy0, s, 1);
+    const L = lerp(0.7, 5.0, ease((T - 27.42) / 1.75)), PX = 520, fistX = sh[0] + L * PX;
+    const cam = Math.max(0, fistX - W * 0.68);
+    deck(g, T);
+    g.save(); g.translate(-cam, 0);
+    giantRuler(g, sh[0], sh[1] + 70, PX, L);
+    put(g, "hero", fx0, fy0, s, "angry", [M.idle(T)[0], M.A(90, 0, "fist")], { hideArm: 1, blink: blinkAt(T) });
+    rubberArm(g, sh, [fistX, sh[1] + Math.sin(T * 9) * 6], lerp(22, 15, (L - 0.7) / 4.3) * s, T);
+    drawHand(new Pen(g), [fistX, sh[1] + Math.sin(T * 9) * 6], [1, 0], "fist", 2.4, 1);
+    for (let k = 0; k < 6; k++) { g.strokeStyle = "rgba(255,255,255,0.75)"; g.lineWidth = 5; const yy = sh[1] - 60 + k * 24; g.beginPath(); g.moveTo(fistX - 80 - (k * 37) % 60, yy); g.lineTo(fistX - 260 - (k * 53) % 120, yy); g.stroke(); }
+    g.restore();
   } },
-  { id: "S14", a: 29.54, b: 31.62, note: "Arm thins & trembles · ring eyes on \"further\" · silence · SNAP → dizzy spin", impacts: [31.16], draw: (g, t, T, f) => {
+  { id: "S14", a: 29.54, b: 31.62, note: "Arm at 5 m thins & trembles · face inset on \"further\" · silence · arm TEARS on \"snap\"", impacts: [31.16], draw: (g, t, T, f) => {
+    const s = 1.25, neckX = W * 0.42, sh: [number, number] = [-700, 1000], end: [number, number] = [neckX + 0.5 * 520 + 40, 1000];
+    const strain = clamp((T - 29.6) / 1.5);
     deck(g, T);
     if (T < 31.16) {
-      g.save(); shake(g, T > 30.5 ? 8 : 3, f);
-      zoom(g, T > 30.1 ? 1.8 : 1.3, 360, 700, () => put(g, "hero", 380, 1750, 0.95, T > 30.1 ? "shock" : "worried", M.strain(T, clamp((T - 29.6) / 0.9))));
-      g.strokeStyle = "#22161f"; g.lineWidth = 18; g.beginPath(); g.moveTo(600, 1100); g.lineTo(W, 1100 + Math.sin(f * 3) * 6); g.stroke(); g.restore();
+      g.save(); shake(g, T > 30.5 ? 7 : 2 + 3 * strain, f);
+      giantRuler(g, neckX - 4.5 * 520, sh[1] + 70, 520, 5.0, 6);
+      rubberArm(g, sh, end, lerp(16, 13, strain) * s, T, { x: neckX, k: 0.15 + 0.8 * strain }, 90 * strain);
+      drawHand(new Pen(g), [end[0] + Math.sin(T * 70) * 3 * strain, end[1]], [1, 0], "fist", 2.4, 1);
+      if (strain > 0.3) stressLines(g, neckX, sh[1], strain, f);
+      g.restore();
+      if (T > 30.12) faceInset(g, T, M.back((T - 30.12) / 0.15));
     } else {
-      put(g, "hero", W / 2, 1750, 0.95, "dazed", M.flail(T), { rot: (T - 31.16) * 14 });
-      sfxCard(g, "SNAP!", W / 2, 600, 1.5);
+      const u = T - 31.16, rec = M.back(u / 0.18);
+      giantRuler(g, neckX - 4.5 * 520, sh[1] + 70, 520, 5.0, 6);
+      const gap = 40 + 900 * rec;
+      const lEnd: [number, number] = [neckX - gap * 0.35, sh[1] + 40 * Math.sin(u * 30) * Math.exp(-u * 6)];
+      const rEnd: [number, number] = [neckX + gap * 0.65, sh[1] - 30 * Math.sin(u * 30) * Math.exp(-u * 6)];
+      rubberArm(g, sh, lEnd, 14 * s, T); tornEnd(g, lEnd, -1, 15 * s);
+      const rFist: [number, number] = [end[0] + gap * 0.65, end[1] - 30 * Math.sin(u * 30) * Math.exp(-u * 6)];
+      rubberArm(g, rEnd, rFist, 14 * s, T); tornEnd(g, rEnd, 1, 15 * s); drawHand(new Pen(g), rFist, [1, 0], "fist", 2.4, 1);
+      for (let k = 0; k < 10; k++) { const a = rnd(k, 5) * Math.PI * 2, d = 60 + 600 * ease(u / 0.4) * (0.4 + rnd(k, 6)); g.save(); g.translate(neckX + Math.cos(a) * d, sh[1] + Math.sin(a) * d * 0.6 + 400 * u * u); g.rotate(u * 12 + k); g.fillStyle = "#fff"; g.strokeStyle = "#22161f"; g.lineWidth = 4; g.beginPath(); g.moveTo(-14, -6); g.lineTo(12, -9); g.lineTo(8, 7); g.lineTo(-10, 5); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+      sfxCard(g, "SNAP!", W / 2, 620, 1.5 + 0.3 * Math.max(0, 1 - u * 6));
+      if (u > 0.14) faceInset(g, T, 1, "shock");
     }
   } },
   { id: "S15", a: 31.62, b: 34.78, note: "Relieved doctor & thumbs up · storm cloud creeps in · flash on \"lightning\"", draw: (g, t, T, f) => {
@@ -253,8 +404,7 @@ const SH: Shot[] = [
     put(g, "hero", W / 2 + 300, 1560, 0.8, "ko", M.limp(), { rot: -Math.PI / 2, noHat: true });
     for (let i = 0; i < 6; i++) { g.fillStyle = "rgba(90,90,100,0.5)"; g.beginPath(); g.arc(380 + i * 70, 1350 - ((t * 160 + i * 60) % 400), 50, 0, Math.PI * 2); g.fill(); }
     const hy = lerp(300, 1500, ease(t / 1.4)), hx = 386 + Math.sin(t * 4) * 120 * (1 - ease(t / 1.4));
-    g.fillStyle = "#efc95a"; g.strokeStyle = "#22161f"; g.lineWidth = 10; g.beginPath(); g.ellipse(hx, hy, 190, 45, Math.sin(t * 4) * 0.3, 0, Math.PI * 2); g.fill(); g.stroke();
-    g.beginPath(); g.ellipse(hx, hy - 30, 110, 70, 0, Math.PI, 0); g.fill(); g.stroke(); g.fillStyle = "#d02c33"; g.fillRect(hx - 108, hy - 48, 216, 26);
+    hatOn(g, hx, hy, Math.sin(t * 4) * 0.3 * (1 - ease(t / 1.4)));
   } },
   { id: "S23 KO", a: 50.79, b: 51.69, note: "World freezes grey · slow push-in on the hat over his face", draw: (g, t, T, f) => {
     zoom(g, lerp(1.2, 1.5, t / 0.9), 386, 1500, () => {
@@ -263,11 +413,11 @@ const SH: Shot[] = [
     });
     grey(g, 1);
   } },
-  { id: "S24", a: 51.69, b: 52.6, note: "\"Unless…\" · the hat twitches · heartbeat · light leaks under the brim", draw: (g, t, T, f) => {
+  { id: "S24", a: 51.69, b: 52.6, note: "\"Unless…\" · heartbeat · light leaks under the brim", draw: (g, t, T, f) => {
     zoom(g, lerp(1.5, 1.8, t / 0.9), 386, 1500, () => {
       deck(g, 50.79, 0.6); put(g, "hero", W / 2 + 300, 1560, 0.8, "ko", M.limp(), { rot: -Math.PI / 2, noHat: true });
       glow(g, 386, 1540, 300 * ease(t / 0.9), "rgba(255,255,255,0.95)");
-      hatOn(g, 386, 1500, (T > 52.0 && T < 52.15) ? 1 : 0);
+      hatOn(g, 386, 1500, 0);
     });
     grey(g, 1 - ease(t / 0.9));
   } },
@@ -277,7 +427,7 @@ const SH: Shot[] = [
     const rise = ease(t / 1.5), y = lerp(2300, 1820, rise), reveal = clamp((T - 54.2) / 0.3);
     // silhouette: draw Gear 5 offscreen, tint it near-black, then reveal real colours in the last ~1 s
     const off = new OffscreenCanvas(W, H), og = off.getContext("2d")! as unknown as G;
-    put(og, "gear5", W / 2, y, 1.55, "grin", M.gear5Rise(T, ease(t / 1.6)), { bob: Math.sin(f * 0.5) * 6 });
+    put(og, "gear5", W / 2, y, 1.55, "g5", M.gear5Rise(T, ease(t / 1.6)), { bob: Math.sin(f * 0.5) * 6 });
     g.drawImage(off, 0, 0);
     if (reveal < 1) { og.globalCompositeOperation = "source-in"; og.fillStyle = `rgba(28,22,40,${1 - reveal})`; og.fillRect(0, 0, W, H); g.drawImage(off, 0, 0); }
     // glowing ring eyes
@@ -294,10 +444,8 @@ function gauge(g: G, x: number, y: number, ang: number, s = 1, cracked = false) 
   else { g.strokeStyle = "#22161f"; g.lineWidth = 5; for (const [a, b] of [[0, -230], [60, -40], [-120, 150]]) { g.beginPath(); g.moveTo(0, 0); g.lineTo(a, b); g.stroke(); } }
   g.fillStyle = "#22161f"; g.beginPath(); g.arc(0, 0, 24, 0, Math.PI * 2); g.fill(); g.restore();
 }
-function hatOn(g: G, x: number, y: number, twitch: number) {
-  g.save(); g.translate(x, y - twitch * 25); g.rotate(twitch * 0.08);
-  g.fillStyle = "#efc95a"; g.strokeStyle = "#22161f"; g.lineWidth = 10; g.beginPath(); g.ellipse(0, 0, 190, 45, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-  g.beginPath(); g.ellipse(0, -30, 110, 70, 0, Math.PI, 0); g.fill(); g.stroke(); g.fillStyle = "#d02c33"; g.fillRect(-108, -48, 216, 26); g.restore();
+function hatOn(g: G, x: number, y: number, tilt: number) {
+  g.save(); g.translate(x, y); g.rotate(tilt); strawHat(new Pen(g), 0, 0, 132); g.restore();
 }
 function grey(g: G, k: number) {
   if (k <= 0) return; const img = g.getImageData(0, 0, W, H), d = img.data;

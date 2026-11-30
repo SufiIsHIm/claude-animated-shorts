@@ -13,7 +13,7 @@ export const Sheet: React.FC = () => {
     };
     // full bodies
     put("hero", 20, 40, 0.62, "grin", "thumb");
-    put("doctor", 360, 40, 0.62, "worried");
+    put("gear5", 360, 40, 0.62, "g5");
     put("enel", 700, 40, 0.62, "smug");
     // hero expression row(s): crop heads by drawing scaled characters and clipping
     const faces: (keyof typeof FACES)[] = ["neutral", "grin", "smug", "shock", "wink", "blink", "worried", "angry", "confident", "talk"];
