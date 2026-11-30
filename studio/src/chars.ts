@@ -145,13 +145,51 @@ export const drawFace = (p: Pen, cx: number, cy: number, R: number, f: Face, til
 const sweatPts = (x: number, y: number, r: number): P[] => [[x, y - 2 * r], ...ellPts(x, y, r, r, -30, 210).slice(0)];
 
 // ---------------- costumes ----------------
-export type Who = "hero" | "doctor" | "volt";
+export type Who = "hero" | "doctor" | "enel";
 type Pose = { face: Face; arm?: "down" | "wave" | "thumb" | "point" | "punch" | "hips"; blink?: boolean; bob?: number };
 
 const COL = {
   vest: "#d8343a", shorts: "#2f5fae", sandal: "#c9935a", straw: "#efc95a", strawDark: "#c99a32", band: "#d02c33", hair: "#1d1a22",
   coat: "#eef2f7", coatShade: "#b9c4d4", tie: "#3fa8a0", glass: "#bfe6ff",
-  robe: "#6b4bc9", robeTrim: "#f3d35a", bolt: "#7fe7ff",
+  pants: "#e8892f", pantsShade: "#b9641c", sash: "#2c3f8f", gold: "#f0c03a", goldDark: "#b8861c", drum: "#c7363a", drumFace: "#f6ecd2", wrap: "#f4f1ea",
+};
+
+const shade = (c: string, k: number) => {
+  const n = parseInt(c.slice(1), 16), f = (v: number) => Math.round(Math.min(255, v * k)).toString(16).padStart(2, "0");
+  return `#${f((n >> 16) & 255)}${f((n >> 8) & 255)}${f(n & 255)}`;
+};
+/** three-comma tomoe swirl */
+const tomoe = (p: Pen, x: number, y: number, r: number, rot: number) => {
+  for (let k = 0; k < 3; k++) {
+    const a = rot + (k * 2 * Math.PI) / 3, hx = x + Math.cos(a) * r * 0.45, hy = y + Math.sin(a) * r * 0.45;
+    p.dot(hx, hy, r * 0.28);
+    const tail: P[] = [];
+    for (let i = 0; i <= 8; i++) { const t = i / 8, b = a + 1.6 * t; tail.push([x + Math.cos(b) * r * (0.45 + 0.35 * t), y + Math.sin(b) * r * (0.45 + 0.35 * t)]); }
+    p.stroke(tail, r * 0.18 * 1.2);
+  }
+};
+/** ring of drums worn on the back */
+const drumRing = (p: Pen, x: number, y: number) => {
+  const RR = 215;
+  p.ell(x, y, RR, RR * 0.92, null, 22);
+  p.g.save(); p.g.strokeStyle = COL.gold; p.g.lineWidth = 12; p.path(ellPts(x, y, RR, RR * 0.92), true); p.g.stroke(); p.g.restore();
+  for (const deg of [-160, -120, -60, -20, 25, 155]) {
+    const a = rad(deg), dx = x + Math.cos(a) * RR, dy = y + Math.sin(a) * RR * 0.92;
+    p.ell(dx, dy + 10, 46, 38, shade(COL.drum, 0.75), 10);
+    p.ell(dx, dy, 46, 38, COL.drum, 10);
+    p.ell(dx, dy - 4, 34, 28, COL.drumFace, 8);
+    tomoe(p, dx, dy - 4, 22, deg / 30);
+  }
+};
+/** golden staff held vertically */
+const staff = (p: Pen, x: number, y: number) => {
+  p.stroke([[x, y - 330], [x, y + 300]], 22);
+  p.stroke([[x, y - 330], [x, y + 300]], 12, COL.gold);
+  p.stroke([[x - 3, y - 320], [x - 3, y + 290]], 3, "#fff3b0");
+  // ornament on top
+  p.ell(x, y - 352, 22, 22, COL.gold, 8);
+  p.ell(x, y - 352, 9, 9, COL.goldDark, 0);
+  for (const s of [-1, 1]) p.stroke([[x, y - 334], [x + s * 26, y - 372], [x + s * 14, y - 392]], 9, COL.goldDark);
 };
 
 export const drawChar = (p: Pen, who: Who, pose: Pose) => {
@@ -159,12 +197,14 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
   const legH = 230, torsoH = 230, torsoW = 150;
   const hip = sole - legH + bob, chest = hip - torsoH, hc = chest - R * 0.82, cx = 300;
   const limbW = 15;
+  if (who === "enel") drumRing(p, cx, chest + 30);
   // legs (bent "noodle" knees)
   for (const s of [-1, 1]) {
     const x = cx + s * 38;
     p.stroke([[x, hip - 10], [x + s * 14, hip + legH * 0.5], [x + s * 4, sole - 12]], limbW);
     // feet
     if (who === "hero") p.ell(x + s * 16, sole - 8, 34, 12, COL.sandal, 8);
+    else if (who === "enel") p.ell(x + s * 16, sole - 8, 30, 11, "#8a5a34", 8);
     else p.ell(x + s * 16, sole - 10, 32, 14, who === "doctor" ? "#3b3442" : "#2c2440", 8);
   }
   // torso (bean)
@@ -193,10 +233,21 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
     });
     p.crescent(torso, COL.coatShade, 0.6);
   } else {
+    // baggy trousers ballooning over the upper legs (drawn under the torso)
+    for (const s of [-1, 1]) {
+      const leg = [[cx + s * 6, hip - 30], [cx + s * 78, hip - 20], [cx + s * 92, hip + 90], [cx + s * 70, hip + 150], [cx + s * 20, hip + 150], [cx + s * 8, hip + 60]] as P[];
+      p.shape(leg, COL.pants, 12);
+      p.stroke([[cx + s * 30, hip + 10], [cx + s * 44, hip + 120]], 5, COL.pantsShade);
+    }
+    // bare chest + trousers top + dark sash
     p.clip(torso, () => {
-      p.g.fillStyle = COL.robe; p.g.fillRect(0, 0, 600, 1000);
-      p.g.fillStyle = COL.robeTrim; p.g.fillRect(cx - 12, 0, 24, 1000);
-      p.g.fillRect(0, chest + torsoH * 0.7, 600, 18);
+      p.g.fillStyle = WHITE; p.g.fillRect(0, 0, 600, 1000);
+      p.arc(cx - 32, chest + 66, 30, 14, 20, 160, 5); p.arc(cx + 32, chest + 66, 30, 14, 20, 160, 5);
+      p.stroke([[cx, chest + 120], [cx, chest + 140]], 4);
+      p.g.fillStyle = COL.pants; p.g.fillRect(0, chest + torsoH * 0.7, 600, 400);
+      p.g.fillStyle = COL.sash; p.g.fillRect(0, chest + torsoH * 0.66, 600, 30);
+      p.stroke([[0, chest + torsoH * 0.66], [600, chest + torsoH * 0.66]], 6);
+      p.stroke([[0, chest + torsoH * 0.66 + 30], [600, chest + torsoH * 0.66 + 30]], 6);
     });
   }
   if (who !== "doctor") p.crescent(torso, "#000", 0.28);
@@ -207,6 +258,13 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
     const a0: P = [sh[0] + s * torsoW * 0.42, sh[1]];
     let pts: P[];
     const arm = s > 0 ? pose.arm ?? "down" : "down";
+    if (who === "enel" && s < 0) {
+      const hand: P = [a0[0] - 70, a0[1] + 120];
+      p.stroke([a0, [a0[0] - 60, a0[1] + 40], hand], limbW);
+      staff(p, hand[0], hand[1]);
+      p.dot(hand[0], hand[1], 17);
+      continue;
+    }
     if (arm === "wave") pts = [a0, [a0[0] + 70, a0[1] - 40], [a0[0] + 90, a0[1] - 140]];
     else if (arm === "thumb") pts = [a0, [a0[0] + 80, a0[1] + 30], [a0[0] + 110, a0[1] - 30]];
     else if (arm === "point") pts = [a0, [a0[0] + 70, a0[1] - 50], [a0[0] + 120, a0[1] - 150]];
@@ -221,14 +279,10 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
   }
   // head
   const head = headPts(cx, hc, R);
-  if (who === "volt") {
-    // glowing aura
-    const g = p.g; g.save(); g.shadowColor = COL.bolt; g.shadowBlur = 60; p.shape(head, WHITE, 0); g.restore();
-    // jagged lightning hair
-    const hair: P[] = [];
-    for (let i = 0; i <= 8; i++) { const t = i / 8, x = cx - R * 0.95 + t * R * 1.9; hair.push([x, hc - R * (0.62 + 0.05 * Math.sin(t * 9))], [x + R * 0.12, hc - R * (1.25 + (i % 2) * 0.18)]); }
-    hair.pop(); hair.push([cx + R * 0.95, hc - R * 0.6]);
-    p.shape(hair, "#ffe45a", 12);
+  if (who === "enel") {
+    // head-wrap tails flowing behind, then long earlobes with gold rings
+    p.shape([[cx + 0.7 * R, hc - 0.55 * R], [cx + 1.45 * R, hc - 0.2 * R], [cx + 1.35 * R, hc + 0.05 * R], [cx + 0.8 * R, hc - 0.25 * R]], COL.wrap, 10);
+    p.shape([[cx + 0.75 * R, hc - 0.45 * R], [cx + 1.25 * R, hc + 0.35 * R], [cx + 1.08 * R, hc + 0.45 * R], [cx + 0.7 * R, hc - 0.1 * R]], shade(COL.wrap, 0.9), 10);
   }
   p.shape(head, WHITE, 16);
   p.crescent(head, "#8a7f9a", 0.16);
@@ -245,6 +299,24 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
     spikes.push([cx + 0.98 * R, by - 4]);
     p.clip(head, () => p.shape(spikes, COL.hair, 0));
     p.shape(head, null, 16);
+  }
+  if (who === "enel") {
+    // long earlobes hanging beside the jaw, gold rings at the ends
+    for (const s of [-1, 1]) {
+      const ex = cx + s * 0.97 * R;
+      p.shape([[ex - s * 0.12 * R, hc - 0.15 * R], [ex + s * 0.14 * R, hc - 0.1 * R], [ex + s * 0.2 * R, hc + 0.5 * R], [ex + s * 0.1 * R, hc + 1.05 * R], [ex - s * 0.08 * R, hc + 1.0 * R], [ex - s * 0.12 * R, hc + 0.4 * R]], WHITE, 12);
+      p.ell(ex + s * 0.03 * R, hc + 1.17 * R, 0.13 * R, 0.13 * R, null, 16);
+      p.g.save(); p.g.strokeStyle = COL.gold; p.g.lineWidth = 7; p.path(ellPts(ex + s * 0.03 * R, hc + 1.17 * R, 0.13 * R, 0.13 * R), true); p.g.stroke(); p.g.restore();
+    }
+    // white head wrap covering the crown, with a fold line and knot
+    const cap = headPts(cx, hc, R).filter(([, y]) => y < hc - 0.28 * R);
+    cap.push([cx + 0.96 * R, hc - 0.2 * R], [cx - 0.96 * R, hc - 0.2 * R]);
+    const capPts: P[] = cap.map(([x, y]) => [cx + (x - cx) * 1.04, hc + (y - hc) * 1.04 - 4]);
+    p.shape(capPts, COL.wrap, 14);
+    p.crescent(capPts, "#7d8aa6", 0.35);
+    p.shape(capPts, null, 14);
+    p.stroke([[cx - 0.6 * R, hc - 0.55 * R], [cx + 0.3 * R, hc - 0.75 * R]], 5, "#c9ccd6");
+    p.ell(cx + 0.82 * R, hc - 0.42 * R, 0.16 * R, 0.13 * R, COL.wrap, 10);
   }
   drawFace(p, cx, hc + 8, R, pose.blink ? { ...pose.face, eyes: "closed" } : pose.face);
   if (who === "hero") {

@@ -14,7 +14,7 @@ export const Sheet: React.FC = () => {
     // full bodies
     put("hero", 20, 40, 0.62, "grin", "thumb");
     put("doctor", 360, 40, 0.62, "worried");
-    put("volt", 700, 40, 0.62, "smug", "point");
+    put("enel", 700, 40, 0.62, "smug");
     // hero expression row(s): crop heads by drawing scaled characters and clipping
     const faces: (keyof typeof FACES)[] = ["neutral", "grin", "smug", "shock", "wink", "blink", "worried", "angry", "confident", "talk"];
     faces.forEach((f, i) => {
@@ -34,8 +34,8 @@ export const Sheet: React.FC = () => {
     });
     (["smug", "angry", "shock", "grin"] as const).forEach((f, i) => {
       const x = 20 + i * 260, y = 1650;
-      g.save(); g.beginPath(); g.rect(x, y, 250, 250); g.clip(); g.fillStyle = "#2b2550"; g.fillRect(x, y, 250, 250);
-      g.translate(x - 85, y - 110); g.scale(0.7, 0.7); drawChar(new Pen(g), "volt", { face: FACES[f] }); g.restore();
+      g.save(); g.beginPath(); g.rect(x, y, 250, 250); g.clip(); g.fillStyle = "#cfe3f7"; g.fillRect(x, y, 250, 250);
+      g.translate(x - 85, y - 110); g.scale(0.7, 0.7); drawChar(new Pen(g), "enel", { face: FACES[f] }); g.restore();
     });
   }, []);
   return <AbsoluteFill><canvas ref={ref} width={1080} height={1920} /></AbsoluteFill>;

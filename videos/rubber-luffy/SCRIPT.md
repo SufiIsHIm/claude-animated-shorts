@@ -1,6 +1,6 @@
 # Rubber Luffy — "Why Luffy's Rubber Body Wouldn't Save Him"
 
-Status: DRAFT v1, waiting for approval.
+Status: APPROVED (v1.1: the lightning man is now Enel).
 Target: ~60 s, ~3.4 words/s, one steady narrator voice. Captions on (1–2 words, white with a black outline, ~70% height).
 
 ## Facts (verified)
@@ -17,7 +17,7 @@ Cartoon exaggerations (not claimed as fact): fists steaming and glowing, the exa
 
 - **Hero ("Luffy"):** bean head, straw hat with a red band, small scar under the left eye, open red vest, blue shorts, sandals, big grin.
 - **Doctor (our own):** small round glasses, white coat, worried eyebrows. The doubter who gets it wrong.
-- **Lightning man (our own design):** bean head, glowing blue-white outline, arms crossed, smug half-lids.
+- **Enel (bean version):** white head wrap with knot and tails, long earlobes with gold rings, bare chest, baggy orange trousers with a dark sash, a ring of drums with tomoe symbols on his back, a golden staff, smug half-lids. In the anime Luffy beats him *because* he's rubber; the science says otherwise.
 
 ## Script (201 words)
 
@@ -39,7 +39,7 @@ Cartoon exaggerations (not claimed as fact): fists steaming and glowing, the exa
 | 14 | A lightning bolt carries about three hundred million. | The dial spins past its maximum and the needle snaps off. |
 | 15 | And it just travelled a kilometre through air to reach you. | The camera flies down a lightning path from the clouds to the deck. |
 | 16 | A few centimetres of rubber won't stop it. | Macro: a thin rubber layer next to a giant bolt. |
-| 17 | So when a man made of lightning points one finger at him, | Lightning man on a cloud, lifting one finger, smug. |
+| 17 | So when Enel, the god of lightning, points one finger at him, | Enel on a cloud, drums glowing, lifting one finger, smug. |
 | 18 | Luffy just grins. He thinks he's safe. | The hero grins and waves; the doctor's eyes pop. |
 | (end) | Hard stop on the white flash. | Flash, the straw hat flies up and spins, cut mid-reaction. |
 
