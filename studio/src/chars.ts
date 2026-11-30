@@ -145,8 +145,8 @@ export const drawFace = (p: Pen, cx: number, cy: number, R: number, f: Face, til
 const sweatPts = (x: number, y: number, r: number): P[] => [[x, y - 2 * r], ...ellPts(x, y, r, r, -30, 210).slice(0)];
 
 // ---------------- costumes ----------------
-export type Who = "hero" | "doctor" | "enel";
-type Pose = { face: Face; arm?: "down" | "wave" | "thumb" | "point" | "punch" | "hips"; blink?: boolean; bob?: number };
+export type Who = "hero" | "doctor" | "enel" | "gear5";
+type Pose = { face: Face; arm?: "down" | "wave" | "thumb" | "point" | "punch" | "hips"; blink?: boolean; bob?: number; noHat?: boolean };
 
 const COL = {
   vest: "#d8343a", shorts: "#2f5fae", sandal: "#c9935a", straw: "#efc95a", strawDark: "#c99a32", band: "#d02c33", hair: "#1d1a22",
@@ -203,22 +203,23 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
     const x = cx + s * 38;
     p.stroke([[x, hip - 10], [x + s * 14, hip + legH * 0.5], [x + s * 4, sole - 12]], limbW);
     // feet
-    if (who === "hero") p.ell(x + s * 16, sole - 8, 34, 12, COL.sandal, 8);
+    if (who === "hero" || who === "gear5") p.ell(x + s * 16, sole - 8, 34, 12, who === "gear5" ? "#f4f2fa" : COL.sandal, 8);
     else if (who === "enel") p.ell(x + s * 16, sole - 8, 30, 11, "#8a5a34", 8);
     else p.ell(x + s * 16, sole - 10, 32, 14, who === "doctor" ? "#3b3442" : "#2c2440", 8);
   }
   // torso (bean)
   const torso = ellPts(cx, chest + torsoH * 0.5, torsoW * 0.5, torsoH * 0.56);
-  if (who === "hero") {
+  if (who === "hero" || who === "gear5") {
+    const g5 = who === "gear5";
     p.clip(torso, () => {
-      p.g.fillStyle = COL.vest; p.g.fillRect(0, 0, 600, 1000);
-      p.g.fillStyle = COL.shorts; p.g.fillRect(0, chest + torsoH * 0.68, 600, 400);
+      p.g.fillStyle = g5 ? "#f6f4fb" : COL.vest; p.g.fillRect(0, 0, 600, 1000);
+      p.g.fillStyle = g5 ? "#e7e3f2" : COL.shorts; p.g.fillRect(0, chest + torsoH * 0.68, 600, 400);
       // open vest: white chest V
       p.shape([[cx - 26, chest - 20], [cx + 26, chest - 20], [cx + 14, chest + torsoH * 0.62], [cx - 14, chest + torsoH * 0.62]], WHITE, 0);
       p.stroke([[cx - 26, chest - 20], [cx - 14, chest + torsoH * 0.62]], 7); p.stroke([[cx + 26, chest - 20], [cx + 14, chest + torsoH * 0.62]], 7);
       p.stroke([[0, chest + torsoH * 0.68], [600, chest + torsoH * 0.68]], 7);
       // yellow sash
-      p.g.fillStyle = "#f2c230"; p.g.fillRect(0, chest + torsoH * 0.62, 600, 22);
+      p.g.fillStyle = g5 ? "#b9a8e6" : "#f2c230"; p.g.fillRect(0, chest + torsoH * 0.62, 600, 22);
     });
   } else if (who === "doctor") {
     p.clip(torso, () => {
@@ -284,6 +285,18 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
     p.shape([[cx + 0.7 * R, hc - 0.55 * R], [cx + 1.45 * R, hc - 0.2 * R], [cx + 1.35 * R, hc + 0.05 * R], [cx + 0.8 * R, hc - 0.25 * R]], COL.wrap, 10);
     p.shape([[cx + 0.75 * R, hc - 0.45 * R], [cx + 1.25 * R, hc + 0.35 * R], [cx + 1.08 * R, hc + 0.45 * R], [cx + 0.7 * R, hc - 0.1 * R]], shade(COL.wrap, 0.9), 10);
   }
+  if (who === "gear5") {
+    // white flame hair licking upward and outward, plus a cloud scarf around the neck
+    const fl: P[] = [];
+    const n = 13;
+    for (let i = 0; i <= n; i++) {
+      const a = Math.PI * (1.05 + 0.9 * (i / n)), r = R * (i % 2 ? 1.0 : 1.75 + 0.25 * Math.sin(i * 2.3));
+      fl.push([cx + Math.cos(a) * r * 1.05, hc + 0.1 * R + Math.sin(a) * r]);
+    }
+    p.shape(fl, "#ffffff", 12);
+    p.crescent(fl, "#b8b0d8", 0.4); p.shape(fl, null, 12);
+    for (const [dx, r] of [[-0.75, 0.38], [-0.3, 0.42], [0.2, 0.4], [0.7, 0.36]] as [number, number][]) p.ell(cx + dx * R, hc + 1.02 * R, r * R, r * R * 0.8, "#ffffff", 10);
+  }
   p.shape(head, WHITE, 16);
   p.crescent(head, "#8a7f9a", 0.16);
   if (who === "hero") {
@@ -319,11 +332,13 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
     p.ell(cx + 0.82 * R, hc - 0.42 * R, 0.16 * R, 0.13 * R, COL.wrap, 10);
   }
   drawFace(p, cx, hc + 8, R, pose.blink ? { ...pose.face, eyes: "closed" } : pose.face);
-  if (who === "hero") {
+  if (who === "hero" || who === "gear5") {
     // scar under the character's left eye (viewer's right): curved line + stitches
     const u = R / 50, sx = cx + 17 * u, sy = hc + 8 + 6.5 * u;
     p.arc(sx, sy - 2 * u, 6 * u, 3 * u, 20, 160, 2.4 * u, "#a33a44");
     for (const t of [-0.45, 0.45]) p.stroke([[sx + t * 8 * u, sy - 0.5 * u], [sx + t * 8 * u + 0.4 * u, sy + 3 * u]], 1.6 * u, "#a33a44");
+  }
+  if (who === "hero" && !pose.noHat) {
     // straw hat: dome + wide brim + red band
     const brimY = hc - 0.62 * R;
     p.ell(cx, brimY, R * 1.42, R * 0.3, COL.straw, 14);
