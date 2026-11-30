@@ -1,0 +1,4 @@
+# Third-party anime audio (Gear 5 laugh from a soundboard) and any preview mixed with it.
+# Kept out of this PUBLIC repo: committing it would redistribute copyrighted audio.
+audio/sfx/gear5_laugh*
+voice/compare/*laugh*
