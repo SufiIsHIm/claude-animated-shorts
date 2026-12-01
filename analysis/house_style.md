@@ -17,3 +17,6 @@ SBR v3 ("What if YOU entered the Steel Ball Run?") is the reference for every fu
 ## QA before sending
 - Check stills of every changed shot (contact sheets); look for empty canvas edges during zooms, overlapping stamps/captions, and floating or misaligned parts.
 - Run blackdetect/freezedetect on the full render; mix at −12.5 LUFS, true peak ≤ −1 dBTP.
+
+## Content direction (owner's call, after video 2)
+- **Story first, science rarely.** The owner finds science-heavy scripts boring. Default to second-person "What if YOU…" anime stories with tension, action and a scary twist ending. Use a real fact only occasionally, as flavour, never as the spine of the video.
