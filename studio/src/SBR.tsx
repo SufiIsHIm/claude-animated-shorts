@@ -566,3 +566,58 @@ export const SBRVideo: React.FC = () => {
   }, [f]);
   return (<AbsoluteFill style={{ background: "#000" }}><canvas ref={ref} width={W} height={H} /></AbsoluteFill>);
 };
+
+// ---------------- thumbnail / cover ----------------
+const thumbText = (g: G, txt: string, x: number, y: number, size: number, fill: string | CanvasGradient, rot = 0, out = 26) => {
+  g.save(); g.translate(x, y); g.rotate(rot); g.font = `900 ${size}px 'Arial Black', Impact, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+  g.lineWidth = out + 14; g.strokeStyle = "#ffffff"; g.strokeText(txt, 0, 0); g.lineWidth = out; g.strokeStyle = "#140a10"; g.strokeText(txt, 0, 0);
+  g.fillStyle = "rgba(0,0,0,0.35)"; g.fillText(txt, 6, 8); g.fillStyle = fill; g.fillText(txt, 0, 0); g.restore();
+};
+/** the art (no text): sunset desert, giant Diego silhouette with glowing reptile eyes looming over the horizon, you on your horse in shock */
+const thumbArt = (g: G) => {
+  const T = 3.3; CUR_T = T;
+  BG(g, (lg) => desertSBR(lg, T, 0, 1), 2.5);
+  // red-purple dread gradient over the sky
+  const dg = g.createLinearGradient(0, 300, 0, 1250); dg.addColorStop(0, "rgba(90,10,120,0.55)"); dg.addColorStop(1, "rgba(200,40,40,0)"); g.fillStyle = dg; g.fillRect(0, 0, W, 1300);
+  // looming silhouette
+  const sl = layer("thumbSil"), sg = sl.g as G; put(sg, "diego", 540, 1870, 1.6, [[0, "menacing"]], [M.A(30, 40, "open"), M.A(30, 40, "open")], { hybrid: 0.7, flat: true, noShadow: true });
+  sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = "source-in"; sg.fillStyle = "#0a0410"; sg.fillRect(0, 0, W, H); sg.globalCompositeOperation = "source-over";
+  g.save(); g.shadowColor = "#b04aff"; g.shadowBlur = 60; g.drawImage(sl.c, 0, 0); g.shadowBlur = 30; g.drawImage(sl.c, 0, 0); g.restore();
+  for (const sd of [-1, 1]) { g.save(); g.translate(540 + sd * 98, 846); glow(g, 0, 0, 95, "#ffd23a", 0.55); g.fillStyle = "#ffd23a"; g.beginPath(); g.ellipse(0, 0, 58, 30, sd * 0.12, 0, Math.PI * 2); g.fill(); g.fillStyle = "#ff7a1a"; g.beginPath(); g.ellipse(0, 4, 50, 20, sd * 0.12, 0, Math.PI * 2); g.fill(); g.fillStyle = "#000"; g.beginPath(); g.ellipse(0, 0, 8, 28, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(-18, -10, 7, 0, Math.PI * 2); g.fill(); g.restore(); }
+  // purple ゴゴゴ
+  for (const [x, y, r] of [[120, 780, -0.2], [960, 720, 0.15], [150, 1010, -0.1], [950, 980, 0.2]] as number[][]) { g.save(); g.translate(x, y); g.rotate(r); g.font = "900 150px serif"; g.textAlign = "center"; g.lineJoin = "round"; g.lineWidth = 26; g.strokeStyle = "#ffffff"; g.strokeText("ゴ", 0, 0); g.lineWidth = 14; g.strokeStyle = "#12001e"; g.strokeText("ゴ", 0, 0); g.fillStyle = "#a83ae0"; g.fillText("ゴ", 0, 0); g.restore(); }
+  // you, shocked, on your horse
+  ride(g, "yours", "you", 560, 1900, 1.02, 1.3, 0.5, [[0, "shock"]], [M.A(150, 60, "open"), M.A(150, 60, "open")], "scared");
+  // sweat drops + shock lines
+  for (const [x, y] of [[425, 1215], [655, 1205]]) { g.fillStyle = "#bfe6ff"; g.strokeStyle = "#140a10"; g.lineWidth = 5; g.beginPath(); g.moveTo(x, y - 30); g.quadraticCurveTo(x + 18, y, x, y + 14); g.quadraticCurveTo(x - 18, y, x, y - 30); g.fill(); g.stroke(); }
+  g.strokeStyle = "#ffffff"; g.lineWidth = 9; g.lineCap = "round"; for (const [a, b, c, d] of [[400, 1195, 345, 1160], [415, 1160, 390, 1100], [680, 1195, 735, 1160], [665, 1160, 690, 1100]]) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); }
+  vignette(g, 0.45, "#1a0010");
+};
+const thumbVertical = (g: G) => {
+  thumbArt(g);
+  const gold = g.createLinearGradient(0, 380, 0, 560); gold.addColorStop(0, "#fff2a0"); gold.addColorStop(0.5, "#f2c034"); gold.addColorStop(1, "#c8801a");
+  thumbText(g, "WHAT IF YOU", 540, 200, 118, "#ffffff", -0.04);
+  thumbText(g, "ENTERED THE", 540, 330, 104, "#ffffff", -0.04);
+  thumbText(g, "STEEL BALL RUN?", 540, 470, 112, gold, -0.04, 30);
+  // $50M badge
+  g.save(); g.translate(830, 620); g.rotate(0.12); g.fillStyle = "#2f9a4a"; g.strokeStyle = "#140a10"; g.lineWidth = 10; g.beginPath(); g.roundRect(-180, -50, 360, 100, 22); g.fill(); g.stroke(); g.font = "900 64px 'Arial Black', Impact, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff6c8"; g.fillText("$50M", 0, 4); g.restore();
+};
+const thumbLandscape = (g: G) => {
+  // build the vertical art, then lay it out 16:9 on the same 1080x1920 canvas scaled to 1080x608
+  const art = layer("thumbArtFull"); thumbArt(art.g as G);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = "blur(10px) brightness(0.7)"; g.drawImage(art.c, 0, 700, W, 608, 0, 0, W, 608); g.filter = "none";
+  g.drawImage(art.c, 40, 560, 1000, 1360, 560, 0, 1000 * 608 / 1360, 608);
+  g.scale(0.5, 0.5);
+  const gold = g.createLinearGradient(0, 640, 0, 820); gold.addColorStop(0, "#fff2a0"); gold.addColorStop(0.5, "#f2c034"); gold.addColorStop(1, "#c8801a");
+  thumbText(g, "WHAT IF YOU", 560, 260, 130, "#ffffff", -0.04);
+  thumbText(g, "ENTERED THE", 560, 420, 118, "#ffffff", -0.04);
+  thumbText(g, "STEEL BALL", 560, 600, 140, gold, -0.04, 30);
+  thumbText(g, "RUN?", 560, 780, 160, gold, -0.04, 30);
+  g.save(); g.translate(560, 1010); g.rotate(-0.05); g.fillStyle = "#2f9a4a"; g.strokeStyle = "#140a10"; g.lineWidth = 12; g.beginPath(); g.roundRect(-250, -70, 500, 140, 30); g.fill(); g.stroke(); g.font = "900 90px 'Arial Black', Impact, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff6c8"; g.fillText("$50,000,000", 0, 6); g.restore();
+  g.restore();
+};
+export const SBRThumb: React.FC<{ format: "vertical" | "landscape" }> = ({ format }) => {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => { const g = ref.current!.getContext("2d")! as G; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); if (format === "vertical") thumbVertical(g); else thumbLandscape(g); }, [format]);
+  return <AbsoluteFill><canvas ref={ref} width={W} height={format === "vertical" ? H : 608} style={{ width: "100%", height: "100%" }} /></AbsoluteFill>;
+};
