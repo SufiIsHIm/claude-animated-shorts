@@ -1,4 +1,4 @@
-# What if YOU entered the Steel Ball Run? — Script v1 (draft)
+# What if YOU entered the Steel Ball Run? — Script v2 (APPROVED: horror jumpscare ending)
 
 Target: ~55–60 s, ~3.3 words/s, one steady playful narrator. Second person ("you"), like the Harvest reference.
 Style: story-first entertainment (not a lesson). Same 2D painted look, chibi faces, coloured key-word captions, smooth transitions.
@@ -16,7 +16,8 @@ Sources: jojowiki.com/Part_VII:_Steel_Ball_Run · jojo.fandom.com · en.wikipedi
 ## Characters
 - **You**: our own bean rider — cowboy hat, bandana, nervous-but-hopeful faces, a slightly sad horse.
 - **Your horse**: chubby, expressive, sweaty.
-- Cameos: **Gyro Zeppeli** (hat, braids, gold "GO GO ZEPPELI" teeth, spinning steel ball), **Johnny Joestar** (star hat), a **dinosaur racer** (tease of Scary Monsters).
+- Cameos: **Gyro Zeppeli** (hat, braids, gold "GO GO ZEPPELI" teeth, spinning steel ball), **Johnny Joestar** (star hat).
+- **Diego Brando** (jockey helmet with the D, blond hair) + his Scary Monsters dinosaur transformation — the jumpscare.
 
 ## Script (≈185 words)
 
@@ -35,11 +36,14 @@ Sources: jojowiki.com/Part_VII:_Steel_Ball_Run · jojo.fandom.com · en.wikipedi
 | 11 | But distance isn't the real problem. | Music drops; quiet campfire at night. |
 | 12 | Some of the other racers aren't here for the money. | Shadows around the fire: a man in a star hat; a man whose gold teeth glint. |
 | 13 | One of them throws steel balls that never stop spinning. | Gyro flicks a steel ball; it whirs past your nose and sparks off a rock. |
-| 14 | And one of them… just turned into a dinosaur. | Rustle behind you; a giant reptile eye opens in the dark. |
-| 15 | Good luck. | Your horse bolts away without you. Hard cut. |
+| 14 | And one of them… | Whisper. Everyone around the fire is gone. Only the crackle of the fire, crickets stop. Slow push-in on you, eyes darting. |
+| 15 | *(silence, 1.5 s)* | Behind you in the dark: a pair of slit reptile pupils open. Your horse's ears flatten. You slowly turn around… nothing there. You exhale. |
+| 16 | *(JUMPSCARE)* | Hard cut: Diego Brando's face lunges into the lens mid-transformation — scales spreading across his cheeks, slit pupils, teeth growing into fangs, jaw splitting into a raptor snout — SCREECH, screen shake, red flash. |
+| 17 | *(hard cut to black)* | 0.4 s of black + ringing. End. |
 
 ## Notes
 - Hook = second-person absurd setup on frame 1 ("You just signed up…").
 - Comedy beats: dollar-sign eyes (2), crowd reveal (3), instant last place (5), horse betrayal (8).
-- Twist: the real danger is the Stand users. Cliffhanger ending, no moral.
+- Twist: the real danger is the Stand users. Ending = quiet build → fake-out → JUMPSCARE (Diego mid-dinosaur transformation) → hard cut to black. Cliffhanger, no moral.
+- Jumpscare audio: silence before it, then a sharp screech + impact; loud but kept under -1 dBTP so platforms don't distort it.
 - Gyro / Johnny / dinosaur are drawn in our own bean style (same approach as Luffy/Chopper).
