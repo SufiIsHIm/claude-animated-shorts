@@ -704,14 +704,19 @@ const longHair = (p: Pen, cx: number, hc: number, R: number, len: number, T: num
 };
 const drawRider = (p: Pen, who: Who, pose: Pose) => {
   const g = p.g, cx = 300, sole = 975, bob = pose.bob ?? 0, T = pose.t ?? 0, sit = pose.sit ?? (who === "johnny" ? 1 : 0);
-  const jjBody = who !== "you", R = jjBody ? 100 : 132, legH = jjBody ? 270 : 230, torsoH = 230, torsoW = 150;
+  const jjBody = true, R = jjBody ? 100 : 132, legH = jjBody ? 270 : 230, torsoH = 230, torsoW = 150;
   const hip = sit ? sole - 70 + bob : sole - legH + bob, chest = hip - torsoH, hc = chest - R * (jjBody ? 1.05 : 0.82);
   const skin = SKINS[who];
   const pantsC = who === "johnny" ? SB.jPants : who === "gyro" ? SB.gPants : who === "diego" ? SB.dPants : SB.yPants, pantsD = who === "johnny" ? SB.jPantsD : who === "gyro" ? SB.gPantsD : darken3(SB.yPants);
   // Gyro's cape behind everything
   if (who === "gyro") {
     const sw = Math.sin(T * 1.8) * 14;
-    for (const sd of [-1, 1]) { const cape: P[] = [[cx + sd * 60, chest + 10], [cx + sd * 150, chest + 40], [cx + sd * (190 + sw), hip + (sit ? 40 : 160)], [cx + sd * (120 + sw * 0.6), hip + (sit ? 60 : 200)], [cx + sd * 70, hip]]; p.shape(cape, SB.gCape, 10); p.crescent(cape, SB.gCapeD, 0.5); p.shape(cape, null, 10); }
+    for (const sd of [-1, 1]) {
+      const cape: P[] = smoothC([[cx + sd * 60, chest + 4], [cx + sd * 160, chest + 30], [cx + sd * (215 + sw), hip + (sit ? 30 : 150)], [cx + sd * (175 + sw * 0.8), hip + (sit ? 70 : 230)], [cx + sd * (120 + sw * 0.6), hip + (sit ? 55 : 200)], [cx + sd * 76, hip + 20]], 6);
+      p.shape(cape, SB.gCape, 10); celHatch(p, cape, sd * 50, 20, "#3a5a20", 0.35);
+      p.clip(cape, () => { p.g.save(); p.g.strokeStyle = SB.gCapeD; p.g.lineWidth = 5; for (const k of [0.35, 0.6, 0.85]) { p.g.beginPath(); p.g.moveTo(cx + sd * (90 + 60 * k), chest + 40); p.g.quadraticCurveTo(cx + sd * (130 + 70 * k + sw * 0.5), hip - 40, cx + sd * (110 + 80 * k + sw), hip + 180); p.g.stroke(); } p.g.restore(); });
+      p.shape(cape, null, 10);
+    }
   }
   // long hair back mass
   const hyb = who === "diego" ? pose.hybrid ?? 0 : 0;
@@ -726,7 +731,8 @@ const drawRider = (p: Pen, who: Who, pose: Pose) => {
     p.shape(tp, null, 10);
   }
   if (who === "diego") longHair(p, cx, hc, R, 1.05, T, 0, SB.dHair, SB.dHairD);
-  else if (who !== "you") longHair(p, cx, hc, R, who === "gyro" ? 2.3 : 1.35, T, who === "gyro" ? 0.2 : 0);
+  else if (who === "you") longHair(p, cx, hc, R, 0.55, T, 0, "#6a4228", "#3e2414");
+  else longHair(p, cx, hc, R, who === "gyro" ? 2.3 : 1.35, T, who === "gyro" ? 0.2 : 0);
   // legs
   for (const sd of [-1, 1]) {
     const x = cx + sd * 40;
@@ -757,7 +763,9 @@ const drawRider = (p: Pen, who: Who, pose: Pose) => {
       g.fillStyle = SB.gShirt; g.fillRect(0, 0, 600, 1200);
       g.fillStyle = SB.gShirtD; g.fillRect(cx - 4, chest, 8, torsoH);
       for (let k = 0; k < 4; k++) for (const sd of [-1, 1]) p.ell(cx + sd * 30, chest + 30 + k * 40, 9, 9, SB.gBtn, 4);
-      g.fillStyle = SB.gBelt; g.fillRect(0, chest + torsoH * 0.78, 600, 22); p.shape([[cx - 22, chest + torsoH * 0.76], [cx + 22, chest + torsoH * 0.76], [cx + 18, chest + torsoH * 0.9], [cx - 18, chest + torsoH * 0.9]], SB.gGog, 4);
+      g.fillStyle = SB.gShirtD; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(cx + sd * 6, chest - 10); g.lineTo(cx + sd * 50, chest + 30); g.lineTo(cx + sd * 6, chest + 60); g.fill(); }   // lapel shading
+      g.fillStyle = SB.gBelt; g.fillRect(0, chest + torsoH * 0.78, 600, 24); g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(0, chest + torsoH * 0.78 + 18, 600, 6);
+      p.shape([[cx - 26, chest + torsoH * 0.75], [cx + 26, chest + torsoH * 0.75], [cx + 20, chest + torsoH * 0.92], [cx, chest + torsoH * 0.96], [cx - 20, chest + torsoH * 0.92]], "#d8dce6", 5);
       g.fillStyle = pantsC; g.fillRect(0, chest + torsoH * 0.86, 600, 300);
     } else if (who === "diego") {
       g.fillStyle = SB.dTop; g.fillRect(0, 0, 600, 1200);
@@ -777,7 +785,7 @@ const drawRider = (p: Pen, who: Who, pose: Pose) => {
     g.globalAlpha = 0.22; g.fillStyle = "#1e1418"; g.beginPath(); g.ellipse(cx + 92, chest + 120, 40, 140, 0, 0, Math.PI * 2); g.fill();
     g.globalAlpha = 0.18; g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(cx - 40, chest + 40, 26, 50, -0.3, 0, Math.PI * 2); g.fill(); g.restore();
   });
-  p.crescent(torso, "#000", 0.2); p.shape(torso, null, 14);
+  celHatch(p, torso, 70, 30, "#2a1530", 0.32); p.crescent(torso, "#000", 0.15); p.shape(torso, null, 14);
   if (who === "diego") { // tall turtleneck collar, belt with buckle
     p.shape(smoothC([[cx - 40, chest - 40], [cx + 40, chest - 40], [cx + 46, chest + 4], [cx, chest + 14], [cx - 46, chest + 4]], 6), SB.dTop, 10);
     for (const k of [-1, 0, 1]) p.stroke([[cx - 38, chest - 26 + k * 12], [cx + 38, chest - 26 + k * 12]], 2.5, SB.dTopD);
@@ -788,7 +796,11 @@ const drawRider = (p: Pen, who: Who, pose: Pose) => {
     p.stroke([[cx - 14, chest + 24], [cx - 18, chest + 70]], 4, "#9a90b8"); p.stroke([[cx + 14, chest + 24], [cx + 18, chest + 70]], 4, "#9a90b8");
     p.dot(cx - 18, chest + 74, 5, "#9a90b8"); p.dot(cx + 18, chest + 74, 5, "#9a90b8");
   }
-  if (who === "gyro") for (const sd of [-1, 1]) p.stroke([[cx + sd * 40, chest - 6], [cx + sd * 62, chest + 120]], 14, SB.gCape);  // cape straps
+  if (who === "gyro") {
+    p.shape(smoothC([[cx - 38, chest - 34], [cx + 38, chest - 34], [cx + 44, chest + 6], [cx, chest + 14], [cx - 44, chest + 6]], 6), SB.gShirt, 10);   // high collar
+    for (const sd of [-1, 1]) { p.stroke([[cx + sd * 44, chest - 4], [cx + sd * 66, chest + 124]], 24); p.stroke([[cx + sd * 44, chest - 4], [cx + sd * 66, chest + 124]], 16, SB.gCape); p.dot(cx + sd * 64, chest + 118, 7, SB.gBtn); }  // cape straps
+    for (const sd of [-1, 1]) { const bx = cx + sd * 54, by = chest + torsoH * 0.86; p.shape(smoothC([[bx - 22, by - 8], [bx + 22, by - 8], [bx + 24, by + 34], [bx - 24, by + 34]], 4), "#8a5a2a", 6); drawSteelBall(g, bx, by + 6, 15, T, 0); } // ball holsters
+  }
   if (who === "you") { p.shape([[cx - 46, chest - 8], [cx + 46, chest - 8], [cx + 10, chest + 50], [cx - 10, chest + 50]], SB.yBand, 7); }  // bandana
   // arms
   const sleeve = who === "johnny" ? SB.jShirt : who === "gyro" ? SB.gShirt : who === "diego" ? SB.dTop : SB.yShirt;
@@ -799,7 +811,8 @@ const drawRider = (p: Pen, who: Who, pose: Pose) => {
     if (who === "diego") { limb(p, upper, 22, sleeve); limb(p, fore, 20, SB.dGlove); const cf = fore[0]; p.ell(cf[0], cf[1], 19, 15, SB.dGlove, 6); p.ell(cf[0], cf[1], 12, 7, shadeHex2(SB.dGlove, 0.7), 0); }
     else { limb(p, fore, 18, skin); limb(p, upper, 20, sleeve); }
     if (who === "johnny") { for (const [fr, col] of [[0.62, SB.jStripeR], [0.7, "#ffffff"], [0.78, SB.jStripeP], [0.86, SB.jStripeR]] as [number, string][]) { const m = gm.path[Math.floor(n * fr)]; p.ell(m[0], m[1], 14, 9, col, 4); } }
-    if (who === "gyro") { const m = gm.path[Math.floor(n * 0.72)]; p.ell(m[0], m[1], 14, 14, "#3a5aa8", 5); }
+    if (who === "gyro") { for (const [fr, col] of [[0.2, "#e08a3a"], [0.28, "#2a1a1a"], [0.36, "#e08a3a"]] as [number, string][]) { const m = gm.path[Math.floor(n * fr)]; p.ell(m[0], m[1], 16, 10, col, 4); }
+      const fore2 = gm.path.slice(Math.floor(n * 0.6)); limb(p, fore2, 20, "#3a5ac8"); }
     drawHand(p, gm.wrist, gm.dir, arms[i].hand ?? "fist", 1 + 1.6 * (arms[i].reach ?? 0), i ? 1 : -1, pose.handFill ?? (who === "diego" ? SB.dGlove : skin));
   };
   const up = (a: Arm) => a.sh + a.el > 125;
@@ -807,19 +820,20 @@ const drawRider = (p: Pen, who: Who, pose: Pose) => {
   // shoulder hearts (Johnny)
   if (who === "johnny") for (const sd of [-1, 1]) { const hx = cx + sd * 72, hy = chest + 24; p.shape([[hx, hy + 22], [hx - 24, hy], [hx - 16, hy - 14], [hx, hy - 6], [hx + 16, hy - 14], [hx + 24, hy]], SB.jHeart, 6); }
   // head (JoJo cast: angular head with jaw; "you" keeps the bean head)
-  const jj = who !== "you";
+  const jj = true;
   const head = jj ? jojoHeadPts(cx, hc - 0.05 * R, R * 0.9) : headPts(cx, hc, R);
   if (jj) for (const sd of [-1, 1]) { p.ell(cx + sd * 0.9 * R, hc + 0.05 * R, 0.13 * R, 0.22 * R, skin, 8); }   // ears
   p.shape(head, skin, 14);
-  if (jj) p.clip(head, () => { g.save(); g.translate(R * 0.22, R * 0.05); g.globalAlpha = 0.22; g.fillStyle = "#7a3a40"; path2(g, head); g.fill(); g.restore(); }); // cel shadow on the far side
+  if (jj) celHatch(p, head, R * 0.42, R * 0.12, "#7a3a40", 0.3);
   p.clip(head, () => { const gr = g.createRadialGradient(cx - R * 0.35, hc - R * 0.4, R * 0.2, cx, hc, R * 1.25); gr.addColorStop(0, "rgba(255,255,255,0.28)"); gr.addColorStop(0.55, "rgba(255,255,255,0)"); gr.addColorStop(1, "rgba(150,70,80,0.30)"); g.fillStyle = gr; g.fillRect(cx - 2 * R, hc - 2 * R, 4 * R, 4 * R); });
   p.shape(head, null, 16);
   // front bangs
-  if (who !== "you") {
+  if (true) {
     const fr: P[] = [[cx - 1.0 * R, hc - 0.1 * R]];
     for (let i = 0; i <= 8; i++) { const t2 = i / 8, x = cx - 0.95 * R + t2 * 1.9 * R; fr.push([x, hc - (0.25 + (i % 2) * 0.2 - 0.1 * Math.abs(t2 - 0.5)) * R]); }
     fr.push([cx + 1.0 * R, hc - 0.1 * R], [cx + 1.0 * R, hc - 1.0 * R], [cx - 1.0 * R, hc - 1.0 * R]);
-    p.clip(headPts(cx, hc, R * 1.02), () => { p.shape(fr, SB.hair, 0); p.crescent(fr, SB.hairD, 0.4); });
+    const bh = who === "you" ? "#6a4228" : who === "diego" ? SB.dHair : SB.hair, bhd = who === "you" ? "#3e2414" : who === "diego" ? SB.dHairD : SB.hairD;
+    p.clip(head, () => { p.shape(fr, bh, 0); p.crescent(fr, bhd, 0.4); });
     p.shape(head, null, 16);
   }
   if (who === "diego") {
@@ -830,8 +844,9 @@ const drawRider = (p: Pen, who: Who, pose: Pose) => {
       p.g.restore(); });
   }
   const fp = pose.fp ?? (jj ? JOJO[(pose.face as any).__name] ?? JOJO.neutral : fromFace(pose.face));
+  if (who === "gyro") { const u = R / 50; g.save(); g.strokeStyle = "#8a4a3a"; g.lineWidth = 2; for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) { const sx = cx + sd * (30 - k * 6) * u, sy = hc + (24 + k * 5) * u; g.beginPath(); g.moveTo(sx - 2 * u, sy); g.lineTo(sx + 2 * u, sy + 3 * u); g.stroke(); } g.restore(); }
   if (jj) jojoFace(p, cx, hc, R * 0.9, pose.blink ? { ...fp, open: 0, happy: 0 } : fp,
-    who === "johnny" ? { iris: "#5aa0d0", lip: "#7fd4d8", lipD: "#3a9aa0" } : who === "gyro" ? { iris: "#6a9ab8", lip: "#9ad47a", lipD: "#5a9a40", goldTeeth: true } : { iris: "#c8a020", lip: "#d99a82", reptile: hyb, fangs: hyb });
+    who === "johnny" ? { iris: "#5aa0d0", lip: "#7fd4d8", lipD: "#3a9aa0" } : who === "you" ? { iris: "#7a5a3a", lip: "#c87a6a" } : who === "gyro" ? { iris: "#6a9ab8", lip: "#9ad47a", lipD: "#5a9a40", goldTeeth: true } : { iris: "#c8a020", lip: "#d99a82", reptile: hyb, fangs: hyb });
   else chibiFace(p, cx, hc + 14, R, pose.blink ? { ...fp, open: 0, happy: 0 } : fp,
     who === "you" ? { eyeGap: 20, mouthY: 22 } : who === "diego" ? { eyeGap: 20, mouthY: 23, lidded: 0.42 * (1 - hyb), reptile: hyb, fangs: hyb, lip: "#d9907a" } : { eyeGap: 20, mouthY: 23, lip: who === "johnny" ? SB.jLip : SB.gLip, goldTeeth: who === "gyro", lidded: 0.38 });
   // hats
@@ -860,19 +875,38 @@ const drawRider = (p: Pen, who: Who, pose: Pose) => {
     p.shape([[cx - 22, hc - 0.2 * R], [cx - 4, hc - 0.14 * R], [cx - 22, hc - 0.06 * R]], SB.dBow, 4); p.shape([[cx + 22, hc - 0.2 * R], [cx + 4, hc - 0.14 * R], [cx + 22, hc - 0.06 * R]], SB.dBow, 4); p.ell(cx, hc - 0.14 * R, 7, 7, SB.dBow, 4);
   } else if (who === "gyro" || who === "you") {
     const col = who === "gyro" ? SB.gHat : SB.yHat, colD = who === "gyro" ? SB.gHatD : SB.yHatD, by = hc - 0.55 * R;
-    const brim: P[] = []; for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2; brim.push([cx + Math.cos(a) * R * 1.6, by + Math.sin(a) * R * 0.28 + (Math.cos(a) * Math.cos(a)) * -8]); }
+    const bw = who === "gyro" ? 1.95 : 1.6; const brim: P[] = []; for (let i = 0; i < 70; i++) { const a = (i / 70) * Math.PI * 2; brim.push([cx + Math.cos(a) * R * bw, by + Math.sin(a) * R * 0.3 + (Math.cos(a) * Math.cos(a)) * (who === "gyro" ? 18 : -8)]); }
     p.shape(brim, col, 13); p.clip(brim, () => p.ell(cx, by + R * 0.12, R * 1.7, R * 0.2, colD, 0));
     p.shape(brim, null, 13);
     const crown: P[] = [[cx - 0.78 * R, by], [cx - 0.72 * R, by - 0.62 * R], [cx - 0.2 * R, by - 0.78 * R], [cx, by - 0.66 * R], [cx + 0.2 * R, by - 0.78 * R], [cx + 0.72 * R, by - 0.62 * R], [cx + 0.78 * R, by]];
-    p.shape(crown, col, 13); p.crescent(crown, colD, 0.4); p.shape(crown, null, 13);
+    p.shape(crown, col, 13); celHatch(p, crown, 0.4 * R, 0, "#3a2010", 0.35); p.shape(crown, null, 13);
     if (who === "gyro") { // goggles band on the crown
-      for (const sd of [-1, 1]) { p.g.save(); p.g.translate(cx + sd * 0.3 * R, by - 0.5 * R); p.shape([[-0.28 * R, -0.16 * R], [0.28 * R, -0.16 * R], [0.3 * R, 0.16 * R], [-0.3 * R, 0.16 * R]], SB.gGog, 8); for (const k of [-1, 0, 1]) p.stroke([[-0.2 * R, k * 0.07 * R], [0.2 * R, k * 0.07 * R]], 3, "#6a6a7a"); p.g.restore(); }
+      p.stroke([[cx - 0.75 * R, by - 0.42 * R], [cx + 0.75 * R, by - 0.42 * R]], 12, "#3a2a1a");   // goggle strap
+      for (const sd of [-1, 1]) { p.g.save(); p.g.translate(cx + sd * 0.3 * R, by - 0.5 * R);
+        p.shape(smoothC([[-0.3 * R, -0.18 * R], [0.3 * R, -0.18 * R], [0.33 * R, 0.18 * R], [-0.33 * R, 0.18 * R]], 4), SB.gGog, 8);
+        p.ell(0, 0, 0.2 * R, 0.12 * R, "#3a3e4a", 5); for (const k of [-1, 0, 1]) p.stroke([[-0.16 * R, k * 0.05 * R], [0.16 * R, k * 0.05 * R]], 2.5, "#8a92a8");
+        p.ell(-0.08 * R, -0.05 * R, 0.05 * R, 0.025 * R, "rgba(255,255,255,0.8)", 0); p.g.restore(); }
       p.stroke([[cx - 0.78 * R, by - 0.12 * R], [cx + 0.78 * R, by - 0.12 * R]], 10, "#4a3a2a");
     } else p.stroke([[cx - 0.78 * R, by - 0.16 * R], [cx + 0.78 * R, by - 0.16 * R]], 14, SB.yBand);
   }
   [0, 1].forEach((i) => { if (up(arms[i])) drawArm(i); });
 };
 const rnd = (k: number, j = 0) => { const x = Math.sin(k * 127.1 + j * 311.7) * 43758.5453; return x - Math.floor(x); };
+/** manga-style hard cel shadow (shape offset toward the light, clipped) + hatching inside the shadow + rim light */
+const celHatch = (p: Pen, pts: P[], ox: number, oy: number, col: string, a: number) => {
+  const g = p.g;
+  p.clip(pts, () => {
+    g.save(); g.globalAlpha = a; g.fillStyle = col; g.beginPath();
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    g.rect(x0 - 400, y0 - 400, x1 - x0 + 800, y1 - y0 + 800);
+    pts.forEach(([x, y], i) => (i ? g.lineTo(x - ox, y - oy) : g.moveTo(x - ox, y - oy))); g.closePath();
+    g.fill("evenodd");
+    g.globalAlpha = a * 1.1; g.strokeStyle = col; g.lineWidth = 1.6;
+    const step = 7; for (let k = 0; k < (x1 - x0 + y1 - y0) / step; k++) { const xx = x0 + k * step; g.save(); g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x - ox * 0.7, y - oy * 0.7) : g.moveTo(x - ox * 0.7, y - oy * 0.7))); g.closePath(); g.rect(x0 - 400, y0 - 400, x1 - x0 + 800, y1 - y0 + 800); g.clip("evenodd"); g.beginPath(); g.moveTo(xx, y0); g.lineTo(xx - (y1 - y0) * 0.5, y1); g.stroke(); g.restore(); }
+    g.restore();
+    g.save(); g.globalAlpha = 0.35; g.strokeStyle = "#ffffff"; g.lineWidth = 3; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x + ox * 0.06, y + oy * 0.06) : g.moveTo(x + ox * 0.06, y + oy * 0.06))); g.closePath(); g.stroke(); g.restore();
+  });
+};
 const shadeHex2 = (c2: string, k: number) => { const n = parseInt(c2.slice(1), 16), f = (v: number) => Math.round(Math.min(255, v * k)).toString(16).padStart(2, "0"); return `#${f((n >> 16) & 255)}${f((n >> 8) & 255)}${f(n & 255)}`; };
 const path2 = (g: CanvasRenderingContext2D, pts: P[]) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 const lerpN = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -928,14 +962,18 @@ export const drawRaptor = (p: Pen, x: number, y: number, s: number, T: number, o
   // head: upper skull + lower jaw on a hinge
   g.save(); g.translate(-270, -585);
   const jaw = open * 0.55;
-  g.save(); g.rotate(jaw * 0.55);
+  if (open > 0.1) { // dark red mouth interior + tongue spanning upper and lower jaw
+    const a1 = jaw * 0.25, a2 = -jaw * 0.75, rp = (x: number, y: number, a: number): P => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+    g.fillStyle = "#6a0f1e"; g.beginPath(); const pts = [rp(20, 8, a1), rp(-230, 14, a1), rp(-215, 40, a2), rp(10, 34, a2)]; pts.forEach(([x2, y2], i) => (i ? g.lineTo(x2, y2) : g.moveTo(x2, y2))); g.closePath(); g.fill();
+    g.fillStyle = "#d85a6e"; const tg = rp(-90, 34, a2); g.beginPath(); g.ellipse(tg[0], tg[1] - 6, 80, 13, a2, 0, Math.PI * 2); g.fill(); g.strokeStyle = "rgba(90,10,20,0.6)"; g.lineWidth = 3; g.stroke();
+    g.strokeStyle = "rgba(255,200,200,0.6)"; g.lineWidth = 3; for (const k of [0, 1]) { const s0 = rp(-60 - k * 60, 10, a1), s1 = rp(-60 - k * 60, 34, a2); g.beginPath(); g.moveTo(s0[0], s0[1] + 4); g.quadraticCurveTo((s0[0] + s1[0]) / 2 + 6, (s0[1] + s1[1]) / 2, s1[0], s1[1] - 4); g.stroke(); } // saliva strands
+  }
+  g.save(); g.rotate(-jaw * 0.75);
   const low = smoothC([[10, 10], [-90, 22], [-220, 34], [-236, 46], [-200, 58], [-60, 50], [12, 34]], 5);
   fill(low, [top, dark], 10);
-  g.fillStyle = "#b02838"; g.beginPath(); g.moveTo(0, 14); g.lineTo(-200, 34); g.lineTo(-60, 40); g.closePath(); g.fill();
-  for (let k = 0; k < 9; k++) fill([[-24 - k * 22, 30 - k * 1.2], [-32 - k * 22, 10 - k * 1.2], [-40 - k * 22, 30 - k * 1.2]], ["#fffef4", "#e8e0c8"], 3);
+  for (let k = 0; k < 9; k++) fill([[-24 - k * 22, 26 - k * 0.6], [-32 - k * 22, 4 - k * 0.6], [-40 - k * 22, 26 - k * 0.6]], ["#fffef4", "#e8e0c8"], 3);
   g.restore();
-  g.save(); g.rotate(-jaw * 0.3);
-  if (open > 0.15) { g.fillStyle = "#8a1828"; g.beginPath(); g.moveTo(10, 14); g.lineTo(-220, 24); g.lineTo(-200, 60 * jaw + 26); g.lineTo(0, 40 * jaw + 20); g.closePath(); g.fill(); g.fillStyle = "#e06a7a"; g.beginPath(); g.ellipse(-80, 30 + 26 * jaw, 60, 10, 0.1, 0, Math.PI * 2); g.fill(); }
+  g.save(); g.rotate(jaw * 0.25);
   const skull = smoothC([[60, -10], [20, -70], [-60, -92], [-170, -70], [-250, -34], [-262, -6], [-240, 12], [-120, 18], [10, 16]], 6);
   fill(skull, [mid, top], 11, -Math.PI / 2);
   p.clip(skull, () => { g.save(); g.fillStyle = "rgba(20,40,90,0.45)"; g.beginPath(); g.ellipse(-100, 10, 170, 26, 0, 0, Math.PI * 2); g.fill(); g.restore(); });
@@ -964,6 +1002,12 @@ export const drawSteelBall = (g: CanvasRenderingContext2D, x: number, y: number,
   for (const [a, b] of [[-0.55, -0.55], [0.55, -0.55], [-0.6, 0.25], [0.6, 0.25]]) { g.fillStyle = "#e8c040"; g.beginPath(); g.arc(a * r, b * r, r * 0.07, 0, Math.PI * 2); g.fill(); }
   g.restore();
   g.fillStyle = "rgba(255,255,255,0.7)"; g.beginPath(); g.ellipse(-r * 0.38, -r * 0.45, r * 0.22, r * 0.12, -0.6, 0, Math.PI * 2); g.fill();
+  // hard terminator shadow + hatching on the lower right, then rim light
+  g.save(); g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.clip();
+  g.fillStyle = "rgba(10,40,20,0.45)"; g.beginPath(); g.arc(0, 0, r * 1.02, 0, Math.PI * 2); g.arc(-r * 0.32, -r * 0.32, r * 0.98, 0, Math.PI * 2, true); g.fill("evenodd");
+  g.strokeStyle = "rgba(10,40,20,0.55)"; g.lineWidth = r * 0.025; for (let k = 0; k < 14; k++) { const xx = -r + k * r * 0.16; g.beginPath(); g.moveTo(xx + r * 0.6, r * 0.2); g.lineTo(xx + r * 0.2, r * 1.1); g.stroke(); }
+  g.strokeStyle = "rgba(230,255,220,0.5)"; g.lineWidth = r * 0.05; g.beginPath(); g.arc(0, 0, r * 0.93, Math.PI * 0.15, Math.PI * 0.55); g.stroke();
+  g.restore();
   if (spin > 0.5) for (let k = 0; k < 6; k++) { const a = T * 20 + k; g.strokeStyle = "#f6ffb0"; g.lineWidth = r * 0.04; g.beginPath(); g.moveTo(Math.cos(a) * r * 1.05, Math.sin(a) * r * 1.05); g.lineTo(Math.cos(a) * r * 1.35, Math.sin(a) * r * 1.35); g.stroke(); }
   g.restore();
 };
@@ -973,7 +1017,13 @@ export const drawTusk = (g: CanvasRenderingContext2D, x: number, y: number, s: n
   const bob = Math.sin(T * 2.4) * 10;
   g.save(); g.translate(x, y + bob); g.scale(s, s); g.lineJoin = "round"; g.lineCap = "round";
   const pink = "#f28aa8", pinkL = "#ffc4d4", pinkD = "#c85a7a", INK2 = INK;
-  const blob = (pts: P[], c1: string, c2: string, ol = 6) => { const sp = smoothC(pts, 6); g.beginPath(); sp.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); const gr = g.createLinearGradient(-60, -120, 60, 160); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.fill(); g.lineWidth = ol; g.strokeStyle = INK2; g.stroke(); };
+  const blob = (pts: P[], c1: string, c2: string, ol = 6) => { const sp = smoothC(pts, 6); g.beginPath(); sp.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); const gr = g.createLinearGradient(-60, -120, 60, 160); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.fill();
+    // hard shadow on the right/lower side with fine hatching + glossy highlight on the upper left
+    g.save(); g.clip(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [a, b] of sp) { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, a); y1 = Math.max(y1, b); }
+    const w = x1 - x0, h = y1 - y0; g.fillStyle = "rgba(140,30,70,0.38)"; g.beginPath(); g.rect(x0 - 50, y0 - 50, w + 100, h + 100); sp.forEach(([a, b], i) => (i ? g.lineTo(a - w * 0.22, b - h * 0.12) : g.moveTo(a - w * 0.22, b - h * 0.12))); g.closePath(); g.fill("evenodd");
+    g.strokeStyle = "rgba(120,20,60,0.45)"; g.lineWidth = 1.4; for (let k = 0; k < 30; k++) { const xx = x0 + w * 0.55 + k * 4; g.beginPath(); g.moveTo(xx, y0); g.lineTo(xx - h * 0.3, y1); g.stroke(); }
+    g.fillStyle = "rgba(255,255,255,0.55)"; g.beginPath(); g.ellipse(x0 + w * 0.32, y0 + h * 0.25, w * 0.13, h * 0.06, -0.5, 0, Math.PI * 2); g.fill(); g.restore();
+    g.beginPath(); sp.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); g.lineWidth = ol; g.strokeStyle = INK2; g.stroke(); };
   const wavy = (x0: number, y0: number, dx: number, dy: number, w: number, ph: number) => { g.beginPath(); for (let i = 0; i <= 12; i++) { const u2 = i / 12, px = x0 + dx * u2 + Math.sin(u2 * 9 + ph + T * 3) * w * (1 - u2 * 0.5) * (dy ? 1 : 0), py = y0 + dy * u2 + Math.sin(u2 * 9 + ph + T * 3) * w * (dy ? 0 : 1); if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.lineWidth = 13; g.strokeStyle = INK2; g.stroke(); g.lineWidth = 8; g.strokeStyle = pink; g.stroke(); };
   // legs with heart feet
   for (const [lx, ly] of [[-46, 110], [-18, 140], [18, 140], [46, 110]]) { g.lineWidth = 9; g.strokeStyle = INK2; g.beginPath(); g.moveTo(lx * 0.4, 60); g.quadraticCurveTo(lx, 90, lx, ly); g.stroke(); g.lineWidth = 5; g.strokeStyle = pinkD; g.stroke();
