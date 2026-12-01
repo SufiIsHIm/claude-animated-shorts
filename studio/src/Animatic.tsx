@@ -82,7 +82,7 @@ const sfxCard = (g: G, text: string, x: number, y: number, s: number, col = "#ff
   g.font = "900 150px Impact, 'Arial Black', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
   g.lineJoin = "round"; g.lineWidth = 26; g.strokeStyle = "#22161f"; g.strokeText(text, 0, 0); g.fillStyle = col; g.fillText(text, 0, 0); g.restore();
 };
-const put = (g: G, who: Who, x: number, y: number, s: number, face: string | [number, string][], arm?: any, extra: { blink?: boolean; rot?: number; bob?: number; noHat?: boolean; skipArms?: boolean; handFill?: string; hideArm?: number; flat?: boolean } = {}) => {
+export const put = (g: G, who: Who, x: number, y: number, s: number, face: string | [number, string][], arm?: any, extra: { blink?: boolean; rot?: number; bob?: number; noHat?: boolean; skipArms?: boolean; handFill?: string; hideArm?: number; flat?: boolean } = {}) => {
   const draw = (lg: G) => { lg.save(); lg.translate(x, y); if (extra.rot) lg.rotate(extra.rot); lg.scale(s, s); lg.translate(-300, -975);
     const keys: [number, string][] = Array.isArray(face) ? face : [[-99, face]];
     const chibi = who === "hero" || who === "chopper";
@@ -175,7 +175,7 @@ const boltPts = (x0: number, y0: number, x1: number, y1: number, seed: number, n
   for (let i = 0; i <= n; i++) { const u = i / n, j = i === 0 || i === n ? 0 : (lerp(rnd(i, s0) , rnd(i, s0 + 1), fr) - 0.5) * 2 * amp * Math.sin(Math.PI * u) ** 0.5; pts.push([lerp(x0, x1, u) + j, lerp(y0, y1, u)]); }
   return pts;
 };
-const bigBolt = (g: G, x0: number, y0: number, x1: number, y1: number, grow: number, T: number, a = 1) => {
+export const bigBolt = (g: G, x0: number, y0: number, x1: number, y1: number, grow: number, T: number, a = 1) => {
   const pts = boltPts(x0, y0, x1, y1, T * 15, 16, 80), m = Math.max(2, Math.ceil(pts.length * grow));
   const seg = pts.slice(0, m);
   g.save(); g.globalAlpha = a; g.lineJoin = "round"; g.lineCap = "round"; g.globalCompositeOperation = "lighter";
