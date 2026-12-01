@@ -5,6 +5,8 @@ import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame } from "remo
 import { Pen, drawChar, drawHand, strawHat, FACES, Who } from "./chars";
 import type { Arms } from "./chars";
 import * as M from "./motion";
+import { deckSet, desertSet, clinicSet, skyIslandSet, stormSkySet, punchingBag } from "./sets";
+import { layer as pLayer, grain, back as pBack } from "./paint";
 import WORDS from "./words_locked.json";
 import CUES from "./cues_locked.json";
 
@@ -22,7 +24,8 @@ const clouds = (g: G, t: number, col = "rgba(255,255,255,0.85)") => {
     g.beginPath(); g.arc((x + t * 20) % (W + 200) - 100, y, r, 0, Math.PI * 2); g.fill();
   }
 };
-const deck = (g: G, t: number, storm = 0) => {
+const deck = (g: G, t: number, storm = 0) => { deckSet(g, t, { storm, noBag: true }); };
+const deckOld = (g: G, t: number, storm = 0) => {
   sky(g, storm > 0 ? lerpCol("#5aa6ef", "#3a2a5e", storm) : "#5aa6ef", storm > 0 ? lerpCol("#bfe3ff", "#7d6aa8", storm) : "#bfe3ff");
   clouds(g, t);
   if (storm > 0) { g.fillStyle = `rgba(40,30,70,${0.9 * storm})`; g.beginPath(); g.ellipse(W * 0.5, 260, 700 * storm, 220 * storm, 0, 0, Math.PI * 2); g.fill(); }
@@ -32,20 +35,24 @@ const deck = (g: G, t: number, storm = 0) => {
   for (let i = -8; i <= 8; i++) { g.beginPath(); g.moveTo(W / 2 + i * 40, 1040); g.lineTo(W / 2 + i * 260, H); g.stroke(); }
   g.fillStyle = "#6b4426"; g.fillRect(860, 200, 34, 860); // mast
 };
-const desert = (g: G) => {
+const desert = (g: G, t = 0) => { desertSet(g, t); };
+const desertOld = (g: G) => {
   sky(g, "#3f8fe0", "#ffd9a0"); clouds(g, 0);
   g.fillStyle = "#c2503a"; for (const [x, w, h] of [[80, 220, 140], [700, 300, 180], [380, 140, 90]]) g.fillRect(x, 900 - h, w, h);
   g.fillStyle = "#f0a95a"; g.fillRect(0, 900, W, H - 900);
   g.fillStyle = "#5a5560"; g.beginPath(); g.moveTo(W / 2 - 20, 900); g.lineTo(W / 2 + 20, 900); g.lineTo(W + 300, H); g.lineTo(-300, H); g.fill();
   g.strokeStyle = "#f6e27a"; g.lineWidth = 10; g.setLineDash([60, 60]); g.beginPath(); g.moveTo(W / 2, 900); g.lineTo(W / 2, H); g.stroke(); g.setLineDash([]);
 };
-const voidSet = (g: G, dark = 0) => {
+let CUR_T = 0;
+const voidSet = (g: G, dark = 0) => { clinicSet(g, CUR_T, dark, dark > 0.5 ? Math.max(0, Math.sin(CUR_T * 9)) * 0.6 : 0); };
+const voidSetOld = (g: G, dark = 0) => {
   g.fillStyle = dark ? lerpCol("#f4f1ea", "#2a1f4a", dark) : "#f4f1ea"; g.fillRect(0, 0, W, H);
   g.strokeStyle = dark ? `rgba(160,140,255,0.3)` : "rgba(90,140,220,0.25)"; g.lineWidth = 2;
   for (let x = 0; x < W; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
   for (let y = 0; y < H; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
 };
-const skyIsland = (g: G, t: number, purple = 0) => {
+const skyIsland = (g: G, t: number, purple = 0) => { skyIslandSet(g, t, purple); };
+const skyIslandOld = (g: G, t: number, purple = 0) => {
   sky(g, lerpCol("#3b4fa8", "#2a0f4a", purple), lerpCol("#f3c46a", "#a03a9a", purple));
   g.fillStyle = "rgba(60,40,90,0.7)"; for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(i * 220 + 40, 220 + (i % 2) * 60, 220, 90, 0, 0, Math.PI * 2); g.fill(); }
   g.fillStyle = "#f6d77a"; g.beginPath(); g.ellipse(W / 2, 1500, 520, 170, 0, 0, Math.PI * 2); g.fill();
@@ -74,9 +81,16 @@ const sfxCard = (g: G, text: string, x: number, y: number, s: number, col = "#ff
   g.font = "900 150px Impact, 'Arial Black', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
   g.lineJoin = "round"; g.lineWidth = 26; g.strokeStyle = "#22161f"; g.strokeText(text, 0, 0); g.fillStyle = col; g.fillText(text, 0, 0); g.restore();
 };
-const put = (g: G, who: Who, x: number, y: number, s: number, face: keyof typeof FACES, arm?: any, extra: { blink?: boolean; rot?: number; bob?: number; noHat?: boolean; skipArms?: boolean; handFill?: string; hideArm?: number } = {}) => {
-  g.save(); g.translate(x, y); if (extra.rot) g.rotate(extra.rot); g.scale(s, s); g.translate(-300, -975);
-  drawChar(new Pen(g), who, { face: FACES[face], ...(Array.isArray(arm) ? { arms: arm as Arms } : { arm }), blink: extra.blink, bob: extra.bob, noHat: extra.noHat, skipArms: extra.skipArms, handFill: extra.handFill, hideArm: extra.hideArm }); g.restore();
+const put = (g: G, who: Who, x: number, y: number, s: number, face: keyof typeof FACES, arm?: any, extra: { blink?: boolean; rot?: number; bob?: number; noHat?: boolean; skipArms?: boolean; handFill?: string; hideArm?: number; flat?: boolean } = {}) => {
+  const draw = (lg: G) => { lg.save(); lg.translate(x, y); if (extra.rot) lg.rotate(extra.rot); lg.scale(s, s); lg.translate(-300, -975);
+    drawChar(new Pen(lg), who, { face: FACES[face], ...(Array.isArray(arm) ? { arms: arm as Arms } : { arm }), blink: extra.blink, bob: extra.bob, noHat: extra.noHat, skipArms: extra.skipArms, handFill: extra.handFill, hideArm: extra.hideArm }); lg.restore(); };
+  if (extra.flat) { draw(g); return; }
+  if (!extra.rot) { g.save(); g.fillStyle = "rgba(40,15,45,0.28)"; g.filter = `blur(${Math.max(2, 7 * s)}px)`; g.beginPath(); g.ellipse(x, y - 4 * s, 175 * s, 26 * s, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+  const m = g.getTransform(), { c, g: lg } = pLayer("chr"); lg.setTransform(m); draw(lg);
+  const { c: hc, g: hg } = pLayer("chrHalo"), hw = Math.max(3, 8 * s * Math.hypot(m.a, m.b));
+  for (let i = 0; i < 10; i++) { const an = (i / 10) * Math.PI * 2; hg.drawImage(c, Math.cos(an) * hw, Math.sin(an) * hw); }
+  hg.globalCompositeOperation = "source-in"; hg.fillStyle = "#ffffff"; hg.fillRect(0, 0, W, H); hg.globalCompositeOperation = "source-over";
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(hc, 0, 0); g.drawImage(c, 0, 0); g.restore();
 };
 const zoom = (g: G, k: number, cx = W / 2, cy = H / 2, fn: () => void) => { g.save(); g.translate(cx, cy); g.scale(k, k); g.translate(-cx, -cy); fn(); g.restore(); };
 const shake = (g: G, amt: number, f: number) => g.translate(Math.sin(f * 2.1) * amt, Math.cos(f * 1.7) * amt);
@@ -239,7 +253,7 @@ const SH: Shot[] = [
     if (T > 5.72 && T < 6.0) sfxCard(g, "✦", 760, 600, 1, "#fff");
   } },
   { id: "S4", a: 6.06, b: 9.46, note: "Desert highway · car tyre squashes & glows on \"hot\" / \"bending\"", draw: (g, t, T, f) => {
-    desert(g); const x = lerp(-300, 520, ease(t / 1.2));
+    desert(g, T); const x = lerp(-300, 520, ease(t / 1.2));
     g.fillStyle = "#d8343a"; g.strokeStyle = "#22161f"; g.lineWidth = 12;
     g.beginPath(); g.roundRect(x - 330, 1150, 660, 230, 60); g.fill(); g.stroke();
     g.fillStyle = "#bfe6ff"; g.beginPath(); g.roundRect(x - 200, 1050, 380, 140, 40); g.fill(); g.stroke();
@@ -261,8 +275,7 @@ const SH: Shot[] = [
   } },
   { id: "S6", a: 12.08, b: 13.58, note: "One lazy punch · deadpan shrug on \"Fine.\" (comedy beat)", draw: (g, t, T, f) => {
     deck(g, T); const sw = Math.sin(t * 6) * 0.15 * Math.exp(-t);
-    g.save(); g.translate(760, 600); g.rotate(sw); g.strokeStyle = "#22161f"; g.lineWidth = 8; g.beginPath(); g.moveTo(0, -400); g.lineTo(0, 0); g.stroke();
-    g.fillStyle = "#c0392b"; g.lineWidth = 12; g.beginPath(); g.roundRect(-90, 0, 180, 360, 80); g.fill(); g.stroke(); g.restore();
+    punchingBag(g, 760, 520, T, sw);
     zoom(g, lerp(1, 1.12, t / 1.5), 400, 1000, () => put(g, "hero", 380, 1750, 0.95, T > 13.3 ? "smug" : "neutral", T < 13.2 ? M.punchOnce(T, 12.58, M.idle(T), true) : M.shrug(M.back((T - 13.25) / 0.25), T), { blink: blinkAt(T) }));
   } },
   { id: "S7", a: 13.58, b: 16.58, note: "Dutch angle · full Gatling · counter ×10 → ×100 → ×300 · impact on \"hundreds\"", impacts: [14.92], draw: (g, t, T, f) => {
@@ -282,7 +295,7 @@ const SH: Shot[] = [
       g.save(); g.beginPath(); g.moveTo(40, yy0 + 30); g.lineTo(W - 40, yy0 - 30); g.lineTo(W - 40, yy1 - 30); g.lineTo(40, yy1 + 30); g.closePath(); g.clip();
       if (i === 0) { desert(g); g.fillStyle = "#26222a"; g.beginPath(); g.ellipse(W / 2, 1300, 230, 230, 0, 0, Math.PI * 2); g.fill(); g.save(); g.translate(W / 2, 1300); g.rotate(f * 0.8); g.strokeStyle = "#9a9aa6"; g.lineWidth = 30; for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 4); g.beginPath(); g.moveTo(-150, 0); g.lineTo(150, 0); g.stroke(); } g.restore(); }
       if (i === 1) { g.fillStyle = "#1d1b22"; g.fillRect(0, 0, W, H); g.font = "900 200px monospace"; g.fillStyle = "#f6e27a"; g.textAlign = "center"; g.fillText(String(10000 + Math.floor(f * 137) % 90000).padStart(6, "0"), W / 2, (yy0 + yy1) / 2 + 70); }
-      if (i === 2 || slam > 0.99) { deck(g, T); speedLines(g, W / 2, (yy0 + yy1) / 2, "rgba(255,255,255,0.6)", 40, f % 3); for (let k = 0; k < 10; k++) { g.fillStyle = "#fff"; g.strokeStyle = "#22161f"; g.lineWidth = 8; g.beginPath(); g.arc(W / 2 + Math.sin(k * 2 + f) * 300, (yy0 + yy1) / 2 + Math.cos(k + f) * 120, 55, 0, Math.PI * 2); g.fill(); g.stroke(); } }
+      if (i === 2 || slam > 0.99) { deck(g, T); speedLines(g, W / 2, (yy0 + yy1) / 2, "rgba(255,255,255,0.6)", 40, f % 3); gatlingSpray(g, T, W / 2, (yy0 + yy1) / 2 + 560, 0.85, 40); }
       g.restore();
       g.strokeStyle = "#22161f"; g.lineWidth = 14; g.beginPath(); g.moveTo(40, yy0 + 30); g.lineTo(W - 40, yy0 - 30); g.lineTo(W - 40, yy1 - 30); g.lineTo(40, yy1 + 30); g.closePath(); g.stroke();
     });
@@ -372,14 +385,14 @@ const SH: Shot[] = [
     else { gauge(g, W / 2, 900, 99, 1.4, true); const k = (T - 40.26) * 3000; g.strokeStyle = "#d8343a"; g.lineWidth = 16; g.beginPath(); g.moveTo(W / 2 + k * 0.6, 900 - k); g.lineTo(W / 2 + k * 0.6 + 120, 900 - k - 160); g.stroke(); }
   } },
   { id: "S18", a: 40.9, b: 43.7, note: "Continuous dive down the lightning bolt, 1 km, onto the ship", draw: (g, t, T, f) => {
-    const s = ease(t / 2.8); sky(g, lerpCol("#2a1f4a", "#5aa6ef", s), lerpCol("#6a4aa8", "#bfe3ff", s));
+    const s = ease(t / 2.8); stormSkySet(g, T, 0, 1.2);
     for (let i = 0; i < 8; i++) { const yy = ((i * 300 - s * 2400) % 2400 + 2400) % 2400 - 200; g.fillStyle = "rgba(220,210,255,0.5)"; g.beginPath(); g.ellipse(i % 2 ? 200 : 880, yy, 300, 80, 0, 0, Math.PI * 2); g.fill(); }
     g.strokeStyle = "#e9fbff"; g.lineWidth = 30; g.shadowColor = "#7fe7ff"; g.shadowBlur = 50; g.beginPath(); g.moveTo(W / 2, -50);
     for (let y = 0; y <= H; y += 120) g.lineTo(W / 2 + Math.sin(y * 0.03 + f * 0.5) * 90, y); g.stroke(); g.shadowBlur = 0;
     if (s > 0.7) { g.globalAlpha = ease((s - 0.7) / 0.3); g.fillStyle = "#b9844f"; g.fillRect(0, 1600, W, 320); put(g, "hero", W / 2 + 200, 1800, 0.35, "shock", M.idle(T)); g.globalAlpha = 1; }
   } },
   { id: "S19", a: 43.7, b: 45.86, note: "Thin rubber slab vs a gigantic bolt · rubber smokes", draw: (g, t, T, f) => {
-    voidSet(g, 0.85); g.fillStyle = "#ff9ac8"; g.strokeStyle = "#22161f"; g.lineWidth = 10; g.fillRect(180, 1300, 720, 40); g.strokeRect(180, 1300, 720, 40);
+    stormSkySet(g, T, 0, 0.3); g.fillStyle = "#ff9ac8"; g.strokeStyle = "#22161f"; g.lineWidth = 10; g.fillRect(180, 1300, 720, 40); g.strokeRect(180, 1300, 720, 40);
     g.strokeStyle = "#e9fbff"; g.lineWidth = 220; g.shadowColor = "#7fe7ff"; g.shadowBlur = 80; g.beginPath(); g.moveTo(W / 2, -100); g.lineTo(W / 2 + 60, 500); g.lineTo(W / 2 - 40, 900); g.lineTo(W / 2, 1290); g.stroke(); g.shadowBlur = 0;
     for (let i = 0; i < 5; i++) { g.fillStyle = "rgba(200,200,200,0.5)"; g.beginPath(); g.arc(300 + i * 130, 1250 - ((t * 200 + i * 50) % 300), 40, 0, Math.PI * 2); g.fill(); }
     put(g, "hero", 900, 1900, 0.35, "worried", M.idle(T, 2));
@@ -397,7 +410,23 @@ const SH: Shot[] = [
       for (let i = 0; i < lit; i++) { const a = [-160, -120, -60, -20, 25, 155][i] * Math.PI / 180; glow(g, W / 2 + Math.cos(a) * 225, 1520 - 975 * 1.05 + (667 - 0) * 1.05 + Math.sin(a) * 210 - 140, 120, "rgba(127,231,255,0.8)"); }
     });
     if (T > 47.7) sfxCard(g, "BZZT!", 320, 380, 1.1, "#7fe7ff", -0.2);
-    if (T >= 48.0) { g.fillStyle = `rgba(255,255,255,${clamp((T - 48.0) / 0.1)})`; g.fillRect(0, 0, W, H); }
+    if (T >= 48.0) {
+      const u = T - 48.0;
+      if (u > 0.18) {                                   // the strike: storm deck, giant bolt onto Luffy
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); shake(g, 14 * Math.exp(-(u - 0.18) * 2), f);
+        deck(g, T, 1);
+        put(g, "hero", W / 2, 1700, 1.0, (f % 4 < 2) ? "shock" : "ko", M.flail(T));
+        const flick = (f % 3 === 0) ? 1 : 0.75;
+        g.save(); g.globalCompositeOperation = "lighter"; g.shadowColor = "#7fe7ff"; g.shadowBlur = 80;
+        for (const [w, c] of [[90, "rgba(127,231,255,0.5)"], [36, "#e9fbff"]] as [number, string][]) {
+          g.strokeStyle = c; g.lineWidth = w * flick; g.lineJoin = "miter"; g.beginPath(); g.moveTo(W / 2 + 40, -60);
+          for (let y = 0; y <= 1180; y += 110) g.lineTo(W / 2 + Math.sin(y * 0.031 + f * 1.7) * 90, y); g.lineTo(W / 2, 1230); g.stroke();
+        }
+        g.restore();
+        g.fillStyle = `rgba(230,246,255,${0.35 * flick})`; g.fillRect(0, 0, W, H);
+        g.restore();
+      } else { g.fillStyle = `rgba(255,255,255,${clamp(u / 0.06)})`; g.fillRect(0, 0, W, H); }
+    }
   } },
   { id: "S22", a: 49.24, b: 50.79, note: "Impact frames · Luffy flat & smoking · hat floats down onto his face", impacts: [49.27, 49.37, 49.47], draw: (g, t, T, f) => {
     deck(g, T, 0.6); g.fillStyle = "#3a2a20"; g.beginPath(); g.ellipse(W / 2, 1500, 420, 110, 0, 0, Math.PI * 2); g.fill();
@@ -427,7 +456,7 @@ const SH: Shot[] = [
     const rise = ease(t / 1.5), y = lerp(2300, 1820, rise), reveal = clamp((T - 54.2) / 0.3);
     // silhouette: draw Gear 5 offscreen, tint it near-black, then reveal real colours in the last ~1 s
     const off = new OffscreenCanvas(W, H), og = off.getContext("2d")! as unknown as G;
-    put(og, "gear5", W / 2, y, 1.55, "g5", M.gear5Rise(T, ease(t / 1.6)), { bob: Math.sin(f * 0.5) * 6 });
+    put(og, "gear5", W / 2, y, 1.55, "g5", M.gear5Rise(T, ease(t / 1.6)), { bob: Math.sin(f * 0.5) * 6, flat: true });
     g.drawImage(off, 0, 0);
     if (reveal < 1) { og.globalCompositeOperation = "source-in"; og.fillStyle = `rgba(28,22,40,${1 - reveal})`; og.fillRect(0, 0, W, H); g.drawImage(off, 0, 0); }
     // glowing ring eyes
@@ -463,10 +492,56 @@ const captionAt = (T: number) => {
   if (prev && prev.w.length <= 3 && !/[.,?!]$/.test(prev.w) && ws[i].s - prev.e < 0.25 && T - prev.s < 0.5) return `${prev.w} ${w}`;
   return w;
 };
-const drawCaption = (g: G, text: string) => {
-  if (!text) return; g.save(); g.font = "900 88px 'Arial Black', Impact, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.lineJoin = "round"; g.lineWidth = 22; g.strokeStyle = "#000"; g.strokeText(text.toLowerCase(), W / 2, H * 0.7); g.fillStyle = "#fff"; g.fillText(text.toLowerCase(), W / 2, H * 0.7); g.restore();
+const KEY: Record<string, string> = {
+  punch: "#ff8a3a", hotter: "#ff6a2a", rubber: "#ff7ab8", secret: "#c9a6ff", hot: "#ff6a2a", heat: "#ff6a2a", stretch: "#ff7ab8", tires: "#bfc6d6",
+  fine: "#7fe0a0", gatling: "#ff8a3a", hundreds: "#ffd23a", punches: "#ff8a3a", seconds: "#7fd0ff", fight: "#ff4a4a", steam: "#e8f2ff",
+  limit: "#ff4a4a", snaps: "#ff4a4a", seven: "#ffd23a", length: "#7fd0ff", "70": "#ffd23a", centimeters: "#7fd0ff", five: "#ffd23a", meters: "#7fd0ff",
+  snap: "#ff4a4a", doctor: "#7fe0d0", safe: "#7fe0a0", lightning: "#fff04a", gloves: "#ff9a3a", "36": "#ffd23a", volts: "#fff04a", "300": "#ffd23a",
+  million: "#ffd23a", bolt: "#fff04a", kilometer: "#7fd0ff", air: "#bfe8ff", enel: "#ffcc33", finger: "#ffcc33", fires: "#fff04a", strongest: "#ff4a4a",
+  save: "#ff4a4a", unless: "#ffffff",
 };
+const keyCol = (w: string) => KEY[w.toLowerCase().replace(/[^a-z0-9]/g, "")];
+const drawCaption = (g: G, text: string, T = 0) => {
+  if (!text) return;
+  const ws = WORDS as { w: string; s: number; e: number }[];
+  let cur = ws[0]; for (const w of ws) if (w.s <= T + 0.03) cur = w;
+  const pop = pBack((T - cur.s) / 0.12, 2.2);
+  const parts = text.split(" "), sizes = parts.map((w) => (keyCol(w) ? 108 : 78));
+  g.save(); g.textBaseline = "middle"; g.lineJoin = "round";
+  const font = (sz: number, key: boolean) => `900 ${sz}px ${key ? "'Arial Black', Impact" : "'Arial Rounded MT Bold','Arial Black'"}, sans-serif`;
+  const widths = parts.map((w, i) => { g.font = font(sizes[i], !!keyCol(w)); return g.measureText(keyCol(w) ? w.toUpperCase() : w.toLowerCase()).width; });
+  const gap = 22, total = widths.reduce((a, b) => a + b, 0) + gap * (parts.length - 1);
+  let x = W / 2 - total / 2; const y = H * 0.68;
+  parts.forEach((w, i) => {
+    const key = keyCol(w), str = key ? w.toUpperCase() : w.toLowerCase(), isCur = i === parts.length - 1, k = isCur ? pop : 1;
+    g.save(); g.translate(x + widths[i] / 2, y); g.scale(k, k); if (key) g.rotate(-0.03);
+    g.font = font(sizes[i], !!key); g.textAlign = "center";
+    g.lineWidth = key ? 26 : 18; g.strokeStyle = "#1a0f24"; g.strokeText(str, 0, 4); g.strokeText(str, 0, 0);
+    if (key) { const gr = g.createLinearGradient(0, -50, 0, 50); gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.35, key); gr.addColorStop(1, key); g.fillStyle = gr; } else g.fillStyle = "#ffffff";
+    g.fillText(str, 0, 0); g.restore();
+    x += widths[i] + gap;
+  });
+  g.restore();
+};
+// section banners (ribbon) that drop in and wobble
+const BANNERS: [number, number, string, string][] = [
+  [3.0, 12.0, "RUBBER'S SECRET", "#ff7ab8"], [13.58, 21.4, "GATLING", "#ff8a3a"], [22.74, 31.6, "THE LIMIT", "#ff4a4a"],
+  [34.78, 45.8, "LIGHTNING", "#ffd23a"], [45.86, 48.0, "ENEL", "#ffcc33"],
+];
+const drawBanner = (g: G, T: number) => {
+  const b = BANNERS.find(([a, e]) => T >= a && T < e); if (!b) return;
+  const [a, e, text, col] = b, inK = pBack((T - a) / 0.35, 2), out = clamp((e - T) / 0.2);
+  const y = lerp(-120, 190, inK) , rot = Math.sin((T - a) * 6) * 0.04 * Math.exp(-(T - a) * 2);
+  g.save(); g.globalAlpha = out; g.translate(W / 2, y); g.rotate(rot);
+  g.font = "900 64px 'Arial Black', Impact, sans-serif"; const tw = g.measureText(text).width + 90;
+  const ribbon = (x0: number, w: number, c: string) => { g.fillStyle = c; g.beginPath(); g.moveTo(x0, -42); g.lineTo(x0 + w, -42); g.lineTo(x0 + w, 42); g.lineTo(x0, 42); g.closePath(); g.fill(); g.lineWidth = 8; g.strokeStyle = "#1a0f24"; g.stroke(); };
+  for (const sd of [-1, 1]) { g.save(); g.translate(sd * (tw / 2 + 20), 20); g.fillStyle = darkHex(col); g.beginPath(); g.moveTo(-sd * 30, -30); g.lineTo(sd * 70, -30); g.lineTo(sd * 45, 10); g.lineTo(sd * 70, 50); g.lineTo(-sd * 30, 50); g.closePath(); g.fill(); g.lineWidth = 7; g.strokeStyle = "#1a0f24"; g.stroke(); g.restore(); }
+  ribbon(-tw / 2, tw, col);
+  g.fillStyle = "rgba(255,255,255,0.35)"; g.fillRect(-tw / 2 + 4, -38, tw - 8, 14);
+  g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 12; g.strokeStyle = "#1a0f24"; g.strokeText(text, 0, 4); g.fillStyle = "#fffaf0"; g.fillText(text, 0, 4);
+  g.restore();
+};
+const darkHex = (c: string) => lerpCol(c, "#3a1020", 0.35);
 const drawLabel = (g: G, s: Shot) => {
   g.save(); g.fillStyle = "rgba(0,0,0,0.55)"; g.fillRect(0, 0, W, 120);
   g.fillStyle = "#ffe14a"; g.font = "bold 40px sans-serif"; g.textAlign = "left"; g.fillText(`ANIMATIC · ${s.id}`, 28, 52);
@@ -475,14 +550,17 @@ const drawLabel = (g: G, s: Shot) => {
 
 export const ANIMATIC_FRAMES = Math.ceil((CUES as any).video_end * FPS);
 
-export const Animatic: React.FC<{ labels?: boolean }> = ({ labels = true }) => {
+export const Animatic: React.FC<{ labels?: boolean }> = ({ labels = false }) => {
   const f = useCurrentFrame(), ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const g = ref.current!.getContext("2d", { willReadFrequently: true })!, T = f / FPS;
     const s = SH.find((x) => T >= x.a && T < x.b) ?? SH[SH.length - 1];
-    g.save(); g.clearRect(0, 0, W, H); s.draw(g, T - s.a, T, f); g.restore();
+    CUR_T = T;
+    const push = 1 + 0.045 * ((T - s.a) / (s.b - s.a));
+    g.save(); g.clearRect(0, 0, W, H); g.translate(W / 2, H / 2); g.scale(push, push); g.translate(-W / 2, -H / 2); s.draw(g, T - s.a, T, f); g.restore();
     if (s.impacts?.some((t0) => T >= t0 && T < t0 + 2.5 / FPS)) impact(g);
-    if (T < 52.6) drawCaption(g, captionAt(T));
+    if (T < 52.6) { drawBanner(g, T); drawCaption(g, captionAt(T), T); }
+    grain(g, f, 0.035);
     if (labels) drawLabel(g, s);
   }, [f, labels]);
   const laugh = (CUES as any).laugh;

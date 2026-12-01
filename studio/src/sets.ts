@@ -173,3 +173,104 @@ export const punchingBag = (g: G, x: number, y: number, t: number, hit = 0) => {
 // ---------------- debug/preview ----------------
 export const SETS = { deck: deckSet };
 export { blurred, ellipsePts, darken, lighten, rgba, bokeh, rays, glow, vignette, motes };
+
+// ---------------- SET: desert highway at golden hour ----------------
+export const desertSet = (g: G, t: number, px = 0) => {
+  const hz = 980;
+  vgrad(g, [[0, "#ff9a6a"], [0.45, "#ffc98a"], [1, "#fff0c8"]], 0, hz + 20);
+  glow(g, 760, hz - 160, 560, "#fff1b8", 0.9); rays(g, 760, hz - 160, -Math.PI / 2, 2.6, 1600, "#fff2c0", 0.1, 13, t);
+  for (let i = 0; i < 4; i++) cloud(g, ((i * 320 + t * 6 - px * 0.2) % 1500) - 150, 260 + 120 * (i % 2), 0.6 + 0.15 * i, i + 20, "#ffe6d0", "#f3a99a");
+  // layered mesas (parallax)
+  const layer = (base: number, col: string, k: number, amp: number, seed: number) => {
+    g.save(); g.fillStyle = col; g.beginPath(); g.moveTo(-50, hz + 30);
+    for (let x = -50; x <= W + 50; x += 40) { const xx = x + px * k, n = Math.sin(xx * 0.006 + seed) + 0.5 * Math.sin(xx * 0.017 + seed * 2); const mesa = n > 0.6 ? amp : n > 0.2 ? amp * 0.4 : amp * 0.15; g.lineTo(x, base - mesa); }
+    g.lineTo(W + 50, hz + 30); g.closePath(); g.fill(); g.lineWidth = 5; g.strokeStyle = rgba(INK, 0.35); g.stroke(); g.restore();
+  };
+  layer(hz - 40, "#e8a58a", 0.1, 220, 1); layer(hz - 10, "#d98a6e", 0.2, 160, 4); layer(hz + 10, "#c2694f", 0.35, 110, 7);
+  // ground
+  vgrad(g, [[0, "#f0b070"], [1, "#d78a4c"]], hz, H);
+  // road in perspective
+  const vx = W / 2 + 40;
+  g.save(); g.fillStyle = "#4b4652"; g.beginPath(); g.moveTo(vx - 18, hz); g.lineTo(vx + 18, hz); g.lineTo(W + 420, H); g.lineTo(-420, H); g.closePath(); g.fill();
+  g.lineWidth = 7; g.strokeStyle = INK; g.stroke();
+  const rg = g.createLinearGradient(0, hz, 0, H); rg.addColorStop(0, "rgba(255,190,140,0.35)"); rg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = rg; g.fill();
+  for (let k = 0; k < 12; k++) { const u = ((k / 12 + t * 0.35) % 1), y0 = hz + (H - hz) * u ** 2.2, y1 = hz + (H - hz) * (u + 0.035) ** 2.2, w0 = 4 + 26 * u ** 2.2;
+    g.fillStyle = "#ffd75e"; g.beginPath(); g.moveTo(vx - w0 / 2, y0); g.lineTo(vx + w0 / 2, y0); g.lineTo(vx + w0 / 2 * 1.2, y1); g.lineTo(vx - w0 / 2 * 1.2, y1); g.fill(); }
+  g.restore();
+  // telephone poles + wires, cacti
+  for (let k = 0; k < 6; k++) {
+    const u = ((k / 6 + t * 0.05) % 1), y = hz + (H - hz) * u ** 2, x = vx - 120 - (vx + 300) * u ** 2, h = 40 + 900 * u ** 2;
+    g.save(); g.strokeStyle = INK; g.lineWidth = 2 + 16 * u ** 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h); g.moveTo(x - h * 0.12, y - h * 0.92); g.lineTo(x + h * 0.12, y - h * 0.92); g.stroke(); g.restore();
+  }
+  for (const [x, y, s] of [[180, hz + 80, 0.7], [930, hz + 140, 0.9], [60, hz + 420, 1.6]] as [number, number, number][]) cactus(g, x - px * 0.5, y, s);
+  motes(g, t, "#fff2c8", 26, [0, hz - 300, W, H - hz + 300], 12);
+  vignette(g, 0.42, "#4a1a24");
+};
+export const cactus = (g: G, x: number, y: number, s: number) => {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  const arm = (pts: P[]) => { g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = INK; g.lineWidth = 46; path(g, pts, false); g.stroke(); g.strokeStyle = "#4f9a4a"; g.lineWidth = 34; g.stroke(); g.strokeStyle = "#6dbb5e"; g.lineWidth = 10; g.stroke(); };
+  arm([[0, 0], [0, -200]]); arm([[0, -90], [-55, -90], [-55, -150]]); arm([[0, -120], [50, -120], [50, -175]]);
+  g.restore();
+};
+
+// ---------------- SET: doctor's cabin (wood, shelves, lamp, porthole) ----------------
+export const clinicSet = (g: G, t: number, dark = 0, flash = 0) => {
+  // back wall planks
+  vgrad(g, [[0, mix("#b9774a", "#3a2848", dark)], [1, mix("#8a5232", "#20162c", dark)]], 0, 1260);
+  g.save(); g.strokeStyle = rgba("#4a2614", 0.5); g.lineWidth = 4; for (let x = 0; x < W; x += 120) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1260); g.stroke(); }
+  g.fillStyle = rgba("#5a3018", 0.18); for (let i = 0; i < 90; i++) g.fillRect(rnd(i, 3) * W, rnd(i, 4) * 1260, 3, 40 + 80 * rnd(i, 5)); g.restore();
+  // porthole with sea / storm outside
+  const px = 820, py = 360;
+  g.save(); g.beginPath(); g.arc(px, py, 140, 0, Math.PI * 2); g.clip();
+  vgrad(g, [[0, mix("#8fd0ff", "#2a2250", dark)], [0.6, mix("#cfeeff", "#4a3a7a", dark)], [0.61, mix("#2f8fd8", "#1a1838", dark)], [1, mix("#1f6fb8", "#121026", dark)]], py - 140, py + 140, px - 140, 280);
+  if (dark > 0.5 && flash > 0) { g.fillStyle = rgba("#e8f6ff", flash); g.fillRect(px - 140, py - 140, 280, 280); }
+  g.restore();
+  g.beginPath(); g.arc(px, py, 150, 0, Math.PI * 2); g.lineWidth = 34; g.strokeStyle = "#c79a3c"; g.stroke(); g.lineWidth = 6; g.strokeStyle = INK; g.beginPath(); g.arc(px, py, 167, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(px, py, 133, 0, Math.PI * 2); g.stroke();
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.beginPath(); g.arc(px + Math.cos(a) * 150, py + Math.sin(a) * 150, 7, 0, Math.PI * 2); g.fillStyle = "#7a5a20"; g.fill(); }
+  // shelf with bottles and books
+  celShape(g, rect(40, 520, 560, 30), "#7a4426", { smooth: false, ink: 6 });
+  const bc = ["#6fc3a0", "#e06a6a", "#7aa0e8", "#f0c04a", "#b48ae0"];
+  for (let i = 0; i < 9; i++) {
+    const x = 70 + i * 60, h = 70 + 40 * rnd(i, 7);
+    if (i % 3 === 2) { celShape(g, rect(x - 18, 520 - h - 20, 36, h + 20), ["#a8443a", "#3a6a9a", "#5a8a3a"][i % 3], { smooth: false, ink: 5, off: 0.25 }); continue; }
+    const c = bc[i % 5]; celShape(g, [[x - 20, 520], [x + 20, 520], [x + 20, 520 - h * 0.6], [x + 8, 520 - h * 0.75], [x + 8, 520 - h], [x - 8, 520 - h], [x - 8, 520 - h * 0.75], [x - 20, 520 - h * 0.6]], c, { smooth: false, ink: 5, off: 0.25 });
+    g.fillStyle = rgba("#ffffff", 0.5); g.fillRect(x - 13, 520 - h * 0.55, 5, h * 0.4);
+  }
+  // hanging lamp
+  const sway = Math.sin(t * 1.4) * 0.06 + (dark > 0.5 ? Math.sin(t * 7) * 0.03 : 0);
+  g.save(); g.translate(330, 0); g.rotate(sway);
+  g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 170); g.stroke();
+  celShape(g, [[-50, 170], [50, 170], [64, 250], [-64, 250]], "#c79a3c", { smooth: false, ink: 6 });
+  g.beginPath(); g.ellipse(0, 255, 40, 18, 0, 0, Math.PI * 2); g.fillStyle = "#fff4c0"; g.fill(); g.restore();
+  glow(g, 330 + Math.sin(sway) * 250, 260, 560, "#ffd88a", 0.55 * (1 - dark * 0.5));
+  // desk / workbench (front)
+  vgrad(g, [[0, "#7a4426"], [1, "#4e2814"]], 1260, H);
+  celShape(g, rect(-20, 1180, W + 40, 90), "#a8683a", { shade: "#6e3e22", smooth: false, ink: 8, off: 0.25, light: -1.6 });
+  g.save(); g.strokeStyle = rgba("#4a2614", 0.45); g.lineWidth = 3; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(0, 1200 + i * 12); g.lineTo(W, 1200 + i * 12 + 4); g.stroke(); } g.restore();
+  bokeh(g, t, "#ffd88a", 10, 0.12 * (1 - dark), 3);
+  motes(g, t, "#ffe6b0", 22, [0, 0, W, 1200], 10);
+  vignette(g, 0.5 + 0.2 * dark, "#1a0a14");
+};
+
+// ---------------- SET: Enel's cloud island (sky with golden clouds; purple = charging) ----------------
+export const skyIslandSet = (g: G, t: number, purple = 0) => {
+  vgrad(g, [[0, mix("#3a4fb0", "#1e0b3e", purple)], [0.6, mix("#8a7ae0", "#5a1a7a", purple)], [1, mix("#ffd890", "#b0408a", purple)]]);
+  rays(g, W / 2, -100, Math.PI / 2, 1.4, 2200, mix("#fff2c0", "#d9a8ff", purple), 0.14, 13, t);
+  // storm clouds above
+  for (let i = 0; i < 5; i++) cloud(g, ((i * 300 - t * 8) % 1500 + 1500) % 1500 - 200, 160 + 80 * (i % 2), 1.1, i + 40, mix("#6a5a9a", "#3a2058", purple), mix("#3a2c6a", "#1e0c34", purple));
+  // golden cloud island
+  for (let i = 0; i < 9; i++) cloud(g, 80 + i * 120, 1480 + 30 * Math.sin(i * 1.7 + t * 0.5), 1.25, i + 60, mix("#fff1c8", "#f0c8ff", purple * 0.5), mix("#e8b45a", "#a06ac8", purple * 0.6));
+  glow(g, W / 2, 1380, 600, mix("#fff0b0", "#c88aff", purple), 0.5);
+  if (purple > 0) for (let k = 0; k < 4; k++) { const x = rnd(k + Math.floor(t * 6), 3) * W; g.save(); g.strokeStyle = rgba("#e9fbff", 0.5 * purple); g.lineWidth = 4; g.beginPath(); g.moveTo(x, 120); g.lineTo(x + 30, 220); g.lineTo(x - 10, 300); g.stroke(); g.restore(); }
+  motes(g, t, mix("#fff2c8", "#e8c8ff", purple), 30, [0, 0, W, H], 15);
+  vignette(g, 0.5, "#140820");
+};
+
+// ---------------- SET: storm sky (for the lightning dive / scale shots) ----------------
+export const stormSkySet = (g: G, t: number, flash = 0, k = 1) => {
+  vgrad(g, [[0, "#1c1236"], [0.5, "#3e2c6a"], [1, "#6a5a98"]]);
+  for (let i = 0; i < 8; i++) { const y = ((i * 260 - t * 400 * k) % 2200 + 2200) % 2200 - 150; cloud(g, i % 2 ? 230 : 860, y, 1.3, i + 80, "#7a6aa8", "#3a2c62"); }
+  if (flash > 0) { g.fillStyle = rgba("#eef6ff", flash * 0.6); g.fillRect(0, 0, W, H); }
+  motes(g, t, "#c8b8ff", 26, [0, 0, W, H], 40);
+  vignette(g, 0.55, "#0a0618");
+};
