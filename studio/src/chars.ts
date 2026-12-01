@@ -4,6 +4,7 @@
 // Design space: 600 x 1000 units, soles at y = 975.
 
 import { chibiFace, fromFace, FP } from "./chibi";
+import { jojoFace, jojoHeadPts, JOJO } from "./jojoface";
 export const INK = "#22161f";
 const WHITE = "#ffffff";
 const MOUTH = "#5a1e28";
@@ -786,9 +787,12 @@ const drawRider = (p: Pen, who: Who, pose: Pose) => {
   [0, 1].forEach((i) => { if (!up(arms[i])) drawArm(i); });
   // shoulder hearts (Johnny)
   if (who === "johnny") for (const sd of [-1, 1]) { const hx = cx + sd * 72, hy = chest + 24; p.shape([[hx, hy + 22], [hx - 24, hy], [hx - 16, hy - 14], [hx, hy - 6], [hx + 16, hy - 14], [hx + 24, hy]], SB.jHeart, 6); }
-  // head
-  const head = headPts(cx, hc, R);
-  p.shape(head, skin, 16);
+  // head (JoJo cast: angular head with jaw; "you" keeps the bean head)
+  const jj = who !== "you";
+  const head = jj ? jojoHeadPts(cx, hc - 0.05 * R, R * 0.9) : headPts(cx, hc, R);
+  if (jj) for (const sd of [-1, 1]) { p.ell(cx + sd * 0.9 * R, hc + 0.05 * R, 0.13 * R, 0.22 * R, skin, 8); }   // ears
+  p.shape(head, skin, 14);
+  if (jj) p.clip(head, () => { g.save(); g.translate(R * 0.22, R * 0.05); g.globalAlpha = 0.22; g.fillStyle = "#7a3a40"; path2(g, head); g.fill(); g.restore(); }); // cel shadow on the far side
   p.clip(head, () => { const gr = g.createRadialGradient(cx - R * 0.35, hc - R * 0.4, R * 0.2, cx, hc, R * 1.25); gr.addColorStop(0, "rgba(255,255,255,0.28)"); gr.addColorStop(0.55, "rgba(255,255,255,0)"); gr.addColorStop(1, "rgba(150,70,80,0.30)"); g.fillStyle = gr; g.fillRect(cx - 2 * R, hc - 2 * R, 4 * R, 4 * R); });
   p.shape(head, null, 16);
   // front bangs
@@ -806,8 +810,10 @@ const drawRider = (p: Pen, who: Who, pose: Pose) => {
       for (let i = 0; i < 46 * hyb; i++) { const a = rnd(i, 1) * Math.PI * 2, r2 = R * (0.55 + 0.45 * rnd(i, 2)), x = cx + Math.cos(a) * r2, y = hc + Math.sin(a) * r2 * 0.95; p.g.beginPath(); p.g.moveTo(x - 9, y); p.g.lineTo(x, y - 7); p.g.lineTo(x + 9, y); p.g.lineTo(x, y + 7); p.g.closePath(); p.g.fillStyle = "rgba(90,190,170,0.35)"; p.g.fill(); p.g.stroke(); }
       p.g.restore(); });
   }
-  const fp = pose.fp ?? fromFace(pose.face);
-  chibiFace(p, cx, hc + 14, R, pose.blink ? { ...fp, open: 0, happy: 0 } : fp,
+  const fp = pose.fp ?? (jj ? JOJO[(pose.face as any).__name] ?? JOJO.neutral : fromFace(pose.face));
+  if (jj) jojoFace(p, cx, hc, R * 0.9, pose.blink ? { ...fp, open: 0, happy: 0 } : fp,
+    who === "johnny" ? { iris: "#5aa0d0", lip: "#7fd4d8", lipD: "#3a9aa0" } : who === "gyro" ? { iris: "#6a9ab8", lip: "#9ad47a", lipD: "#5a9a40", goldTeeth: true } : { iris: "#c8a020", lip: "#d99a82", reptile: hyb, fangs: hyb });
+  else chibiFace(p, cx, hc + 14, R, pose.blink ? { ...fp, open: 0, happy: 0 } : fp,
     who === "you" ? { eyeGap: 20, mouthY: 22 } : who === "diego" ? { eyeGap: 20, mouthY: 23, lidded: 0.42 * (1 - hyb), reptile: hyb, fangs: hyb, lip: "#d9907a" } : { eyeGap: 20, mouthY: 23, lip: who === "johnny" ? SB.jLip : SB.gLip, goldTeeth: who === "gyro", lidded: 0.38 });
   // hats
   if (who === "johnny") {
@@ -848,6 +854,7 @@ const drawRider = (p: Pen, who: Who, pose: Pose) => {
   [0, 1].forEach((i) => { if (up(arms[i])) drawArm(i); });
 };
 const rnd = (k: number, j = 0) => { const x = Math.sin(k * 127.1 + j * 311.7) * 43758.5453; return x - Math.floor(x); };
+const path2 = (g: CanvasRenderingContext2D, pts: P[]) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 const lerpN = (a: number, b: number, t: number) => a + (b - a) * t;
 const darken3 = (c: string) => { const n = parseInt(c.slice(1), 16), f = (v: number) => Math.round(v * 0.72).toString(16).padStart(2, "0"); return `#${f((n >> 16) & 255)}${f((n >> 8) & 255)}${f(n & 255)}`; };
 

@@ -5,6 +5,7 @@ import { sticker } from "./paint";
 import { Pen, drawChar, drawRaptor, FACES } from "./chars";
 import * as M from "./motion";
 import { CHIBI } from "./chibi";
+import { JOJO } from "./jojoface";
 export const SetPreview: React.FC<{ set: string }> = ({ set }) => {
   const f = useCurrentFrame(), ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -13,6 +14,12 @@ export const SetPreview: React.FC<{ set: string }> = ({ set }) => {
     if (set === "island") { skyIslandSet(g, t); return; } if (set === "islandP") { skyIslandSet(g, t, 1); return; } if (set === "stormsky") { stormSkySet(g, t); return; }
     deckSet(g, t, { storm: set === "storm" ? 1 : 0 });
     const put = (lg: CanvasRenderingContext2D, who: any, x: number, y: number, s: number, face: string, arms: any, fp?: any, hybrid?: number) => { lg.save(); lg.translate(x, y); lg.scale(s, s); lg.translate(-300, -975); drawChar(new Pen(lg), who, { face: (FACES as any)[face], arms, t, fp, hybrid }); lg.restore(); };
+    if (set === "jojofaces") { g.fillStyle = "#f6dcb0"; g.fillRect(0, 0, 1080, 1920);
+      const names = ["neutral", "cool", "smug", "smirk", "intense", "menacing", "shock", "fear", "rage", "disgust", "grin", "laugh"];
+      const who = ["gyro", "johnny", "diego"];
+      names.forEach((n, i) => { const x = (i % 3) * 360 + 180, y = Math.floor(i / 3) * 480 + 120;
+        g.save(); g.beginPath(); g.rect(x - 175, y - 110, 350, 460); g.clip(); put(g, who[i % 3], x, y + 1080 - (i % 3 === 1 ? 256 : 0), 1.6, "neutral", M.idle(t), (JOJO as any)[n], 0); g.restore();
+        g.fillStyle = "#1a0f24"; g.font = "bold 34px sans-serif"; g.textAlign = "center"; g.fillText(n, x, y + 335); }); return; }
     if (set === "sbr") { g.fillStyle = "#f6dcb0"; g.fillRect(0, 0, 1080, 1920);
       put(g, "gyro", 300, 950, 0.95, "smug", M.idle(t), { ...(CHIBI as any).smug });
       put(g, "johnny", 780, 950, 0.95, "neutral", M.idle(t, 2), (CHIBI as any).neutral);
