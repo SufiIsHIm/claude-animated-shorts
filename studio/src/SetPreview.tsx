@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { deckSet, desertSet, clinicSet, skyIslandSet, stormSkySet } from "./sets";
 import { sticker } from "./paint";
-import { Pen, drawChar, drawRaptor, FACES } from "./chars";
+import { Pen, drawChar, drawRaptor, drawSteelBall, drawTusk, FACES } from "./chars";
 import * as M from "./motion";
 import { CHIBI } from "./chibi";
 import { JOJO } from "./jojoface";
@@ -27,7 +27,9 @@ export const SetPreview: React.FC<{ set: string }> = ({ set }) => {
       put(g, "diego", 540, 1850, 0.8, "smug", M.idle(t), (CHIBI as any).smug, 0);
       put(g, "diego", 880, 1850, 0.8, "angry", M.idle(t), { ...(CHIBI as any).shock, mouthOpen: 0.9, smile: 0.6 }, 1);
       return; }
-    if (set === "raptor") { g.fillStyle = "#f6dcb0"; g.fillRect(0, 0, 1080, 1920); drawRaptor(new Pen(g), 620, 1500, 1.6, t, 0.8); return; }
+    if (set === "raptor") { g.fillStyle = "#f6dcb0"; g.fillRect(0, 0, 1080, 1920); drawRaptor(new Pen(g), 580, 900, 1.0, t, 0.9);
+      drawSteelBall(g, 260, 1250, 120, t, 0); drawSteelBall(g, 780, 1250, 120, t, 1);
+      drawTusk(g, 540, 1600, 1.4, t); return; }
     if (set === "chopper") { g.fillStyle = "#cfe8ff"; g.fillRect(0, 0, 1080, 1920);
       put(g, "chopper", 540, 1100, 1.5, "grin", M.wave(t), (CHIBI as any).grin);
       ["neutral", "worried", "shock", "talk", "confident", "happyTalk"].forEach((n, i) => put(g, "chopper", 100 + i * 176, 1800, 0.55, "neutral", M.idle(t), (CHIBI as any)[n]));
