@@ -27,7 +27,7 @@ export const FACES: Record<string, Face> = {
   confident: { eyes: "dot", mouth: "grin", brows: "flat" },
   talk: { eyes: "dot", mouth: "o", brows: "up" },
   ko: { eyes: "x", mouth: "wave", brows: "none" },
-  g5: { eyes: "red", mouth: "toothy", brows: "angry" },
+  g5: { eyes: "red", mouth: "toothy", brows: "none" },
   dazed: { eyes: "spiral", mouth: "wave", brows: "worried" },
 };
 
@@ -181,7 +181,7 @@ export type Hand = "fist" | "open" | "point" | "thumb" | "grip";
 export type Arm = { sh: number; el: number; hand?: Hand; reach?: number };
 export type Arms = [Arm, Arm];
 type Legacy = "down" | "wave" | "thumb" | "point" | "punch" | "hips";
-type Pose = { face: Face; arm?: Legacy; arms?: Arms; blink?: boolean; bob?: number; noHat?: boolean; skipArms?: boolean; handFill?: string; hideArm?: number };
+type Pose = { face: Face; arm?: Legacy; arms?: Arms; blink?: boolean; bob?: number; noHat?: boolean; skipArms?: boolean; handFill?: string; hideArm?: number; t?: number };
 const LEGACY: Record<Legacy, Arm> = {
   down: { sh: 12, el: 8, hand: "open" }, wave: { sh: 130, el: 35, hand: "open" }, thumb: { sh: 55, el: 85, hand: "thumb" },
   point: { sh: 150, el: 10, hand: "point" }, punch: { sh: 85, el: 0, hand: "fist" }, hips: { sh: 40, el: -95, hand: "fist" },
@@ -290,11 +290,33 @@ const fluff = (p: Pen, x: number, y: number, w: number, h: number) => {
   p.shape(pts, COL.cuff, 7);
   for (let k = -2; k <= 2; k++) p.arc(x + k * w * 0.35, y, 6, 4, 200, 340, 2.5, "#c9cfdc");
 };
+/** tapered flowing white strand (hair / cloud wisp) along a cubic through pts, ending in a spiral curl. side = curl direction */
+const flow = (p: Pen, pts: P[], w0: number, w1: number, side: number, curl = true) => {
+  const [a, b, c, d] = pts.length === 4 ? pts : [pts[0], pts[1], pts[2], pts[pts.length - 1]];
+  const n = 28, C: P[] = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; C.push([u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0], u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1]]); }
+  const L: P[] = [], Rr: P[] = [];
+  C.forEach(([x, y], i) => { const q0 = C[Math.max(0, i - 1)], q1 = C[Math.min(n, i + 1)], dx = q1[0] - q0[0], dy = q1[1] - q0[1], l = Math.hypot(dx, dy) || 1, t = i / n;
+    const w = (w0 * (1 - t) ** 0.8 + w1 * t) / 2 * (1 + 0.12 * Math.sin(t * 9)); L.push([x - (dy / l) * w, y + (dx / l) * w]); Rr.push([x + (dy / l) * w, y - (dx / l) * w]); });
+  const tip = C[n], dirv = [C[n][0] - C[n - 2][0], C[n][1] - C[n - 2][1]], dl = Math.hypot(dirv[0], dirv[1]) || 1, cr = w1 * 1.2;
+  const cc: P = [tip[0] - (dirv[1] / dl) * cr * side, tip[1] + (dirv[0] / dl) * cr * side];
+  const outline: P[] = [...L, ...Rr.reverse()];
+  p.shape(outline, "#ffffff", 9);
+  if (curl) { p.ell(cc[0], cc[1], cr * 1.15, cr * 1.15, "#ffffff", 8); p.shape(outline, "#ffffff", 0); }
+  p.g.save(); p.g.globalAlpha = 0.45; p.stroke(C.map(([x, y], i) => { const t = i / n; return [x + side * w0 * 0.18 * (1 - t), y + w0 * 0.12 * (1 - t)] as P; }), Math.max(3, w0 * 0.16), "#a99fd0"); p.g.restore();
+  if (curl) swirl(p, cc[0], cc[1], cr * 0.95);
+};
+/** soft white mass behind Gear 5's strands so the hair reads as one big volume */
+const cloudMass = (p: Pen, x: number, y: number, R: number) => {
+  const pts: P[] = [];
+  for (let i = 0; i < 26; i++) { const a = Math.PI * (0.9 + 1.2 * (i / 25)), r = R * (1.25 + 0.12 * Math.sin(i * 2.3)); pts.push([x + Math.cos(a) * r * 1.05, y + Math.sin(a) * r * 0.95 + R * 0.35]); }
+  p.shape(pts, "#ffffff", 0); p.crescent(pts, "#b4aad6", 0.35);
+};
 /** curl mark used on Gear 5's hair and clouds */
 const swirl = (p: Pen, x: number, y: number, r: number) => {
   const sp: P[] = [];
   for (let k = 0; k <= 30; k++) { const a = k * 0.32, rr = r * (1 - k / 34); sp.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); }
-  p.stroke(sp, Math.max(3, r * 0.12), "#9d97bd");
+  p.stroke(sp, Math.max(3, r * 0.14), "#5b4f86");
 };
 /** puffy cartoon cloud made of overlapping bumps, with swirls; up=true makes it rise like flames */
 const cloud = (p: Pen, x: number, y: number, r: number, seed: number, up = false) => {
@@ -340,7 +362,7 @@ export const strawHat = (p: Pen, cx: number, brimY: number, R: number) => {
   p.shape(dome, null, 14);
 };
 
-const SKINS: Record<Who, string> = { hero: "#ffd2a8", doctor: "#ffe0c4", enel: "#ffe6cf", gear5: "#ffffff" };
+const SKINS: Record<Who, string> = { hero: "#ffd2a8", doctor: "#ffe0c4", enel: "#ffe6cf", gear5: "#ffd2a8" };
 const SLEEVE: Partial<Record<Who, string>> = { doctor: "#eef2f7" };
 const LEGCOL: Partial<Record<Who, string>> = { doctor: "#3d4256" };
 /** outlined coloured limb (ink rim + fill + soft shade line) */
@@ -381,13 +403,15 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
       p.g.fillStyle = g5 ? COL.g5shirt : COL.vest; p.g.fillRect(0, 0, 600, 1000);
       p.g.fillStyle = g5 ? COL.g5shorts : COL.shorts; p.g.fillRect(0, chest + torsoH * 0.68, 600, 400);
       // open vest: white chest V
-      p.shape([[cx - 24, chest - 20], [cx + 24, chest - 20], [cx + 40, chest + torsoH * 0.62], [cx - 40, chest + torsoH * 0.62]], g5 ? WHITE : SKINS.hero, 0);
-      p.stroke([[cx - 24, chest - 20], [cx - 40, chest + torsoH * 0.62]], 7); p.stroke([[cx + 24, chest - 20], [cx + 40, chest + torsoH * 0.62]], 7);
+      const op = g5 ? 1.6 : 1;
+      p.shape([[cx - 24 * op, chest - 20], [cx + 24 * op, chest - 20], [cx + 40 * op, chest + torsoH * 0.62], [cx - 40 * op, chest + torsoH * 0.62]], SKINS.hero, 0);
+      if (g5) { p.stroke([[cx - 30, chest + 40], [cx + 30, chest + 110]], 5, "#c0505a"); p.stroke([[cx + 30, chest + 40], [cx - 30, chest + 110]], 5, "#c0505a");
+        p.arc(cx - 22, chest + 30, 22, 10, 20, 160, 3, "#c98a6a"); p.arc(cx + 22, chest + 30, 22, 10, 20, 160, 3, "#c98a6a"); }
+      p.stroke([[cx - 24 * op, chest - 20], [cx - 40 * op, chest + torsoH * 0.62]], 7); p.stroke([[cx + 24 * op, chest - 20], [cx + 40 * op, chest + torsoH * 0.62]], 7);
       p.stroke([[0, chest + torsoH * 0.68], [600, chest + torsoH * 0.68]], 7);
       // sash: yellow (Luffy) / purple (Gear 5)
       p.g.fillStyle = g5 ? COL.g5sash : "#f2c230"; p.g.fillRect(0, chest + torsoH * 0.6, 600, g5 ? 30 : 22);
       if (!g5) for (const yb of [chest + 30, chest + 70]) p.ell(cx - 44, yb, 7, 7, "#f2c230", 3);
-      else for (const s of [-1, 1]) for (let k = 0; k < 6; k++) p.ell(cx + s * (30 - k * 2), chest - 14 + k * 22, 13, 11, COL.cuff, 4); // fluffy collar
     });
   } else if (who === "doctor") {
     p.clip(torso, () => {
@@ -449,9 +473,25 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
     p.shape([[cx + 0.75 * R, hc - 0.45 * R], [cx + 1.25 * R, hc + 0.35 * R], [cx + 1.08 * R, hc + 0.45 * R], [cx + 0.7 * R, hc - 0.1 * R]], shade(COL.wrap, 0.9), 10);
   }
   if (who === "gear5") {
-    // shoulder clouds (behind the head), then the big cloud of hair
-    for (const sd of [-1, 1]) cloud(p, cx + sd * 1.42 * R, hc + 0.75 * R, 0.62 * R, sd * 3 + 1);
-    cloud(p, cx, hc - 0.55 * R, 1.15 * R, 7, true);
+    const T = pose.t ?? 0;
+    strawHat(p, cx + 0.15 * R, hc + 0.05 * R, R * 0.95);                 // hat hanging on his back
+    // big wavy hair: thick strands sweeping up and back, overlapping, each ending in a curl
+    cloudMass(p, cx, hc - 0.5 * R, R * 1.1);
+    const strands: [number, number, number, number][] = [
+      [-168, 0.85, 0.62, 0], [-150, 1.05, 0.7, 1], [-132, 1.2, 0.74, 2], [-114, 1.3, 0.78, 3], [-97, 1.32, 0.8, 4], [-80, 1.3, 0.78, 5], [-89, 1.45, 0.85, 13],
+      [-63, 1.2, 0.74, 6], [-46, 1.05, 0.7, 7], [-28, 0.88, 0.62, 8], [-122, 0.8, 0.6, 9], [-75, 0.82, 0.6, 10], [-12, 0.62, 0.5, 11], [-182, 0.62, 0.5, 12]];
+    for (const [deg, len, wid, k] of strands) {
+      const a0 = (deg * Math.PI) / 180, sw = 0.08 * Math.sin(T * 3.2 + k * 0.9), dir = Math.cos(a0) >= 0 ? 1 : -1;
+      const P0: P = [cx + Math.cos(a0) * 0.55 * R, hc + Math.sin(a0) * 0.55 * R - 0.2 * R];
+      const at = (u: number, wave: number): P => { const a = a0 + dir * Math.abs(Math.cos(a0)) * (0.45 * u) + sw * u + wave * Math.abs(Math.cos(a0) * 1.4 + 0.3); return [cx + Math.cos(a) * (0.55 + len * u) * R, hc + Math.sin(a) * (0.55 + len * u) * R - 0.2 * R - 0.35 * R * u]; };
+      flow(p, [P0, at(0.4, -0.22 * dir), at(0.75, 0.2 * dir), at(1, 0.05 * dir)], wid * R, 0.16 * R, dir, true);
+    }
+    // cloud scarf wisps around the neck, trailing outward with curls
+    for (const [sd, ph] of [[-1, 0], [1, 1.3]] as [number, number][]) {
+      const wv = 0.08 * R * Math.sin(T * 3 + ph);
+      flow(p, [[cx + sd * 0.25 * R, hc + 1.0 * R], [cx + sd * 1.05 * R, hc + 1.15 * R], [cx + sd * 1.25 * R + wv, hc + 0.55 * R], [cx + sd * 1.05 * R, hc + 0.05 * R]], 0.55 * R, 0.16 * R, -sd, true);
+      flow(p, [[cx + sd * 0.6 * R, hc + 1.1 * R], [cx + sd * 1.5 * R, hc + 1.2 * R], [cx + sd * 1.65 * R + wv, hc + 0.6 * R], [cx + sd * 1.45 * R, hc + 0.2 * R]], 0.4 * R, 0.13 * R, sd, true);
+    }
   }
   p.shape(head, skin, 16);
   p.clip(head, () => {                                  // cel shadow on the jaw side + soft cheek warmth
@@ -474,14 +514,27 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
     spikes.push([cx + 0.98 * R, by - 4]);
     p.clip(head, () => p.shape(spikes, COL.hair, 0));
     p.shape(head, null, 16);
+    if (pose.noHat) {
+      // no hat: full messy black hair over the crown, spikes sticking out past the head outline
+      const crown: P[] = [];
+      const n2 = 15;
+      for (let i = 0; i <= n2; i++) {
+        const a = Math.PI * (1.02 + 0.96 * (i / n2)), r = R * (i % 2 ? 1.02 : 1.2 + 0.08 * Math.sin(i * 2.1));
+        crown.push([cx + Math.cos(a) * r, hc + Math.sin(a) * r * 0.95]);
+      }
+      crown.push([cx + 0.98 * R, hc - 0.15 * R]);
+      for (let i = 8; i >= 0; i--) { const t = i / 8, x = cx - 0.98 * R + t * 1.96 * R; crown.push([x, hc - (0.42 + 0.1 * (i % 2)) * R]); }
+      crown.push([cx - 0.98 * R, hc - 0.15 * R]);
+      p.shape(crown, COL.hair, 14);
+      p.g.save(); p.g.globalAlpha = 0.35; p.arc(cx - 0.25 * R, hc - 0.8 * R, 0.35 * R, 0.12 * R, 200, 330, 6, "#6a6a8a"); p.g.restore(); // hair shine
+    }
   }
   if (who === "gear5") {
-    const fr: P[] = [[cx - 1.0 * R, hc - 0.2 * R]];
-    for (let i = 0; i <= 8; i++) { const t = i / 8, x = cx - 0.95 * R + t * 1.9 * R; fr.push([x, hc - (0.38 - 0.18 * Math.abs(t - 0.5) * 2 + (i % 2) * 0.12) * R]); }
-    fr.push([cx + 1.0 * R, hc - 0.2 * R], [cx + 1.0 * R, hc - 0.9 * R], [cx - 1.0 * R, hc - 0.9 * R]);
-    p.clip(headPts(cx, hc, R * 1.02), () => { p.shape(fr, "#ffffff", 0); p.crescent(fr, "#a9a3c9", 0.45); });
-    p.shape(head, null, 16);
-    swirl(p, cx - 0.35 * R, hc - 0.62 * R, 0.16 * R); swirl(p, cx + 0.4 * R, hc - 0.6 * R, 0.14 * R);
+    const T = pose.t ?? 0;
+    for (const [x0, x1, len, k] of [[-0.75, -0.95, 0.55, 0], [-0.4, -0.55, 0.7, 1], [-0.05, -0.1, 0.62, 2], [0.3, 0.45, 0.68, 3], [0.65, 0.95, 0.55, 4]] as [number, number, number, number][]) {
+      const w = 0.04 * Math.sin(T * 3 + k);
+      flow(p, [[cx + x0 * R, hc - 0.95 * R], [cx + (x0 + 0.1) * R, hc - 0.7 * R], [cx + (x1 + w) * R, hc - (0.95 - len) * R], [cx + (x1 + 0.12) * R, hc - (0.95 - len - 0.12) * R]], 0.24 * R, 0.07 * R, x1 < 0 ? -1 : 1, true);
+    }
   }
   if (who === "enel") {
     // long earlobes hanging beside the jaw, gold rings at the ends
@@ -502,6 +555,7 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
     p.ell(cx + 0.82 * R, hc - 0.42 * R, 0.16 * R, 0.13 * R, COL.wrap, 10);
   }
   drawFace(p, cx, hc + 8, R, pose.blink ? { ...pose.face, eyes: "closed" } : pose.face);
+  if (who === "gear5") for (const sd of [-1, 1]) flow(p, [[cx + sd * 0.12 * R, hc - 0.12 * R], [cx + sd * 0.3 * R, hc - 0.3 * R], [cx + sd * 0.48 * R, hc - 0.26 * R], [cx + sd * 0.5 * R, hc - 0.38 * R]], 0.1 * R, 0.035 * R, sd, true);
   const finishArms = () => lateArms.forEach(drawArm);
   if (who === "hero" || who === "gear5") {
     // scar under the character's left eye (viewer's right): curved line + stitches

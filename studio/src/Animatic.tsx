@@ -86,6 +86,7 @@ const put = (g: G, who: Who, x: number, y: number, s: number, face: keyof typeof
     drawChar(new Pen(lg), who, { face: FACES[face], ...(Array.isArray(arm) ? { arms: arm as Arms } : { arm }), blink: extra.blink, bob: extra.bob, noHat: extra.noHat, skipArms: extra.skipArms, handFill: extra.handFill, hideArm: extra.hideArm }); lg.restore(); };
   if (extra.flat) { draw(g); return; }
   if (!extra.rot) { g.save(); g.fillStyle = "rgba(40,15,45,0.28)"; g.filter = `blur(${Math.max(2, 7 * s)}px)`; g.beginPath(); g.ellipse(x, y - 4 * s, 175 * s, 26 * s, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+  else if (Math.abs(Math.abs(extra.rot) - Math.PI / 2) < 0.3) { const dir = extra.rot < 0 ? -1 : 1; g.save(); g.fillStyle = "rgba(40,15,45,0.32)"; g.filter = `blur(${Math.max(2, 8 * s)}px)`; g.beginPath(); g.ellipse(x + dir * 480 * s, y + 150 * s, 560 * s, 40 * s, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
   const m = g.getTransform(), { c, g: lg } = pLayer("chr"); lg.setTransform(m); draw(lg);
   const { c: hc, g: hg } = pLayer("chrHalo"), hw = Math.max(3, 8 * s * Math.hypot(m.a, m.b));
   for (let i = 0; i < 10; i++) { const an = (i / 10) * Math.PI * 2; hg.drawImage(c, Math.cos(an) * hw, Math.sin(an) * hw); }
@@ -107,36 +108,44 @@ const fistFront = (g: G, x: number, y: number, r: number, fill: string, tilt: nu
   const blob = (bx: number, by: number, w: number, h: number, rr: number) => { g.beginPath(); g.roundRect(bx - w / 2, by - h / 2, w, h, rr); g.fill(); g.stroke(); };
   g.fillStyle = fill; g.strokeStyle = ink; g.lineWidth = lw;
   blob(0, r * 0.15, r * 1.9, r * 1.5, r * 0.5);                                   // back of the hand / palm mass
+  g.save(); g.globalAlpha = 0.3; g.fillStyle = "#b9705a"; g.beginPath(); g.roundRect(-r * 0.9, r * 0.35, r * 1.8, r * 0.5, r * 0.3); g.fill(); g.restore(); g.strokeStyle = ink; g.fillStyle = fill;
   for (let k = 0; k < 4; k++) blob(-r * 0.69 + k * r * 0.46, -r * 0.28 + (k === 0 || k === 3 ? r * 0.06 : 0), r * 0.46, r * 0.95, r * 0.22); // four curled fingers
   g.lineWidth = lw * 0.55; for (let k = 0; k < 4; k++) { const fx = -r * 0.69 + k * r * 0.46; g.beginPath(); g.moveTo(fx - r * 0.13, -r * 0.08); g.lineTo(fx + r * 0.13, -r * 0.08); g.stroke(); } // middle knuckle creases
   g.lineWidth = lw; g.beginPath(); g.roundRect(-r * 0.95, r * 0.22, r * 1.25, r * 0.42, r * 0.21); g.fill(); g.stroke(); // thumb wrapped across
+  g.globalAlpha = 0.5; g.fillStyle = "#ffffff"; for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(-r * 0.75 + k * r * 0.46, -r * 0.62, r * 0.1, r * 0.06, 0, 0, Math.PI * 2); g.fill(); } g.globalAlpha = 1;
   g.restore();
 };
 /** px,py = character feet anchor, s = character scale (same as put); heat 0..1 tints the fists */
+const SKIN = "#ffd2a8", SKIN_D = "#e8a882";
+/** Gatling: dozens of stretching rubber arms from his real shoulders, fists burst at the lens in a cone in front of his body.
+ *  px,py = feet anchor, s = character scale (same as put); heat 0..1 tints fists toward the heat colours. */
 const gatlingSpray = (g: G, T: number, px: number, py: number, s: number, rate = 26, heat = 0) => {
-  const sh = [[px - 63 * s, py - 434 * s], [px + 63 * s, py - 434 * s]], chest = [px, py - 380 * s];
-  const life = 0.2, k1 = Math.floor(T * rate), items: { e: number; draw: () => void }[] = [];
-  for (let k = k1 - Math.ceil(life * rate) - 2; k <= k1; k++) {
-    const tk = k / rate;
-    for (const [dt, al] of [[0.03, 0.18], [0.015, 0.35], [0, 1]] as [number, number][]) {
-      const u = (T - dt - tk) / life; if (u < 0 || u > 1) continue;
-      const e = Math.sin(Math.PI * Math.min(1, u * 1.25)) ** 0.7;        // fast out, snap back
-      const side = k % 2 ? 1 : -1, s0 = sh[side > 0 ? 1 : 0];
-      const th = (-200 + 220 * rnd(k, 1)) * Math.PI / 180, D = (240 + 420 * rnd(k, 2)) * s;   // wide fan around the upper body
-      const tx = chest[0] + Math.cos(th) * D, ty = chest[1] + Math.sin(th) * D * 0.75 - 60 * s;
-      const fx = s0[0] + (tx - s0[0]) * e, fy = s0[1] + (ty - s0[1]) * e, r = (26 + 70 * e) * s;
-      const bend = (rnd(k, 3) - 0.5) * 120 * s * e;
-      items.push({ e: e + (al < 1 ? -1 : 0), draw: () => {
-        g.save(); g.globalAlpha = al;
-        const mx = (s0[0] + fx) / 2 - (fy - s0[1]) * 0.002 * bend, my = (s0[1] + fy) / 2 + bend * 0.3;
-        g.strokeStyle = "#22161f"; g.lineCap = "round"; g.lineWidth = (17 - 6 * e) * s;
-        g.beginPath(); g.moveTo(s0[0], s0[1]); g.quadraticCurveTo(mx, my, fx, fy); g.stroke();
-        fistFront(g, fx, fy, r, heat > 0 ? heatCol(heat * 0.75) : "#ffffff", (rnd(k, 4) - 0.5) * 0.6);
-        g.restore();
-      } });
-    }
+  const sh = [[px - 63 * s, py - 410 * s], [px + 63 * s, py - 410 * s]], cx = px, cy = py - 400 * s;
+  const life = 0.16, k1 = Math.floor(T * rate), items: { e: number; draw: () => void }[] = [];
+  for (let k = k1 - Math.ceil(life * rate) - 1; k <= k1; k++) {
+    const u = (T - k / rate) / life; if (u < 0 || u > 1) continue;
+    const e = u < 0.4 ? Math.sin((u / 0.4) * Math.PI / 2) : Math.cos(((u - 0.4) / 0.6) * Math.PI / 2); // fast out, snap back
+    const side = k % 2 ? 1 : -1, s0 = sh[side > 0 ? 1 : 0];
+    const ang = rnd(k, 1) * Math.PI * 2, rad = (0.35 + 0.65 * Math.sqrt(rnd(k, 2))) * 430 * s;         // even spread over a disc in front of him
+    const tx = cx + Math.cos(ang) * rad + side * 40 * s, ty = cy + Math.sin(ang) * rad * 0.85;
+    const fx = s0[0] + (tx - s0[0]) * Math.min(1, e * 1.2), fy = s0[1] + (ty - s0[1]) * Math.min(1, e * 1.2);
+    const r = (30 + 72 * e) * s, w = (20 + 26 * e) * s;
+    const mx = (s0[0] + fx) / 2 + side * 30 * s * (1 - e), my = (s0[1] + fy) / 2 + 40 * s * (1 - e);
+    items.push({ e, draw: () => {
+      // motion smear behind the fist
+      g.save(); g.globalAlpha = 0.25 * e; g.strokeStyle = "#ffffff"; g.lineCap = "round"; g.lineWidth = r * 1.6;
+      g.beginPath(); g.moveTo(mx, my); g.lineTo(fx, fy); g.stroke(); g.restore();
+      // rubber arm: ink rim, skin, shade line
+      g.save(); g.lineCap = "round"; g.lineJoin = "round";
+      const arm = () => { g.beginPath(); g.moveTo(s0[0], s0[1]); g.quadraticCurveTo(mx, my, fx, fy); };
+      arm(); g.strokeStyle = "#2a1a2b"; g.lineWidth = w + 10 * s; g.stroke();
+      arm(); g.strokeStyle = SKIN; g.lineWidth = w; g.stroke();
+      g.globalAlpha = 0.35; g.translate(w * 0.18, w * 0.12); arm(); g.strokeStyle = SKIN_D; g.lineWidth = w * 0.35; g.stroke();
+      g.restore();
+      fistFront(g, fx, fy, r, heat > 0 ? lerpCol(SKIN, heatCol(0.35 + 0.6 * heat), Math.min(1, heat * 1.2)) : SKIN, (rnd(k, 4) - 0.5) * 0.5);
+    } });
   }
-  items.sort((a, b) => a.e - b.e).forEach((it) => it.draw());
+  items.sort((a2, b2) => a2.e - b2.e).forEach((it) => it.draw());
 };
 /** anime steam: outlined puffy wisps that rise, curl and fade (x,y = source) */
 const steam = (g: G, x: number, y: number, T: number, amount: number, spread = 80, scale = 1) => {
@@ -154,6 +163,50 @@ const steam = (g: G, x: number, y: number, T: number, amount: number, spread = 8
 };
 
 
+// ---------- car seen from the front, driving toward the camera ----------
+const carFront = (g: G, x: number, y: number, s: number, T: number, heat: number) => {
+  const bounce = Math.sin(T * 22) * 3 * s;
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = "rgba(40,15,30,0.35)"; g.beginPath(); g.ellipse(0, 6, 330, 40, 0, 0, Math.PI * 2); g.fill();
+  // tyres (squashed where they touch the road, glowing when hot)
+  for (const sd of [-1, 1]) {
+    const tx = sd * 235, squash = 1 + 0.12 * Math.sin(T * 30 + sd);
+    g.fillStyle = "#2a2630"; g.strokeStyle = "#1a0f24"; g.lineWidth = 8;
+    g.beginPath(); g.roundRect(tx - 48 * squash, -120, 96 * squash, 128, 26); g.fill(); g.stroke();
+    g.fillStyle = "rgba(255,255,255,0.12)"; for (let k = 0; k < 5; k++) g.fillRect(tx - 40, -110 + k * 24 + ((T * 400) % 24), 80, 6);
+    if (heat > 0) { g.save(); g.globalCompositeOperation = "lighter"; const gr = g.createRadialGradient(tx, 0, 0, tx, 0, 110); gr.addColorStop(0, `rgba(255,140,40,${0.85 * heat})`); gr.addColorStop(1, "rgba(255,80,20,0)"); g.fillStyle = gr; g.fillRect(tx - 110, -110, 220, 160); g.restore();
+      g.fillStyle = heatCol(0.4 + 0.5 * heat); g.beginPath(); g.ellipse(tx, 4, 50 * squash, 10, 0, 0, Math.PI * 2); g.fill(); }
+  }
+  g.translate(0, bounce);
+  // body: lower bumper block, hood, cabin
+  const body = new Path2D(); body.roundRect(-300, -250, 600, 160, 48);
+  g.fillStyle = "#e0453c"; g.fill(body); g.save(); g.clip(body);
+  const bg = g.createLinearGradient(0, -250, 0, -90); bg.addColorStop(0, "#ff7a62"); bg.addColorStop(0.5, "#e0453c"); bg.addColorStop(1, "#a82a2a"); g.fillStyle = bg; g.fillRect(-300, -250, 600, 160);
+  g.restore(); g.lineWidth = 9; g.strokeStyle = "#1a0f24"; g.stroke(body);
+  // cabin + windshield with the doctor driving
+  const cab = new Path2D(); cab.moveTo(-210, -245); cab.lineTo(-160, -420); cab.quadraticCurveTo(0, -445, 160, -420); cab.lineTo(210, -245); cab.closePath();
+  g.fillStyle = "#c8352f"; g.fill(cab); g.stroke(cab);
+  const glass = new Path2D(); glass.moveTo(-178, -258); glass.lineTo(-138, -400); glass.quadraticCurveTo(0, -422, 138, -400); glass.lineTo(178, -258); glass.closePath();
+  g.save(); g.clip(glass); const gg = g.createLinearGradient(0, -420, 0, -258); gg.addColorStop(0, "#bfe6ff"); gg.addColorStop(1, "#6fa8d8"); g.fillStyle = gg; g.fillRect(-200, -430, 400, 200);
+  put(g, "doctor", 0, 10, 0.5, "confident", M.steer(T), { flat: true });
+  g.fillStyle = "rgba(255,255,255,0.45)"; g.beginPath(); g.moveTo(-120, -400); g.lineTo(-60, -400); g.lineTo(-140, -262); g.lineTo(-180, -262); g.fill();
+  g.restore(); g.lineWidth = 8; g.stroke(glass);
+  // steering wheel rim over the doctor's hands
+  g.lineWidth = 10; g.strokeStyle = "#1a0f24"; g.beginPath(); g.ellipse(0, -272, 60, 16, 0, Math.PI, 0); g.stroke();
+  // grille, headlights, bumper, plate, mirrors
+  g.fillStyle = "#2a2630"; g.beginPath(); g.roundRect(-120, -200, 240, 70, 16); g.fill(); g.lineWidth = 7; g.stroke();
+  g.strokeStyle = "#9a96a8"; g.lineWidth = 6; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(-110, -165 + k * 12); g.lineTo(110, -165 + k * 12); g.stroke(); }
+  for (const sd of [-1, 1]) {
+    g.fillStyle = "#fff6c8"; g.strokeStyle = "#1a0f24"; g.lineWidth = 7; g.beginPath(); g.ellipse(sd * 205, -175, 48, 36, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.save(); g.globalCompositeOperation = "lighter"; const lg2 = g.createRadialGradient(sd * 205, -175, 10, sd * 205, -175, 140); lg2.addColorStop(0, "rgba(255,245,200,0.7)"); lg2.addColorStop(1, "rgba(255,245,200,0)"); g.fillStyle = lg2; g.fillRect(sd * 205 - 140, -315, 280, 280); g.restore();
+    g.fillStyle = "#c8352f"; g.strokeStyle = "#1a0f24"; g.lineWidth = 6; g.beginPath(); g.roundRect(sd * 230 - 30, -350, 60, 38, 10); g.fill(); g.stroke();
+  }
+  g.fillStyle = "#c9ccd6"; g.strokeStyle = "#1a0f24"; g.lineWidth = 7; g.beginPath(); g.roundRect(-310, -110, 620, 34, 16); g.fill(); g.stroke();
+  g.fillStyle = "#fffaf0"; g.beginPath(); g.roundRect(-70, -122, 140, 44, 8); g.fill(); g.lineWidth = 5; g.stroke();
+  g.fillStyle = "#1a0f24"; g.font = "900 28px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("GOMU-1", 0, -100);
+  g.restore();
+};
+
 // ---------- rubber-arm helpers (S12–S14) ----------
 /** screen position of a character's shoulder (side 1 = their left/our right) for put(x, y, s) */
 const shoulderOf = (x: number, y: number, s: number, side: number): [number, number] => [x + side * 63 * s, y - 434 * s];
@@ -169,14 +222,14 @@ const rubberArm = (g: G, a: [number, number], b: [number, number], w: number, T:
   const side = (sgn: number, k = 1) => pts.map(([x, y, ww], i) => { const p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(n, i + 1)]; const dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy) || 1; return [x - (dy / l) * ww * sgn * k, y + (dx / l) * ww * sgn * k] as [number, number]; });
   const poly = (L: [number, number][], R: [number, number][]) => { g.beginPath(); L.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); [...R].reverse().forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); };
   g.save(); g.lineJoin = "round";
-  poly(side(1, 1) .map(([x, y], i) => [x + (x - pts[i][0]) * 0, y]) as [number, number][], side(-1, 1)); g.fillStyle = "#fff"; g.fill(); g.lineWidth = 7; g.strokeStyle = "#22161f"; g.stroke();
-  g.strokeStyle = "rgba(150,140,175,0.55)"; g.lineWidth = Math.max(2, w * 0.35); g.beginPath(); side(-1, 0.45).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+  poly(side(1, 1) .map(([x, y], i) => [x + (x - pts[i][0]) * 0, y]) as [number, number][], side(-1, 1)); g.fillStyle = SKIN; g.fill(); g.lineWidth = 7; g.strokeStyle = "#22161f"; g.stroke();
+  g.strokeStyle = "rgba(200,120,100,0.5)"; g.lineWidth = Math.max(2, w * 0.35); g.beginPath(); side(-1, 0.45).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
   g.restore();
 };
 /** jagged torn rubber end facing dir (-1 = torn edge faces right side of a left piece... i.e. the gap) */
 const tornEnd = (g: G, p: [number, number], dir: number, w: number) => {
   g.save(); g.translate(p[0], p[1]); g.scale(dir, 1);
-  g.fillStyle = "#fff"; g.strokeStyle = "#22161f"; g.lineWidth = 6; g.lineJoin = "miter";
+  g.fillStyle = SKIN; g.strokeStyle = "#22161f"; g.lineWidth = 6; g.lineJoin = "miter";
   g.beginPath(); g.moveTo(-6, -w * 1.25); g.lineTo(16, -w * 0.9); g.lineTo(4, -w * 0.35); g.lineTo(22, 0); g.lineTo(6, w * 0.4); g.lineTo(18, w * 0.95); g.lineTo(-6, w * 1.25); g.closePath(); g.fill(); g.stroke();
   g.strokeStyle = "rgba(255,255,255,0.9)"; g.lineWidth = 4; for (const yy of [-w * 1.8, 0, w * 1.8]) { g.beginPath(); g.moveTo(30, yy); g.lineTo(70, yy * 1.6); g.stroke(); }
   g.restore();
@@ -239,32 +292,27 @@ const SH: Shot[] = [
     });
     if (T < 0.45) sfxCard(g, "DON!", 300, 420, 1.2 + 0.2 * Math.sin(f));
   } },
-  { id: "S2", a: 2.92, b: 4.26, note: "Camera rides along the stretching rubber arm", draw: (g, t, T, f) => {
-    deck(g, T); g.save(); g.translate(-t * 500, 0);
-    const len = lerp(200, 1400, ease(t / 0.6)), wob = Math.sin(f * 1.3) * 30 * (1 - t);
-    g.strokeStyle = "#22161f"; g.lineWidth = 50; g.lineCap = "round"; g.beginPath(); g.moveTo(300, 1100); g.quadraticCurveTo(300 + len / 2, 1100 + wob, 300 + len, 1080); g.stroke();
-    g.strokeStyle = "#fff"; g.lineWidth = 28; g.stroke();
-    g.fillStyle = "#22161f"; g.beginPath(); g.arc(300 + len, 1080, 60, 0, Math.PI * 2); g.fill();
-    put(g, "hero", 260, 1750, 0.9, "grin", [M.idle(T)[0], M.A(84, 4, "fist")]); g.restore();
+  { id: "S2", a: 2.92, b: 4.26, note: "The real arm stretches out from his shoulder; camera follows the fist", draw: (g, t, T, f) => {
+    const s = 1.1, fx0 = 300, fy0 = 1720, sh = shoulderOf(fx0, fy0, s, 1);
+    const L = lerp(130, 1500, ease(t / 0.75)), wob = Math.sin(T * 26) * 26 * (1 - ease(t / 1.2));
+    const fist: [number, number] = [sh[0] + L, sh[1] - 10 + wob * 0.3], cam = Math.max(0, fist[0] - W * 0.62);
+    deck(g, T); g.save(); g.translate(-cam, 0);
+    put(g, "hero", fx0, fy0, s, "grin", [M.idle(T)[0], M.A(90, 0, "fist")], { hideArm: 1, blink: blinkAt(T) });
+    rubberArm(g, sh, fist, 22 * s, T, undefined, wob);
+    drawHand(new Pen(g), fist, [1, 0], "fist", 2.0, 1, SKIN);
+    for (let k = 0; k < 6; k++) { g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 5; const yy = fist[1] - 60 + k * 24; g.beginPath(); g.moveTo(fist[0] - 90 - (k * 37) % 60, yy); g.lineTo(fist[0] - 300 - (k * 53) % 120, yy); g.stroke(); }
+    g.restore();
   } },
   { id: "S3", a: 4.26, b: 6.06, note: "Arm snaps back · push-in · WINK on \"secret\"", draw: (g, t, T, f) => {
     g.fillStyle = "#6b3fb5"; g.fillRect(0, 0, W, H); speedLines(g, W / 2, 800, "rgba(255,180,255,0.35)", 60, 1);
     zoom(g, lerp(1, 1.5, ease(t / 1.8)), W / 2, 760, () => put(g, "hero", W / 2, 1800, 1.1, T > 5.7 ? "wink" : "grin", T < 5.4 ? M.to(T, 4.26, 0.35, [M.idle(T)[0], M.A(88, 0, "fist")], M.idle(T)) : M.to(T, 5.4, 0.3, M.idle(T), [M.idle(T)[0], M.A(32, 140, "point")]), { blink: blinkAt(T, 1) }));
     if (T > 5.72 && T < 6.0) sfxCard(g, "✦", 760, 600, 1, "#fff");
   } },
-  { id: "S4", a: 6.06, b: 9.46, note: "Desert highway · car tyre squashes & glows on \"hot\" / \"bending\"", draw: (g, t, T, f) => {
-    desert(g, T); const x = lerp(-300, 520, ease(t / 1.2));
-    g.fillStyle = "#d8343a"; g.strokeStyle = "#22161f"; g.lineWidth = 12;
-    g.beginPath(); g.roundRect(x - 330, 1150, 660, 230, 60); g.fill(); g.stroke();
-    g.fillStyle = "#bfe6ff"; g.beginPath(); g.roundRect(x - 200, 1050, 380, 140, 40); g.fill(); g.stroke();
-    put(g, "doctor", x + 40, 1500, 0.42, "neutral", M.steer(T));
-    const heat = clamp((T - 7.3) / 0.8) * (0.6 + 0.4 * Math.sin(f * 0.5));
-    for (const wx of [x - 200, x + 200]) {
-      g.fillStyle = "#26222a"; g.beginPath(); g.ellipse(wx, 1420, 115, 100, 0, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.fillStyle = heatCol(heat); g.beginPath(); g.ellipse(wx, 1505, 110 * (0.6 + heat * 0.4), 18, 0, 0, Math.PI * 2); g.fill();
-      if (heat > 0.2) glow(g, wx, 1505, 160 * heat, "rgba(255,140,40,0.6)");
-      g.fillStyle = "#9a9aa6"; g.beginPath(); g.arc(wx, 1420, 40, 0, Math.PI * 2); g.fill();
-    }
+  { id: "S4", a: 6.06, b: 9.46, note: "Car drives down the road toward camera · tyres squash & glow on \"hot\" / \"bending\"", draw: (g, t, T, f) => {
+    desert(g, T);
+    const u = ease(t / 3.4) * 0.92 + 0.08, s = 0.18 + 1.05 * u ** 1.6, x = W / 2 + 40 + (-60) * u, y = 1000 + 760 * u ** 1.4;
+    const heat = clamp((T - 7.3) / 0.8) * (0.7 + 0.3 * Math.sin(T * 12));
+    carFront(g, x, y, s, T, heat);
   } },
   { id: "S5", a: 9.46, b: 12.08, note: "Science void · rubber band heats as it stretches · glow pop on \"heat\"", draw: (g, t, T, f) => {
     voidSet(g); const s = ease(t / 2.3), heat = clamp(s * 1.1);
@@ -295,7 +343,7 @@ const SH: Shot[] = [
       g.save(); g.beginPath(); g.moveTo(40, yy0 + 30); g.lineTo(W - 40, yy0 - 30); g.lineTo(W - 40, yy1 - 30); g.lineTo(40, yy1 + 30); g.closePath(); g.clip();
       if (i === 0) { desert(g); g.fillStyle = "#26222a"; g.beginPath(); g.ellipse(W / 2, 1300, 230, 230, 0, 0, Math.PI * 2); g.fill(); g.save(); g.translate(W / 2, 1300); g.rotate(f * 0.8); g.strokeStyle = "#9a9aa6"; g.lineWidth = 30; for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 4); g.beginPath(); g.moveTo(-150, 0); g.lineTo(150, 0); g.stroke(); } g.restore(); }
       if (i === 1) { g.fillStyle = "#1d1b22"; g.fillRect(0, 0, W, H); g.font = "900 200px monospace"; g.fillStyle = "#f6e27a"; g.textAlign = "center"; g.fillText(String(10000 + Math.floor(f * 137) % 90000).padStart(6, "0"), W / 2, (yy0 + yy1) / 2 + 70); }
-      if (i === 2 || slam > 0.99) { deck(g, T); speedLines(g, W / 2, (yy0 + yy1) / 2, "rgba(255,255,255,0.6)", 40, f % 3); gatlingSpray(g, T, W / 2, (yy0 + yy1) / 2 + 560, 0.85, 40); }
+      if (i === 2 || slam > 0.99) { deck(g, T); speedLines(g, W / 2, (yy0 + yy1) / 2, "rgba(255,255,255,0.6)", 40, f % 3); put(g, "hero", W / 2, (yy0 + yy1) / 2 + 560, 0.85, "angry", M.idle(T), { skipArms: true }); gatlingSpray(g, T, W / 2, (yy0 + yy1) / 2 + 560, 0.85, 40); }
       g.restore();
       g.strokeStyle = "#22161f"; g.lineWidth = 14; g.beginPath(); g.moveTo(40, yy0 + 30); g.lineTo(W - 40, yy0 - 30); g.lineTo(W - 40, yy1 - 30); g.lineTo(40, yy1 + 30); g.closePath(); g.stroke();
     });
@@ -338,7 +386,7 @@ const SH: Shot[] = [
     giantRuler(g, sh[0], sh[1] + 70, PX, L);
     put(g, "hero", fx0, fy0, s, "angry", [M.idle(T)[0], M.A(90, 0, "fist")], { hideArm: 1, blink: blinkAt(T) });
     rubberArm(g, sh, [fistX, sh[1] + Math.sin(T * 9) * 6], lerp(22, 15, (L - 0.7) / 4.3) * s, T);
-    drawHand(new Pen(g), [fistX, sh[1] + Math.sin(T * 9) * 6], [1, 0], "fist", 2.4, 1);
+    drawHand(new Pen(g), [fistX, sh[1] + Math.sin(T * 9) * 6], [1, 0], "fist", 2.4, 1, SKIN);
     for (let k = 0; k < 6; k++) { g.strokeStyle = "rgba(255,255,255,0.75)"; g.lineWidth = 5; const yy = sh[1] - 60 + k * 24; g.beginPath(); g.moveTo(fistX - 80 - (k * 37) % 60, yy); g.lineTo(fistX - 260 - (k * 53) % 120, yy); g.stroke(); }
     g.restore();
   } },
@@ -350,7 +398,7 @@ const SH: Shot[] = [
       g.save(); shake(g, T > 30.5 ? 7 : 2 + 3 * strain, f);
       giantRuler(g, neckX - 4.5 * 520, sh[1] + 70, 520, 5.0, 6);
       rubberArm(g, sh, end, lerp(16, 13, strain) * s, T, { x: neckX, k: 0.15 + 0.8 * strain }, 90 * strain);
-      drawHand(new Pen(g), [end[0] + Math.sin(T * 70) * 3 * strain, end[1]], [1, 0], "fist", 2.4, 1);
+      drawHand(new Pen(g), [end[0] + Math.sin(T * 70) * 3 * strain, end[1]], [1, 0], "fist", 2.4, 1, SKIN);
       if (strain > 0.3) stressLines(g, neckX, sh[1], strain, f);
       g.restore();
       if (T > 30.12) faceInset(g, T, M.back((T - 30.12) / 0.15));
@@ -362,7 +410,7 @@ const SH: Shot[] = [
       const rEnd: [number, number] = [neckX + gap * 0.65, sh[1] - 30 * Math.sin(u * 30) * Math.exp(-u * 6)];
       rubberArm(g, sh, lEnd, 14 * s, T); tornEnd(g, lEnd, -1, 15 * s);
       const rFist: [number, number] = [end[0] + gap * 0.65, end[1] - 30 * Math.sin(u * 30) * Math.exp(-u * 6)];
-      rubberArm(g, rEnd, rFist, 14 * s, T); tornEnd(g, rEnd, 1, 15 * s); drawHand(new Pen(g), rFist, [1, 0], "fist", 2.4, 1);
+      rubberArm(g, rEnd, rFist, 14 * s, T); tornEnd(g, rEnd, 1, 15 * s); drawHand(new Pen(g), rFist, [1, 0], "fist", 2.4, 1, SKIN);
       for (let k = 0; k < 10; k++) { const a = rnd(k, 5) * Math.PI * 2, d = 60 + 600 * ease(u / 0.4) * (0.4 + rnd(k, 6)); g.save(); g.translate(neckX + Math.cos(a) * d, sh[1] + Math.sin(a) * d * 0.6 + 400 * u * u); g.rotate(u * 12 + k); g.fillStyle = "#fff"; g.strokeStyle = "#22161f"; g.lineWidth = 4; g.beginPath(); g.moveTo(-14, -6); g.lineTo(12, -9); g.lineTo(8, 7); g.lineTo(-10, 5); g.closePath(); g.fill(); g.stroke(); g.restore(); }
       sfxCard(g, "SNAP!", W / 2, 620, 1.5 + 0.3 * Math.max(0, 1 - u * 6));
       if (u > 0.14) faceInset(g, T, 1, "shock");
@@ -373,16 +421,23 @@ const SH: Shot[] = [
     if (T > 34.55 && T < 34.7) { g.fillStyle = "rgba(255,255,255,0.6)"; g.fillRect(0, 0, W, 700); }
     put(g, "hero", 300, 1700, 0.8, "grin", M.thumbsUp(M.back((T - 33.8) / 0.25), T)); put(g, "doctor", 720, 1780, 1.0, T < 33.6 ? "talk" : "grin", T < 32.3 ? M.talk(T) : T < 33.2 ? M.wipeBrow((T - 32.3) / 0.9, T) : M.to(T, 33.5, 0.25, M.talk(T), M.thumbsUp(1, T)), { blink: blinkAt(T) });
   } },
-  { id: "S16", a: 34.78, b: 38.3, note: "Rubber gloves tagged CLASS 4 · 36,000 V MAX · needle climbs to red", draw: (g, t, T, f) => {
-    voidSet(g); g.fillStyle = "#e8892f"; g.strokeStyle = "#22161f"; g.lineWidth = 12;
-    for (const gx of [200, 420]) { g.beginPath(); g.roundRect(gx, 1200, 180, 330, 60); g.fill(); g.stroke(); }
-    g.fillStyle = "#fff"; g.beginPath(); g.roundRect(160, 1060, 520, 110, 18); g.fill(); g.stroke(); g.fillStyle = "#22161f"; g.font = "900 46px sans-serif"; g.textAlign = "center"; g.fillText("CLASS 4 · 36,000 V MAX", 420, 1130);
-    gauge(g, 790, 700, lerp(-2.3, 0.6, ease((T - 35.4) / 2.0)));
+  { id: "S16", a: 34.78, b: 38.3, note: "Class 4 rubber gloves on the workbench · voltmeter climbs to its 36 kV max", draw: (g, t, T, f) => {
+    voidSet(g);
+    const pop = M.back((T - 35.2) / 0.3);
+    g.save(); g.translate(270, 1130); g.scale(pop, pop); glove(g, -80, 0, 0.9, 1); glove(g, 130, 10, 0.9, -1); g.restore();
+    const v = 36 * ease((T - 35.6) / 1.6);
+    gauge(g, 780, 720, v + (v > 35 ? Math.sin(T * 40) * 0.25 : 0), 1.05, false, v * 1000);
   } },
-  { id: "S17", a: 38.3, b: 40.9, note: "Needle spins out · glass cracks · needle flies off on \"million\" · world goes stormy", impacts: [40.26], draw: (g, t, T, f) => {
+  { id: "S17", a: 38.3, b: 40.9, note: "Needle spins out · readout races to 300,000,000 V · glass cracks on \"million\"", impacts: [40.26], draw: (g, t, T, f) => {
     const dark = ease((T - 40.2) / 0.5); voidSet(g, dark);
-    if (T < 40.26) gauge(g, W / 2, 900, 0.6 + (T - 38.3) * 9, 1.4);
-    else { gauge(g, W / 2, 900, 99, 1.4, true); const k = (T - 40.26) * 3000; g.strokeStyle = "#d8343a"; g.lineWidth = 16; g.beginPath(); g.moveTo(W / 2 + k * 0.6, 900 - k); g.lineTo(W / 2 + k * 0.6 + 120, 900 - k - 160); g.stroke(); }
+    const u = clamp((T - 38.3) / (40.26 - 38.3)), volts = 36000 * Math.pow(300000000 / 36000, u ** 1.6);
+    g.save(); g.translate(W / 2, 880); shake(g, 3 + 10 * u, f); g.translate(-W / 2, -880);
+    if (T < 40.26) gauge(g, W / 2, 880, 36 + (T - 38.3) * 40 * u, 1.45, false, volts, u > 0.4 ? T : 0);
+    else {
+      gauge(g, W / 2, 880, 40, 1.45, true, 300000000, T);
+      const k = (T - 40.26) * 2600; g.save(); g.translate(W / 2 + k * 0.5, 880 - k); g.rotate((T - 40.26) * 20); g.fillStyle = "#d8343a"; g.strokeStyle = "#1a0f24"; g.lineWidth = 5; g.beginPath(); g.moveTo(-30, -10); g.lineTo(260, -3); g.lineTo(260, 3); g.lineTo(-30, 10); g.closePath(); g.fill(); g.stroke(); g.restore();
+    }
+    g.restore();
   } },
   { id: "S18", a: 40.9, b: 43.7, note: "Continuous dive down the lightning bolt, 1 km, onto the ship", draw: (g, t, T, f) => {
     const s = ease(t / 2.8); stormSkySet(g, T, 0, 1.2);
@@ -464,14 +519,58 @@ const SH: Shot[] = [
     glow(g, W / 2, 1100, 900, `rgba(255,255,255,${0.35 * (1 - rise)})`);
   } },
 ];
-function gauge(g: G, x: number, y: number, ang: number, s = 1, cracked = false) {
-  g.save(); g.translate(x, y); g.scale(s, s);
-  g.fillStyle = "#fff"; g.strokeStyle = "#22161f"; g.lineWidth = 14; g.beginPath(); g.arc(0, 0, 230, 0, Math.PI * 2); g.fill(); g.stroke();
-  g.strokeStyle = "#d8343a"; g.lineWidth = 30; g.beginPath(); g.arc(0, 0, 180, -0.6, 0.6); g.stroke();
-  g.strokeStyle = "#22161f"; g.lineWidth = 6; for (let i = 0; i <= 10; i++) { const a = -2.4 + i * 0.3; g.beginPath(); g.moveTo(Math.cos(a) * 200, Math.sin(a) * 200); g.lineTo(Math.cos(a) * 170, Math.sin(a) * 170); g.stroke(); }
-  if (!cracked) { g.strokeStyle = "#d8343a"; g.lineWidth = 12; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(ang - Math.PI / 2) * 190, Math.sin(ang - Math.PI / 2) * 190); g.stroke(); }
-  else { g.strokeStyle = "#22161f"; g.lineWidth = 5; for (const [a, b] of [[0, -230], [60, -40], [-120, 150]]) { g.beginPath(); g.moveTo(0, 0); g.lineTo(a, b); g.stroke(); } }
-  g.fillStyle = "#22161f"; g.beginPath(); g.arc(0, 0, 24, 0, Math.PI * 2); g.fill(); g.restore();
+/** detailed voltmeter: brass bezel, 0–40 kV numbered scale, red MAX zone at 36 kV, digital readout of volts.
+ *  kv = needle value (may exceed 40 → needle pinned/spinning), volts = readout number, cracked = glass broken, needle gone */
+function gauge(g: G, x: number, y: number, kv: number, s = 1, cracked = false, volts = kv * 1000, alarm = 0) {
+  const A0 = (-225 * Math.PI) / 180, SW = (270 * Math.PI) / 180, ang = (v: number) => A0 + SW * (v / 40);
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = "round";
+  g.fillStyle = "rgba(30,10,20,0.35)"; g.beginPath(); g.arc(14, 18, 262, 0, Math.PI * 2); g.fill();
+  const bz = g.createLinearGradient(-260, -260, 260, 260); bz.addColorStop(0, "#ffe3a0"); bz.addColorStop(0.5, "#c9962e"); bz.addColorStop(1, "#7a5418");
+  g.fillStyle = bz; g.beginPath(); g.arc(0, 0, 258, 0, Math.PI * 2); g.fill(); g.lineWidth = 10; g.strokeStyle = "#1a0f24"; g.stroke();
+  const face = g.createRadialGradient(-60, -80, 20, 0, 0, 230); face.addColorStop(0, "#fffdf4"); face.addColorStop(1, "#efe3c8");
+  g.fillStyle = face; g.beginPath(); g.arc(0, 0, 222, 0, Math.PI * 2); g.fill(); g.lineWidth = 7; g.stroke();
+  // red zone 36–40
+  g.strokeStyle = "#d8343a"; g.lineWidth = 26; g.beginPath(); g.arc(0, 0, 178, ang(36), ang(40)); g.stroke();
+  // ticks + numbers
+  g.strokeStyle = "#1a0f24"; g.fillStyle = "#1a0f24"; g.textAlign = "center"; g.textBaseline = "middle";
+  for (let v = 0; v <= 40; v++) {
+    const a2 = ang(v), major = v % 5 === 0, r0 = major ? 160 : 176;
+    g.lineWidth = major ? 6 : 3; g.beginPath(); g.moveTo(Math.cos(a2) * r0, Math.sin(a2) * r0); g.lineTo(Math.cos(a2) * 192, Math.sin(a2) * 192); g.stroke();
+    if (major) { g.font = "900 30px 'Arial Black', sans-serif"; g.fillStyle = v >= 36 ? "#d8343a" : "#1a0f24"; g.fillText(String(v), Math.cos(a2) * 128, Math.sin(a2) * 128); }
+  }
+  g.fillStyle = "#1a0f24"; g.font = "900 34px 'Arial Black', sans-serif"; g.fillText("kV", 0, -70);
+  g.fillStyle = "#d8343a"; g.font = "900 22px 'Arial Black', sans-serif"; g.fillText("MAX 36", Math.cos(ang(38)) * 128 + 6, Math.sin(ang(38)) * 128 + 36);
+  // digital readout
+  const txt = (Math.round(volts)).toLocaleString("en-US") + " V";
+  g.fillStyle = "#14201a"; g.beginPath(); g.roundRect(-150, 70, 300, 74, 12); g.fill(); g.lineWidth = 6; g.strokeStyle = "#1a0f24"; g.stroke();
+  const al = alarm > 0 && Math.floor(alarm * 12) % 2 === 0;
+  g.fillStyle = al ? "#ff5a4a" : "#7dff9a"; g.font = `900 ${txt.length > 10 ? 28 : 38}px 'Courier New', monospace`; g.fillText(txt, 0, 108);
+  if (alarm > 0) { g.font = "900 26px 'Arial Black', sans-serif"; g.fillStyle = al ? "#ff3a2a" : "#ffd23a"; g.fillText("OVERLOAD", 0, 176); }
+  // needle
+  if (!cracked) {
+    const na = ang(Math.min(kv, 40)) + (kv > 40 ? (kv - 40) * 0.6 : 0);
+    g.save(); g.rotate(na); g.fillStyle = "#d8343a"; g.strokeStyle = "#1a0f24"; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(-30, -8); g.lineTo(190, -2); g.lineTo(190, 2); g.lineTo(-30, 8); g.closePath(); g.fill(); g.stroke(); g.restore();
+  }
+  g.fillStyle = "#3a3448"; g.beginPath(); g.arc(0, 0, 24, 0, Math.PI * 2); g.fill(); g.lineWidth = 6; g.strokeStyle = "#1a0f24"; g.stroke();
+  // glass: highlight, or cracks
+  g.save(); g.globalAlpha = 0.35; g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(-70, -110, 120, 50, -0.5, 0, Math.PI * 2); g.fill(); g.restore();
+  if (cracked) { g.strokeStyle = "#1a0f24"; g.lineWidth = 4; for (const [cx2, cy2] of [[0, -222], [180, -120], [200, 90], [-60, 215], [-210, 60], [-150, -160]]) { g.beginPath(); g.moveTo(20, -10); g.lineTo(cx2 * 0.5 + 15, cy2 * 0.45 - 20); g.lineTo(cx2, cy2); g.stroke(); } g.beginPath(); g.arc(20, -10, 46, 0, Math.PI * 2); g.stroke(); }
+  g.restore();
+}
+/** rubber electrician's glove with fingers, cuff and CLASS 4 tag */
+function glove(g: G, x: number, y: number, s: number, flip = 1) {
+  g.save(); g.translate(x, y); g.scale(s * flip, s); g.lineJoin = "round"; g.lineCap = "round";
+  const col = "#f08a2c", dk = "#b85a14", ink = "#1a0f24";
+  const finger = (fx: number, len: number, rot: number) => { g.save(); g.translate(fx, -170); g.rotate(rot); g.fillStyle = col; g.strokeStyle = ink; g.lineWidth = 9; g.beginPath(); g.roundRect(-24, -len, 48, len + 30, 24); g.fill(); g.stroke(); g.restore(); };
+  finger(-70, 120, -0.18); finger(-22, 150, -0.05); finger(26, 145, 0.05); finger(70, 115, 0.18);
+  g.save(); g.translate(-110, -60); g.rotate(-0.8); g.fillStyle = col; g.strokeStyle = ink; g.lineWidth = 9; g.beginPath(); g.roundRect(-24, -100, 48, 120, 24); g.fill(); g.stroke(); g.restore();
+  g.fillStyle = col; g.beginPath(); g.roundRect(-110, -200, 220, 230, 60); g.fill(); g.lineWidth = 9; g.strokeStyle = ink; g.stroke();
+  g.fillStyle = "rgba(255,255,255,0.3)"; g.beginPath(); g.ellipse(-50, -120, 22, 60, 0.2, 0, Math.PI * 2); g.fill();
+  g.fillStyle = dk; g.beginPath(); g.roundRect(-120, 20, 240, 140, 20); g.fill(); g.stroke();
+  g.fillStyle = "#fffaf0"; g.beginPath(); g.roundRect(-92, 50, 184, 80, 10); g.fill(); g.lineWidth = 5; g.stroke();
+  g.scale(flip, 1); g.fillStyle = ink; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "900 26px 'Arial Black', sans-serif"; g.fillText("CLASS 4", 0, 74); g.font = "900 22px 'Arial Black', sans-serif"; g.fillStyle = "#d8343a"; g.fillText("36,000 V", 0, 106);
+  g.restore();
 }
 function hatOn(g: G, x: number, y: number, tilt: number) {
   g.save(); g.translate(x, y); g.rotate(tilt); strawHat(new Pen(g), 0, 0, 132); g.restore();
