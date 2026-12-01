@@ -1,15 +1,14 @@
 import React, { useEffect, useRef } from "react";
 import { AbsoluteFill } from "remotion";
-import { drawLevi } from "./levi";
+import { drawArmored, drawAttack } from "./titans";
 
 export const AOTSheet: React.FC = () => {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const g = ref.current!.getContext("2d")!; g.fillStyle = "#f2efe8"; g.fillRect(0, 0, 1080, 1920);
-    drawLevi(g, 260, 1180, 1.55, { t: 0.4, who: "you", cape: false });
-    drawLevi(g, 800, 1180, 1.55, { t: 0.4, who: "you", cape: true });
-    const faces = [{}, { shock: 1, mouth: 0.6, brow: 0.8 }, { brow: -1, mouth: 0.15 }];
-    faces.forEach((f, i) => { const cx = 180 + i * 360, S = 3.6; g.save(); g.beginPath(); g.rect(cx - 175, 1220, 350, 680); g.clip(); drawLevi(g, cx + 3 * S, 1250 + (722 - 60) * S, S, { t: 0.4, who: "you", cape: false, ...f }); g.restore(); });
+    const g = ref.current!.getContext("2d")!; const gr = g.createLinearGradient(0, 0, 0, 1920); gr.addColorStop(0, "#7ec0d8"); gr.addColorStop(1, "#f0d8a8"); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920);
+    drawAttack(g, { x: 540, y: 960 + 820 * 3.6 - 300, s: 3.6, T: 0.5, jaw: 0 });
+    drawAttack(g, { x: 280, y: 1880, s: 0.9, T: 0.5, jaw: 0.7 });
+    drawArmored(g, { x: 800, y: 1880, s: 0.9, T: 0.5 });
   }, []);
   return <AbsoluteFill><canvas ref={ref} width={1080} height={1920} style={{ width: "100%", height: "100%" }} /></AbsoluteFill>;
 };
