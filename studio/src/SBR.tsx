@@ -6,7 +6,7 @@ import type { Arms } from "./chars";
 import { jojoTL } from "./jojoface";
 import { drawHorse, HorseKind } from "./horse";
 import * as M from "./motion";
-import { G, W, H, vgrad, glow, rays, vignette, motes, sparkle, rgba, mix, lerp, clamp, ease, back, rnd, layer, grain, bokeh } from "./paint";
+import { G, W, H, vgrad, glow, rays, vignette, motes, sparkle, rgba, mix, lerp, clamp, ease, back, rnd, layer, grain, bokeh, blurred } from "./paint";
 import WORDS from "./sbr_words.json";
 import CUES from "./sbr_cues.json";
 
@@ -19,7 +19,8 @@ let CUR_T = 0;
 type Extra = { sit?: number; hybrid?: number; flat?: boolean; noShadow?: boolean; clipY?: number; halo?: number };
 const put = (g: G, who: Who, x: number, y: number, s: number, faces: [number, string][], arms: Arms, ex: Extra = {}) => {
   const fp = jojoTL(CUR_T, faces, 0.16, x * 0.01);
-  const draw = (lg: G) => { lg.save(); lg.translate(x, y); lg.scale(s, s); lg.translate(-300, -975);
+  const br = ex.flat ? 0 : Math.sin(CUR_T * 2.6 + x * 0.013) * 3 * s;
+  const draw = (lg: G) => { lg.save(); lg.translate(x, y + br); lg.scale(s, 1 * s + 0.004 * Math.sin(CUR_T * 2.6 + x * 0.013) * s); lg.translate(-300, -975);
     drawChar(new Pen(lg), who, { face: FACES.neutral, fp, arms, t: CUR_T, sit: ex.sit, hybrid: ex.hybrid }); lg.restore(); };
   if (ex.flat) { draw(g); return; }
   if (!ex.noShadow) { g.save(); g.fillStyle = "rgba(30,12,30,0.32)"; g.filter = `blur(${Math.max(2, 7 * s)}px)`; g.beginPath(); g.ellipse(x, y - 4 * s, 170 * s, 24 * s, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
@@ -35,7 +36,7 @@ const LEG: Partial<Record<Who, [string, string]>> = { you: ["#4a5a8a", "#4a3a2a"
 /** horse + rider mounted on the saddle (rider clipped at the saddle, near leg drawn down the horse's side) */
 const ride = (g: G, horse: HorseKind, who: Who, x: number, y: number, hs: number, phase: number, run: number, faces: [number, string][], arms: Arms, eye: "calm" | "betrayed" | "scared" | "tired" = "calm") => {
   const seat = drawHorse(g, horse, x, y, hs, CUR_T, phase, run, eye);
-  const rs = hs * 0.62, feetY = seat[1] + 270 * rs + 18 * hs;
+  const rs = hs * 0.62, feetY = seat[1] + 270 * rs + 18 * hs - Math.abs(Math.sin(phase * 2)) * 9 * hs * run;
   put(g, who, seat[0], feetY, rs, faces, arms, { noShadow: true, clipY: seat[1] + 14 * hs, halo: 6, sit: 0 });
   const [pc, bc] = LEG[who] ?? ["#4a5a8a", "#4a3a2a"];
   const hip: [number, number] = [seat[0] + 30 * hs, seat[1] + 4 * hs], knee: [number, number] = [hip[0] + 70 * hs, hip[1] + 70 * hs], foot: [number, number] = [hip[0] + 40 * hs, hip[1] + 175 * hs];
@@ -130,6 +131,8 @@ const parchmentMap = (g: G, t: number, draw: number) => {
   vignette(g, 0.5, "#000000");
 };
 
+// depth of field: sets are drawn into a layer and blurred so characters pop
+const BG = (g: G, fn: (lg: G) => void, px = 3.5) => blurred(g, px, fn);
 // ---------------- effects ----------------
 const stamp = (g: G, txt: string, x: number, y: number, k: number, col = "#c8342e", rot = -0.12, size = 120) => {
   if (k <= 0) return; g.save(); g.translate(x, y); g.rotate(rot); g.scale(k, k);
@@ -147,28 +150,32 @@ type Shot = { id: string; a: number; b: number; draw: (g: G, t: number, T: numbe
 const idle = (s = 0) => M.idle(CUR_T, s);
 const SH: Shot[] = [
   { id: "start", a: 0, b: 5.34, draw: (g, t, T) => {
-    beachSet(g, T, t * 20);
-    ride(g, "valkyrie", "gyro", 210, 1400, 0.5, 0, 0.12, [[0, "cool"], [3.0, "smirk"]], M.idle(T, 1));
-    ride(g, "slowdancer", "johnny", 860, 1420, 0.5, 0, 0.1, [[0, "intense"]], M.idle(T, 2));
-    ride(g, "yours", "you", 560, 1790, 0.92, 0, 0.12, [[0, "neutral"], [1.18, "worried"], [2.6, "grin"]], M.idle(T), "calm");
+    const zin = 1.35 - 0.33 * ease(t / 0.6);  // open close on you, smooth pull-back
+    g.save(); g.translate(540, 1500); g.scale(zin, zin); g.translate(-540, -1500);
+    BG(g, (lg) => beachSet(lg, T, t * 20));
+    ride(g, "valkyrie", "gyro", 210, 1400, 0.5, T * 5, 0.22, [[0, "cool"], [2.0, "smug"], [3.6, "smirk"]], M.idle(T, 1));
+    ride(g, "slowdancer", "johnny", 860, 1420, 0.5, T * 5 + 1, 0.2, [[0, "intense"], [3.0, "cool"]], M.idle(T, 2));
+    ride(g, "yours", "you", 560, 1790, 0.92, T * 5, 0.2, [[0, "cool"], [1.18, "talk"], [2.2, "shock"], [2.9, "worried"], [4.4, "grin"]], M.idle(T), "calm");
+    g.restore();
   } },
   { id: "prize", a: 5.34, b: 8.16, draw: (g, t, T, f) => {
-    beachSet(g, T, 0);
+    BG(g, (lg) => beachSet(lg, T, 0), 6);
+    if (T > 6.0 && T < 6.34) { const k = (T - 6.0) / 0.34; g.save(); g.strokeStyle = `rgba(255,240,170,${0.8 * (1 - k)})`; g.lineWidth = 8; g.setLineDash([24, 18]); g.beginPath(); g.arc(540, 520, 80 + 260 * (1 - k), 0, Math.PI * 2); g.stroke(); g.restore(); }   // anticipation ring
     const drop = back((T - 6.3) / 0.35, 2);
     g.save(); g.translate(540, lerp(-300, 520, drop)); g.rotate(Math.sin(T * 5) * 0.04 * Math.exp(-(T - 6.3)));
     g.fillStyle = "#f2c034"; g.strokeStyle = "#1e1418"; g.lineWidth = 10; g.beginPath(); g.roundRect(-420, -120, 840, 240, 30); g.fill(); g.stroke();
     g.fillStyle = "#fff4b0"; g.fillRect(-400, -104, 800, 20); g.font = "900 120px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#6a4a10"; g.fillText("$50,000,000", 0, 14); g.restore();
     for (let k = 0; k < 12; k++) sparkle(g, 140 + rnd(k, 1) * 800, 300 + rnd(k, 2) * 500, 10 + 14 * Math.abs(Math.sin(T * 4 + k)), "#fff6c0");
-    put(g, "you", 540, 2400, 1.5, [[5.34, "neutral"], [6.34, "shock"], [6.9, "laugh"]], M.wave(T, clamp((T - 6.5) / 0.3)));
+    put(g, "you", 540, 2400, 1.5, [[5.34, "talk"], [5.9, "neutral"], [6.34, "shock"], [6.9, "laugh"], [7.6, "grin"]], M.wave(T, clamp((T - 6.5) / 0.3)));
     if (T > 6.34) { for (const sd of [-1, 1]) stamp(g, "$", 540 + sd * 52, 1200 - 0, back((T - 6.34) / 0.2, 2) * 0.55, "#2f9a4a", 0, 120); }
   } },
   { id: "crowd", a: 8.16, b: 14.44, draw: (g, t, T) => {
     const k = ease((T - 10.6) / 2.4), zoom = lerp(1.3, 0.96, k);
     vgrad(g, [[0, "#ff9e6a"], [0.3, "#ffd39a"], [0.46, "#d8b47a"], [1, "#c8a068"]]);
     g.save(); g.translate(540, 1300); g.scale(zoom, zoom); g.translate(-540, -1300);
-    beachSet(g, T, 0);
-    for (let row = 0; row < 8; row++) for (let i = 0; i < 11; i++) { const x = -1700 + i * 420 + (row % 2) * 210, y = 1200 + row * 180; if (row < 2 && i % 3 && k < 0.2) continue; drawHorse(g, (["valkyrie", "slowdancer", "yours"] as HorseKind[])[(i + row) % 3], x, y, 0.38, T, T * 3 + i, 0.05, "calm"); }
-    ride(g, "yours", "you", 560, 1790, 0.92, 0, 0.1, [[8.16, "neutral"], [11.0, "shock"]], M.idle(T), "scared");
+    BG(g, (lg) => beachSet(lg, T, 0), 2.5 + 3 * k);
+    for (let row = 0; row < 8; row++) for (let i = 0; i < 11; i++) { const x = -1700 + i * 420 + (row % 2) * 210, y = 1200 + row * 180; if (row < 2 && i % 3 && k < 0.2) continue; drawHorse(g, (["valkyrie", "slowdancer", "yours"] as HorseKind[])[(i + row) % 3], x, y, 0.38, T, T * 4 + i * 1.3 + row, 0.18, "calm"); }
+    ride(g, "yours", "you", 560, 1790, 0.92, T * 5, 0.18, [[8.16, "cool"], [9.2, "smug"], [11.0, "shock"], [12.6, "fear"]], M.idle(T), T > 11 ? "scared" : "calm");
     g.restore();
     stamp(g, "500", 540, 420, back((T - 9.2) / 0.25, 2) * (T < 10.94 ? 1 : Math.max(0, 1 - (T - 10.94) * 6)), "#2f5fae");
     stamp(g, "3,852", 540, 420, back((T - 11.0) / 0.3, 2), "#c8342e", -0.08, 150);
@@ -177,30 +184,28 @@ const SH: Shot[] = [
   { id: "map", a: 14.44, b: 18.54, draw: (g, t, T) => {
     parchmentMap(g, T, ease((T - 14.6) / 2.6));
     stamp(g, "≈ 6,000 KM", 540, 1290, back((T - 16.4) / 0.3, 2), "#c8342e", -0.06, 110);
-    g.save(); g.translate(880, 1820); g.scale(0.9, 0.9); drawHorse(g, "yours", 0, 0, 0.7, T, 0, 0, T > 16.8 ? "scared" : "calm"); g.restore();
+    g.save(); g.translate(880, 1820); g.scale(0.9, 0.9); drawHorse(g, "yours", 0, 0, 0.7, T, T * 3, 0.12, T > 16.8 ? "scared" : "calm"); g.restore();
+    if (T > 16.85) { const u = clamp((T - 16.85) / 0.5); g.fillStyle = `rgba(160,220,255,${1 - u})`; g.beginPath(); g.ellipse(1010, 1420 + u * 60, 9, 14, 0, 0, Math.PI * 2); g.fill(); }   // sweat drop
   } },
   { id: "sprint", a: 18.54, b: 21.86, draw: (g, t, T, f) => {
     const go = T > 19.6, u = clamp((T - 19.6) / 1.2);
-    beachSet(g, T, go ? u * 600 : 0);
+    BG(g, (lg) => beachSet(lg, T, go ? u * 600 : 0), go ? 5 : 3);
     if (T > 19.5 && T < 19.75) flashOver(g, "#ffffff", 0.5 * (1 - (T - 19.5) / 0.25));
     for (let i = 0; i < 6; i++) { const x = 300 + i * 160 + (go ? u * 1800 : 0), y = 1350 + (i % 3) * 120; ride(g, (["valkyrie", "slowdancer", "yours"] as HorseKind[])[i % 3], i % 3 === 0 ? "gyro" : i % 3 === 1 ? "johnny" : "diego", x, y, 0.42, T * 9 + i, go ? 1 : 0.1, [[0, "intense"]], M.idle(T, i)); }
     dust(g, 560, 1700, T, go ? 1 : 0, 400);
-    ride(g, "yours", "you", 560, 1820, 0.9, T * 9, go ? 0.5 : 0.05, [[18.54, "confident"], [19.6, "shock"], [21.4, "cool"]], M.idle(T), go ? "tired" : "calm");
+    ride(g, "yours", "you", 560 - (go ? 40 * u : 0), 1820, 0.9, T * 9, go ? 0.6 : 0.18, [[18.54, "confident"], [19.6, "shock"], [20.4, "fear"], [21.4, "cool"]], M.idle(T), go ? "tired" : "calm");
     if (T > 21.4) dust(g, 560, 1600, T, 0.6, 150);
     stamp(g, "STAGE 1 · 15 KM", 540, 300, back((T - 18.7) / 0.3, 2), "#2f5fae", -0.05, 80);
   } },
   { id: "desert", a: 21.86, b: 25.52, draw: (g, t, T, f) => {
-    desertSBR(g, T, t * 120);
-    ride(g, "yours", "you", 540, 1720, 0.92, T * 6, 0.4, [[21.86, "worried"], [24.6, "fear"]], [M.idle(T)[0], M.A(150, 30, "grip")], "tired");
-    // canteen raised to the mouth, last drop falls on "desert"
-    const cx = 640, cy = 980; g.save(); g.translate(cx, cy); g.rotate(2.4); g.fillStyle = "#6a8a9a"; g.strokeStyle = "#1e1418"; g.lineWidth = 6; g.beginPath(); g.ellipse(0, 0, 40, 50, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = "#3a3a46"; g.fillRect(-10, -66, 20, 20); g.restore();
-    if (T > 24.6) { const u = clamp((T - 24.6) / 0.6); g.fillStyle = "#8fd8ff"; g.strokeStyle = "#1e1418"; g.lineWidth = 3; g.beginPath(); g.ellipse(600, 1020 + u * 120, 9, 13, 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    BG(g, (lg) => desertSBR(lg, T, t * 320));
+    ride(g, "yours", "you", 540, 1720, 0.92, T * 7, 0.75, [[21.86, "worried"], [23.2, "disgust"], [24.6, "fear"]], M.idle(T), "tired");
     stamp(g, "STAGE 2 · 1,200 KM", 540, 300, back((T - 22.0) / 0.3, 2), "#d86a2a", -0.05, 72);
   } },
   { id: "endurance", a: 25.52, b: 30.68, draw: (g, t, T, f) => {
-    desertSBR(g, T, t * 220);
+    BG(g, (lg) => desertSBR(lg, T, T > 30 ? 4.48 * 420 : t * 420));
     const sleep = T > 30.0;
-    if (!sleep) ride(g, "yours", "you", 540, 1720, 0.92, T * 9, 0.8, [[25.52, "talk"], [28.3, "smug"]], M.idle(T), "calm");
+    if (!sleep) ride(g, "yours", "you", 540, 1720, 0.92, T * 10, 1, [[25.52, "talk"], [26.9, "grin"], [28.3, "smug"], [29.7, "shock"]], M.idle(T), "calm");
     else { g.save(); g.translate(540, 1760); g.rotate(-0.06); drawHorse(g, "yours", 0, 0, 0.92, T, 0, 0, "tired"); g.restore(); put(g, "you", 300, 1760, 0.8, [[30.0, "shock"]], M.shrug(1, T)); stamp(g, "Z z z", 760, 1180, back((T - 30.1) / 0.3, 2), "#6a5ad8", 0.1, 70); }
     // odometer: 0 → 160 km
     const km = Math.round(160 * clamp((T - 26.6) / 2.4));
@@ -208,7 +213,7 @@ const SH: Shot[] = [
     stamp(g, "1 DAY", 540, 470, back((T - 28.8) / 0.25, 2), "#2f9a4a", 0.06, 70);
   } },
   { id: "betrayal", a: 30.68, b: 32.04, draw: (g, t, T, f) => {
-    desertSBR(g, T, 0);
+    BG(g, (lg) => desertSBR(lg, T, 0));
     g.save(); g.translate(560, 1800); drawHorse(g, "yours", 0, 0, 1.25, T, 0, 0, T > 31.2 ? "betrayed" : "tired"); g.restore();
     put(g, "you", 250, 1800, 1.0, [[30.68, "angry"], [31.4, "cool"]], [M.idle(T)[0], M.A(80 + 30 * Math.sin(T * 30), 20, "grip")]);
     if (T > 31.2) stamp(g, "…", 820, 900, back((T - 31.2) / 0.2, 2), "#1e1418", 0, 120);
@@ -227,27 +232,27 @@ const SH: Shot[] = [
     vignette(g, 0.6, "#000000");
   } },
   { id: "x6", a: 37.02, b: 39.74, draw: (g, t, T, f) => {
-    desertSBR(g, T, t * 60, 0.5);
+    BG(g, (lg) => desertSBR(lg, T, t * 380, 0.5));
     for (let k = 0; k < 10; k++) { const u = ((T * 1.6 + k / 10) % 1); g.save(); g.translate(200 + k * 80 + u * 300, 1500 - u * 1300); g.rotate(u * 6 + k); g.fillStyle = "#f6f2e8"; g.strokeStyle = "#1e1418"; g.lineWidth = 5; g.fillRect(-60, -70, 120, 140); g.strokeRect(-60, -70, 120, 140); g.fillStyle = "#c8342e"; g.fillRect(-60, -70, 120, 30); g.fillStyle = "#1e1418"; g.font = "900 56px sans-serif"; g.textAlign = "center"; g.fillText(String(1 + ((k * 7) % 30)), 0, 40); g.restore(); }
-    ride(g, "yours", "you", 540, 1760, 0.92, T * 4, 0.3, [[37.02, "worried"], [38.6, "fear"]], M.idle(T), "tired");
+    ride(g, "yours", "you", 540, 1760, 0.92, T * 8, 0.8, [[37.02, "worried"], [37.6, "shock"], [38.6, "fear"]], M.idle(T), "tired");
     stamp(g, "× 6", 540, 420, back((T - 37.6) / 0.25, 2.4), "#c8342e", -0.1, 200);
   } },
   { id: "camp", a: 39.74, b: 41.91, draw: (g, t, T) => {
-    nightCamp(g, T, 1);
-    put(g, "you", 330, 1640, 0.95, [[39.74, "cool"], [40.8, "worried"]], M.idle(T), { sit: 1 });
+    BG(g, (lg) => nightCamp(lg, T, 1), 3);
+    put(g, "you", 330, 1640, 0.95, [[39.74, "cool"], [40.4, "talk"], [40.8, "worried"]], M.idle(T), { sit: 1 });
     g.save(); g.translate(820, 1580); drawHorse(g, "yours", 0, 0, 0.6, T, 0, 0, "tired"); g.restore();
   } },
   { id: "rivals", a: 41.91, b: 44.41, draw: (g, t, T, f) => {
-    nightCamp(g, T, 1);
+    BG(g, (lg) => nightCamp(lg, T, 1), 3);
     put(g, "johnny", 220, 1560, 0.85, [[41.91, "cool"], [43.0, "menacing"]], M.idle(T, 2), { sit: 1 });
     put(g, "gyro", 860, 1560, 0.85, [[41.91, "smug"], [43.3, "menacing"]], M.idle(T, 1), { sit: 1 });
-    put(g, "you", 540, 1960, 1.1, [[41.91, "worried"]], M.idle(T), { sit: 1 });
+    put(g, "you", 540, 1960, 1.1, [[41.91, "worried"], [43.1, "fear"]], M.idle(T), { sit: 1 });
     // fire under-lighting on faces
     g.save(); g.globalCompositeOperation = "soft-light"; glow(g, 540, 1300, 900, "#ff7a2a", 0.45); g.restore();
     menacing(g, T, clamp((T - 42.9) / 0.4));
   } },
   { id: "ball", a: 44.41, b: 48.27, draw: (g, t, T, f) => {
-    nightCamp(g, T, 1);
+    BG(g, (lg) => nightCamp(lg, T, 1), 3);
     put(g, "gyro", 760, 1620, 1.05, [[44.41, "smug"], [45.3, "grin"]], [M.idle(T)[0], M.A(70 + 15 * Math.sin(T * 3), 60, "open")], { sit: 1 });
     const fly = clamp((T - 46.6) / 0.5), bx = lerp(880, -150, ease(fly)), by = lerp(880, 820, fly) + Math.sin(fly * 3) * 30;
     if (T < 46.6) drawSteelBall(g, 900, 880 + Math.sin(T * 5) * 8, 46, T, clamp((T - 45.1) / 0.4)); else drawSteelBall(g, bx, by, 46 + 30 * fly, T, 1);
@@ -257,7 +262,7 @@ const SH: Shot[] = [
   } },
   { id: "alone", a: 48.27, b: 50.806, draw: (g, t, T, f) => {
     const dim = clamp((T - 48.27) / 0.8);
-    nightCamp(g, T, 1 - 0.5 * dim, 1);
+    BG(g, (lg) => nightCamp(lg, T, 1 - 0.5 * dim, 1), 3);
     const turn = T > 50.15;
     g.save(); g.translate(540, 1300); g.scale(1 + 0.25 * ease((T - 48.3) / 2.4), 1 + 0.25 * ease((T - 48.3) / 2.4)); g.translate(-540, -1300);
     // reptile eyes in the dark behind (open at 49.5, gone when he turns)
@@ -266,20 +271,18 @@ const SH: Shot[] = [
     g.restore();
   } },
   { id: "SCARE", a: 50.806, b: 51.706, hard: true, draw: (g, t, T, f) => {
-    // Diego lunges into the lens mid-transformation
+    // Diego's face fills the screen and transforms in one push: scales spread, slit pupils, fangs grow, then he lunges
+    const grow = ease(t / 0.42), lunge = back((t - 0.3) / 0.25, 1.4), u = clamp(t / 0.9);
     g.fillStyle = "#120408"; g.fillRect(0, 0, W, H);
-    const u = clamp(t / 0.9), lunge = back(t / 0.18, 1.6), hy = ease(t / 0.5);
-    g.save(); shake(g, 30 * (1 - u * 0.6), f);
-    for (let k = 0; k < 40; k++) { const a = (k / 40) * Math.PI * 2; g.strokeStyle = "rgba(255,40,60,0.35)"; g.lineWidth = 10 + (k % 3) * 8; g.beginPath(); g.moveTo(540 + Math.cos(a) * 300, 900 + Math.sin(a) * 300); g.lineTo(540 + Math.cos(a) * 1600, 900 + Math.sin(a) * 1600); g.stroke(); }
-    const s = lerp(1.6, 3.6, lunge);
-    g.save(); g.translate(540, 900); g.scale(s, s); g.translate(-540, -900);
-    put(g, "diego", 540, 900 + 600, 1.0, [[50.806, "rage"]], M.idle(T), { hybrid: 0.45 + 0.55 * hy, flat: true });
+    glow(g, 540, 900, 900, "#ff2a3a", 0.35 + 0.3 * Math.sin(t * 40));
+    g.save(); shake(g, 34 * (1 - u * 0.5), f);
+    for (let k = 0; k < 44; k++) { const a = (k / 44) * Math.PI * 2 + t * 0.6; g.strokeStyle = "rgba(255,40,60,0.32)"; g.lineWidth = 10 + (k % 3) * 8; g.beginPath(); g.moveTo(540 + Math.cos(a) * 260, 900 + Math.sin(a) * 260); g.lineTo(540 + Math.cos(a) * 1700, 900 + Math.sin(a) * 1700); g.stroke(); }
+    const s = lerp(3.4, 4.2, grow) + 2.2 * Math.max(0, lunge);
+    put(g, "diego", 540, 1000 + 585 * s, s, [[50.806, "intense"], [50.9, "rage"], [51.08, "roar"]], M.idle(T), { hybrid: 0.15 + 0.85 * grow, flat: true });
     g.restore();
-    g.restore();
-    // chromatic split + red flash
     const { c } = layer("scareCopy"); const lc = c.getContext("2d")!; lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, W, H); lc.drawImage(g.canvas, 0, 0);
-    g.save(); g.globalCompositeOperation = "screen"; g.globalAlpha = 0.35; g.filter = "hue-rotate(-40deg)"; g.drawImage(c, 14, 0); g.restore();
-    flashOver(g, "#ff1a2a", 0.45 * Math.max(0, 1 - t / 0.25));
+    g.save(); g.globalCompositeOperation = "screen"; g.globalAlpha = 0.3 + 0.2 * Math.sin(t * 50); g.filter = "hue-rotate(-40deg)"; g.drawImage(c, 10 + 10 * Math.sin(t * 60), 0); g.restore();
+    flashOver(g, "#ff1a2a", 0.5 * Math.max(0, 1 - t / 0.12) + 0.35 * Math.max(0, 1 - Math.abs(t - 0.32) / 0.08));
   } },
   { id: "black", a: 51.706, b: 60, hard: true, draw: (g) => { g.fillStyle = "#000"; g.fillRect(0, 0, W, H); } },
 ];
@@ -293,20 +296,31 @@ const keyCol = (w: string) => KEY[w.toLowerCase().replace(/[^a-z0-9]/g, "")];
 const caption = (g: G, T: number) => {
   if (T > 49.3) return;
   let i = -1; for (let k = 0; k < WS.length; k++) if (WS[k].s <= T + 0.03) i = k;
-  if (i < 0 || T > WS[i].e + 0.5) return;
-  const prev = WS[i - 1], show = prev && prev.w.length <= 3 && !/[.,?!…]$/.test(prev.w) && WS[i].s - prev.e < 0.25 && T - prev.s < 0.5 ? [prev.w, WS[i].w] : [WS[i].w];
-  const pop = back((T - WS[i].s) / 0.12, 2.2);
-  const dark = T > 39.7;
+  if (i < 0 || T > WS[i].e + 0.45) return;
+  // phrase start: walk back to after the last punctuation, cap at 3 words, start fresh after a long gap
+  let a = i; while (a > 0 && i - a < 2 && !/[.,?!…]$/.test(WS[a - 1].w) && WS[a].s - WS[a - 1].e < 0.35) a--;
+  const show = WS.slice(a, i + 1).map((x) => x.w), pop = back((T - WS[i].s) / 0.12, 2.0);
   g.save(); g.textBaseline = "middle"; g.lineJoin = "round";
-  const sizes = show.map((w) => (keyCol(w) ? 104 : 76)), font = (sz: number, k: boolean) => `900 ${sz}px ${k ? "'Arial Black', Impact" : "'Arial Rounded MT Bold','Arial Black'"}, sans-serif`;
-  const widths = show.map((w, j) => { g.font = font(sizes[j], !!keyCol(w)); return g.measureText(keyCol(w) ? w.toUpperCase() : w.toLowerCase()).width; });
-  let x = W / 2 - (widths.reduce((a, b) => a + b, 0) + 22 * (show.length - 1)) / 2; const y = H * 0.79;
+  const sizes = show.map((w) => (keyCol(w) ? 66 : 54)), font = (sz: number) => `900 ${sz}px 'Arial Rounded MT Bold','Arial Black', sans-serif`;
+  const widths = show.map((w, j) => { g.font = font(sizes[j]); return g.measureText(keyCol(w) ? w.toUpperCase() : w.toLowerCase()).width; });
+  let x = W / 2 - (widths.reduce((p, q) => p + q, 0) + 26 * (show.length - 1)) / 2; const y = H * 0.855;
   show.forEach((w, j) => { const k = keyCol(w), str = k ? w.toUpperCase() : w.toLowerCase(), sc = j === show.length - 1 ? pop : 1;
-    g.save(); g.translate(x + widths[j] / 2, y); g.scale(sc, sc); g.font = font(sizes[j], !!k); g.textAlign = "center";
-    g.lineWidth = k ? 26 : 18; g.strokeStyle = "#140a18"; g.strokeText(str, 0, 4); g.strokeText(str, 0, 0);
-    if (k) { const gr = g.createLinearGradient(0, -50, 0, 50); gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.35, k); gr.addColorStop(1, k); g.fillStyle = gr; } else g.fillStyle = dark ? "#e8e0f0" : "#ffffff";
-    g.fillText(str, 0, 0); g.restore(); x += widths[j] + 22; });
+    g.save(); g.translate(x + widths[j] / 2, y); g.scale(sc, sc); g.font = font(sizes[j]); g.textAlign = "center";
+    g.lineWidth = 13; g.strokeStyle = "#140a18"; g.strokeText(str, 0, 3); g.strokeText(str, 0, 0);
+    g.fillStyle = k ?? "#ffffff"; g.fillText(str, 0, 0); g.restore(); x += widths[j] + 26; });
   g.restore();
+};
+const RIBBONS: [number, number, string][] = [[0.3, 5.34, "STEEL BALL RUN · 1890"], [5.34, 8.16, "GRAND PRIZE"], [8.16, 14.44, "ENTRANTS"], [14.44, 18.54, "THE ROUTE"],
+  [25.52, 30.68, "REAL HORSES"], [30.68, 32.04, "NO REST"], [32.04, 37.02, "REAL HISTORY"], [41.91, 44.41, "RIVALS"], [44.41, 48.27, "GYRO ZEPPELI"]];
+const ribbon = (g: G, T: number) => {
+  const r = RIBBONS.find(([a, b]) => T >= a && T < b); if (!r) return;
+  const [a, b, txt] = r, k = back((T - a) / 0.3, 2.2) * clamp((b - T) / 0.15), wob = Math.sin((T - a) * 7) * 0.05 * Math.exp(-(T - a) * 3);
+  if (k <= 0) return;
+  g.save(); g.translate(540, lerp(-60, 118, Math.min(1, k))); g.rotate(wob); g.font = "900 40px 'Arial Rounded MT Bold','Arial Black', sans-serif";
+  const w = g.measureText(txt).width + 70;
+  for (const sd of [-1, 1]) { g.fillStyle = "#2f6a6a"; g.beginPath(); g.moveTo(sd * (w / 2 - 10), -18); g.lineTo(sd * (w / 2 + 44), -18); g.lineTo(sd * (w / 2 + 28), 8); g.lineTo(sd * (w / 2 + 44), 34); g.lineTo(sd * (w / 2 - 10), 34); g.closePath(); g.fill(); g.lineWidth = 5; g.strokeStyle = "#140a18"; g.stroke(); }
+  const gr = g.createLinearGradient(0, -30, 0, 30); gr.addColorStop(0, "#f4fbf6"); gr.addColorStop(1, "#c9e6da"); g.fillStyle = gr; g.beginPath(); g.roundRect(-w / 2, -30, w, 60, 10); g.fill(); g.lineWidth = 6; g.strokeStyle = "#140a18"; g.stroke();
+  g.fillStyle = "#1e4a4a"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 0, 2); g.restore();
 };
 
 export const SBR_FRAMES = Math.ceil((CUES as any).video_end * FPS);
@@ -318,17 +332,28 @@ export const SBRVideo: React.FC = () => {
     const cam = (gg: G, sh: Shot, Tt: number) => { if (sh.hard) return; const u = clamp((Tt - sh.a) / (sh.b - sh.a)), e = u * u * (3 - 2 * u), sd = SH.indexOf(sh) * 1.7;
       const push = 1.02 + 0.05 * e; gg.translate(W / 2 + 12 * Math.sin(sd + Tt * 0.6), H / 2 + 9 * Math.cos(sd * 1.3 + Tt * 0.5)); gg.rotate(0.005 * Math.sin(sd * 2.1 + Tt * 0.45)); gg.scale(push, push); gg.translate(-W / 2, -H / 2); };
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); cam(g, s, T); s.draw(g, T - s.a, T, f); g.restore();
-    const XF = 0.22;
+    const TR: Record<string, "slide" | "flash" | "spin" | "glitch" | "fade"> = { prize: "flash", crowd: "slide", map: "spin", sprint: "glitch", desert: "flash", endurance: "slide", betrayal: "slide", "1893": "glitch", x6: "spin", camp: "fade", rivals: "slide", ball: "slide", alone: "fade" };
+    const kind = TR[s.id] ?? "slide", XF = kind === "spin" ? 0.32 : kind === "fade" ? 0.4 : 0.24;
     if (idx > 0 && T - s.a < XF && !s.hard && !SH[idx - 1].hard) {
       const prev = SH[idx - 1], k = (T - s.a) / XF, e = k * k * (3 - 2 * k), dir = idx % 2 ? 1 : -1;
-      const { c: pc, g: pg } = layer("xprev"); pg.save(); pg.setTransform(1, 0, 0, 1, 0, 0); pg.clearRect(0, 0, W, H); cam(pg, prev, prev.b - 0.001); prev.draw(pg, prev.b - prev.a - 0.001, prev.b - 0.001, f); pg.restore();
+      const { c: pc, g: pg } = layer("xprev"); pg.save(); pg.setTransform(1, 0, 0, 1, 0, 0); pg.clearRect(0, 0, W, H); cam(pg, prev, prev.b - 0.001); CUR_T = prev.b - 0.001; prev.draw(pg, prev.b - prev.a - 0.001, prev.b - 0.001, f); CUR_T = T; pg.restore();
       const { c: cc, g: cg } = layer("xcur"); cg.drawImage(g.canvas, 0, 0);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
       const ov = 1.1, ox = (W * (ov - 1)) / 2, oy = (H * (ov - 1)) / 2;
-      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.drawImage(pc, -ox - dir * 90 * e, -oy, W * ov, H * ov);
-      g.globalAlpha = e; g.drawImage(cc, -ox * (1 - e) + dir * 90 * (1 - e), -oy * (1 - e), W * (1 + (ov - 1) * (1 - e)), H * (1 + (ov - 1) * (1 - e))); g.restore();
+      const drawRot = (img: CanvasImageSource, rot: number, sc: number, blur: number, al: number) => { g.save(); g.globalAlpha = al; g.translate(W / 2, H / 2); g.rotate(rot); g.scale(sc, sc); if (blur > 0.3) g.filter = `blur(${blur}px)`; g.drawImage(img, -W * ov / 2, -H * ov / 2, W * ov, H * ov); g.restore(); };
+      if (kind === "slide") { g.drawImage(pc, -ox - dir * 90 * e, -oy, W * ov, H * ov); g.globalAlpha = e; g.drawImage(cc, -ox * (1 - e) + dir * 90 * (1 - e), -oy * (1 - e), W * (1 + (ov - 1) * (1 - e)), H * (1 + (ov - 1) * (1 - e))); }
+      else if (kind === "spin") { drawRot(pc, e * 0.9 * dir, 1 + e * 0.5, e * 14, 1); drawRot(cc, -(1 - e) * 0.9 * dir, 1 + (1 - e) * 0.5, (1 - e) * 14, e); }
+      else if (kind === "flash") { g.drawImage(pc, 0, 0); g.globalAlpha = e; g.drawImage(cc, 0, 0); g.globalAlpha = 1; g.fillStyle = `rgba(255,255,255,${0.85 * (1 - Math.abs(2 * k - 1))})`; g.fillRect(0, 0, W, H); }
+      else if (kind === "fade") { if (k < 0.5) { g.globalAlpha = 1 - 2 * k; g.drawImage(pc, 0, 0); } else { g.globalAlpha = 2 * k - 1; g.drawImage(cc, 0, 0); } }
+      else { const src = k < 0.5 ? pc : cc, amt = 1 - Math.abs(2 * k - 1);       // glitch: band offsets + RGB split + scanlines
+        for (let b = 0; b < 16; b++) { const y0 = Math.floor(rnd(b, Math.floor(T * 30)) * H), hb = 30 + rnd(b, 7) * 140, off = (rnd(b, Math.floor(T * 60) + 3) - 0.5) * 240 * amt; g.drawImage(src, 0, y0, W, hb, off, y0, W, hb); }
+        g.globalAlpha = 1; g.drawImage(src, 0, 0); for (let b = 0; b < 16; b++) { const y0 = Math.floor(rnd(b, Math.floor(T * 30)) * H), hb = 30 + rnd(b, 7) * 140, off = (rnd(b, Math.floor(T * 60) + 3) - 0.5) * 240 * amt; g.drawImage(src, 0, y0, W, hb, off, y0, W, hb); }
+        g.globalCompositeOperation = "screen"; g.globalAlpha = 0.45 * amt; g.filter = "hue-rotate(160deg)"; g.drawImage(src, 18 * amt, 0); g.filter = "none"; g.globalCompositeOperation = "source-over";
+        g.globalAlpha = 0.25 * amt; g.fillStyle = "#7fffe8"; for (let yy = 0; yy < H; yy += 9) g.fillRect(0, yy, W, 2); }
+      g.restore();
     }
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
-    if (!s.hard) caption(g, T);
+    if (!s.hard) { ribbon(g, T); caption(g, T); }
     if (!s.hard) grain(g, f, 0.03);
     g.restore();
   }, [f]);

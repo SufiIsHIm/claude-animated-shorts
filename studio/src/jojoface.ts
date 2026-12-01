@@ -20,6 +20,7 @@ export const JOJO: Record<string, FP> = {
   worried: F({ open: 0.9, brow: 1, browY: 0.3, smile: -0.4, sweat: 1 }),
   talk: F({ open: 0.85, mouthOpen: 0.45, smile: 0.2 }),
   blink: F({ open: 0 }),
+  roar: F({ open: 1.3, pupil: 0.45, brow: -1, browY: -0.3, mouthOpen: 1.6, mouthW: 1.9, smile: -0.1, teeth: 0 }),
 };
 
 type Pen = { g: CanvasRenderingContext2D };
@@ -41,7 +42,7 @@ const quad = (g: CanvasRenderingContext2D, a: [number, number], c: [number, numb
 /** draw the face features on a head centred at (cx, hc) with half-width R */
 export const jojoFace = (p: Pen, cx: number, hc: number, R: number, f: FP, o: JOpt = {}) => {
   const g = p.g, u = R / 50, lx = f.lookX * 3 * u, ly = f.lookY * 2 * u;
-  const ey = hc + 2 * u, ex = 19 * u, iris = o.iris ?? "#4a7ab0", lip = o.lip ?? "#c87a70", lipD = o.lipD ?? shadeHex(lip, 0.7), skinD = o.skinD ?? "rgba(120,60,50,0.55)";
+  const ey = hc + 2 * u, ex = 19 * u, iris = o.iris ?? "#4a7ab0", lip = o.lip ?? "#c87a70", lipD = o.lipD ?? shadeHex(lip, 0.7), skinD = o.skinD ?? "rgba(120,60,50,0.32)";
   g.save(); g.lineCap = "round"; g.lineJoin = "round";
   // --- hatching: under-eye shadow, cheek lines, cheekbones (stronger when menacing/intense)
   const intensity = Math.max(0, -f.brow) * 0.8 + 0.4;

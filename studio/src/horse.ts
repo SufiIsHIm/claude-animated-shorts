@@ -26,7 +26,7 @@ const PAL: Record<HorseKind, { coat: string; coatD: string; coatL: string; mane:
 
 const fillPath = (g: CanvasRenderingContext2D, pts: P[]) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 /** filled shape + hard cel shadow (offset) with hatching + rim light + ink outline */
-const part = (g: CanvasRenderingContext2D, pts: P[], col: string, shadow: string, ol = 7, so: P = [-14, -16], hatch = true) => {
+const part = (g: CanvasRenderingContext2D, pts: P[], col: string, shadow: string, ol = 7, so: P = [-14, -16], hatch = false) => {
   fillPath(g, pts); g.fillStyle = col; g.fill();
   g.save(); fillPath(g, pts); g.clip();
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }

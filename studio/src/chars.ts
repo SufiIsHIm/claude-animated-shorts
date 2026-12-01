@@ -785,7 +785,7 @@ const drawRider = (p: Pen, who: Who, pose: Pose) => {
     g.globalAlpha = 0.22; g.fillStyle = "#1e1418"; g.beginPath(); g.ellipse(cx + 92, chest + 120, 40, 140, 0, 0, Math.PI * 2); g.fill();
     g.globalAlpha = 0.18; g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(cx - 40, chest + 40, 26, 50, -0.3, 0, Math.PI * 2); g.fill(); g.restore();
   });
-  celHatch(p, torso, 70, 30, "#2a1530", 0.32); p.crescent(torso, "#000", 0.15); p.shape(torso, null, 14);
+  celHatch(p, torso, 70, 30, "#2a1530", 0.22); p.crescent(torso, "#000", 0.15); p.shape(torso, null, 14);
   if (who === "diego") { // tall turtleneck collar, belt with buckle
     p.shape(smoothC([[cx - 40, chest - 40], [cx + 40, chest - 40], [cx + 46, chest + 4], [cx, chest + 14], [cx - 46, chest + 4]], 6), SB.dTop, 10);
     for (const k of [-1, 0, 1]) p.stroke([[cx - 38, chest - 26 + k * 12], [cx + 38, chest - 26 + k * 12]], 2.5, SB.dTopD);
@@ -902,7 +902,7 @@ const celHatch = (p: Pen, pts: P[], ox: number, oy: number, col: string, a: numb
     pts.forEach(([x, y], i) => (i ? g.lineTo(x - ox, y - oy) : g.moveTo(x - ox, y - oy))); g.closePath();
     g.fill("evenodd");
     g.globalAlpha = a * 1.1; g.strokeStyle = col; g.lineWidth = 1.6;
-    const step = 7; for (let k = 0; k < (x1 - x0 + y1 - y0) / step; k++) { const xx = x0 + k * step; g.save(); g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x - ox * 0.7, y - oy * 0.7) : g.moveTo(x - ox * 0.7, y - oy * 0.7))); g.closePath(); g.rect(x0 - 400, y0 - 400, x1 - x0 + 800, y1 - y0 + 800); g.clip("evenodd"); g.beginPath(); g.moveTo(xx, y0); g.lineTo(xx - (y1 - y0) * 0.5, y1); g.stroke(); g.restore(); }
+    const step = 7; if (false) for (let k = 0; k < (x1 - x0 + y1 - y0) / step; k++) { const xx = x0 + k * step; g.save(); g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x - ox * 0.7, y - oy * 0.7) : g.moveTo(x - ox * 0.7, y - oy * 0.7))); g.closePath(); g.rect(x0 - 400, y0 - 400, x1 - x0 + 800, y1 - y0 + 800); g.clip("evenodd"); g.beginPath(); g.moveTo(xx, y0); g.lineTo(xx - (y1 - y0) * 0.5, y1); g.stroke(); g.restore(); }
     g.restore();
     g.save(); g.globalAlpha = 0.35; g.strokeStyle = "#ffffff"; g.lineWidth = 3; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x + ox * 0.06, y + oy * 0.06) : g.moveTo(x + ox * 0.06, y + oy * 0.06))); g.closePath(); g.stroke(); g.restore();
   });
