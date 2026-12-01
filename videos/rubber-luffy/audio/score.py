@@ -33,10 +33,11 @@ def kick(r, vel=0.6):  # light, punchy (no sub tail)
 def tom(r, f=150, vel=0.6):
     return modal(0.35, [(f, 1, 0.12), (f * 1.5, 0.4, 0.07)], r, glide=0.15, glide_tau=0.03) * vel
 
-def build():
+def build(ending_only=False):
     r = rng(21)
     mus = np.zeros((2, ns(DUR) + ns(2.0)))
     P = lambda x, t, g=1.0, p=0.0: place(mus, pan(x, p) if np.ndim(x) == 1 else x, t, g)
+    if ending_only: return hp(_ending(r, mus, P), 110, 2)
 
     # ---------- A: adventure 0.00–12.08 (D major, 132 bpm, bouncy) ----------
     B = 60 / 132
@@ -134,6 +135,9 @@ def build():
     for k in range(6): P(tom(r, 140 + 18 * k, 0.55 + 0.07 * k), 47.64 + 0.06 * k, 0.9, -0.6 + 0.24 * k)
     # cut at 48.00 (white-out)
 
+    return hp(_ending(r, mus, P), 110, 2)
+
+def _ending(r, mus, P):
     # ---------- K: Gear 5 festival-drum build under the laugh ----------
     groove = [53.20, 53.55, 53.90, 54.08, 54.25, 54.43, 54.60, 54.72, 54.84, 54.96, 55.06]
     for k, tk in enumerate(groove):
@@ -141,4 +145,4 @@ def build():
         P(clap(r, 0.3 + 0.03 * k), tk + 0.08, 1)
     P(kick(r, 1.0), 55.16, 1); P(I.cymbal(1.0, r, 1.0, bright=1.3), 55.16, 0.5)
     P(I.pad([m(62), m(66), m(69), m(74)], 2.4, 0.10, r, att=1.6, warm=2500), 52.8, 1.0)
-    return hp(mus, 110, 2)
+    return mus

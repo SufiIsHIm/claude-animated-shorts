@@ -7,6 +7,7 @@ import type { Arms } from "./chars";
 import * as M from "./motion";
 import { deckSet, desertSet, clinicSet, skyIslandSet, stormSkySet, punchingBag } from "./sets";
 import { layer as pLayer, grain, back as pBack } from "./paint";
+import { faceTL } from "./chibi";
 import WORDS from "./words_locked.json";
 import CUES from "./cues_locked.json";
 
@@ -81,9 +82,13 @@ const sfxCard = (g: G, text: string, x: number, y: number, s: number, col = "#ff
   g.font = "900 150px Impact, 'Arial Black', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
   g.lineJoin = "round"; g.lineWidth = 26; g.strokeStyle = "#22161f"; g.strokeText(text, 0, 0); g.fillStyle = col; g.fillText(text, 0, 0); g.restore();
 };
-const put = (g: G, who: Who, x: number, y: number, s: number, face: keyof typeof FACES, arm?: any, extra: { blink?: boolean; rot?: number; bob?: number; noHat?: boolean; skipArms?: boolean; handFill?: string; hideArm?: number; flat?: boolean } = {}) => {
+const put = (g: G, who: Who, x: number, y: number, s: number, face: string | [number, string][], arm?: any, extra: { blink?: boolean; rot?: number; bob?: number; noHat?: boolean; skipArms?: boolean; handFill?: string; hideArm?: number; flat?: boolean } = {}) => {
   const draw = (lg: G) => { lg.save(); lg.translate(x, y); if (extra.rot) lg.rotate(extra.rot); lg.scale(s, s); lg.translate(-300, -975);
-    drawChar(new Pen(lg), who, { face: FACES[face], ...(Array.isArray(arm) ? { arms: arm as Arms } : { arm }), blink: extra.blink, bob: extra.bob, noHat: extra.noHat, skipArms: extra.skipArms, handFill: extra.handFill, hideArm: extra.hideArm }); lg.restore(); };
+    const keys: [number, string][] = Array.isArray(face) ? face : [[-99, face]];
+    const chibi = who === "hero" || who === "chopper";
+    const fp = chibi ? faceTL(CUR_T, keys, 0.14, who === "chopper" ? 1.7 : x * 0.003) : undefined;
+    const fname = keys[keys.length - 1][1];
+    drawChar(new Pen(lg), who, { face: FACES[fname] ?? FACES.neutral, fp, t: CUR_T, ...(Array.isArray(arm) ? { arms: arm as Arms } : { arm }), blink: chibi ? false : extra.blink, bob: extra.bob, noHat: extra.noHat, skipArms: extra.skipArms, handFill: extra.handFill, hideArm: extra.hideArm }); lg.restore(); };
   if (extra.flat) { draw(g); return; }
   if (!extra.rot) { g.save(); g.fillStyle = "rgba(40,15,45,0.28)"; g.filter = `blur(${Math.max(2, 7 * s)}px)`; g.beginPath(); g.ellipse(x, y - 4 * s, 175 * s, 26 * s, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
   else if (Math.abs(Math.abs(extra.rot) - Math.PI / 2) < 0.3) { const dir = extra.rot < 0 ? -1 : 1; g.save(); g.fillStyle = "rgba(40,15,45,0.32)"; g.filter = `blur(${Math.max(2, 8 * s)}px)`; g.beginPath(); g.ellipse(x + dir * 480 * s, y + 150 * s, 560 * s, 40 * s, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
@@ -163,6 +168,30 @@ const steam = (g: G, x: number, y: number, T: number, amount: number, spread = 8
 };
 
 
+// ---------- smooth lightning: jag points drift slowly (changes every 2 frames, interpolated) + glow layers ----------
+const boltPts = (x0: number, y0: number, x1: number, y1: number, seed: number, n = 14, amp = 70): [number, number][] => {
+  const pts: [number, number][] = [];
+  const s0 = Math.floor(seed), fr = seed - s0;
+  for (let i = 0; i <= n; i++) { const u = i / n, j = i === 0 || i === n ? 0 : (lerp(rnd(i, s0) , rnd(i, s0 + 1), fr) - 0.5) * 2 * amp * Math.sin(Math.PI * u) ** 0.5; pts.push([lerp(x0, x1, u) + j, lerp(y0, y1, u)]); }
+  return pts;
+};
+const bigBolt = (g: G, x0: number, y0: number, x1: number, y1: number, grow: number, T: number, a = 1) => {
+  const pts = boltPts(x0, y0, x1, y1, T * 15, 16, 80), m = Math.max(2, Math.ceil(pts.length * grow));
+  const seg = pts.slice(0, m);
+  g.save(); g.globalAlpha = a; g.lineJoin = "round"; g.lineCap = "round"; g.globalCompositeOperation = "lighter";
+  for (const [w, c, blur] of [[120, "rgba(100,200,255,0.25)", 60], [60, "rgba(140,220,255,0.5)", 30], [24, "#eaf8ff", 12], [9, "#ffffff", 0]] as [number, string, number][]) {
+    g.shadowColor = "#7fe7ff"; g.shadowBlur = blur; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); seg.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+  }
+  // forks
+  for (const k of [4, 8, 11]) if (k < m) { const [fx, fy] = pts[k], br = boltPts(fx, fy, fx + (rnd(k, 7) - 0.5) * 420, fy + 220, T * 15 + k, 6, 40); g.lineWidth = 8; g.strokeStyle = "#eaf8ff"; g.beginPath(); br.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
+  g.restore();
+};
+const smallBolt = (g: G, x: number, y: number, len: number, seed: number, a: number) => {
+  const pts = boltPts(x, y, x + len * 0.6, y + len, seed, 5, 14);
+  g.save(); g.globalAlpha = a; g.globalCompositeOperation = "lighter"; g.strokeStyle = "#bff2ff"; g.lineWidth = 5; g.shadowColor = "#7fe7ff"; g.shadowBlur = 14;
+  g.beginPath(); pts.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py))); g.stroke(); g.restore();
+};
+
 // ---------- car seen from the front, driving toward the camera ----------
 const carFront = (g: G, x: number, y: number, s: number, T: number, heat: number) => {
   const bounce = Math.sin(T * 22) * 3 * s;
@@ -188,7 +217,7 @@ const carFront = (g: G, x: number, y: number, s: number, T: number, heat: number
   g.fillStyle = "#c8352f"; g.fill(cab); g.stroke(cab);
   const glass = new Path2D(); glass.moveTo(-178, -258); glass.lineTo(-138, -400); glass.quadraticCurveTo(0, -422, 138, -400); glass.lineTo(178, -258); glass.closePath();
   g.save(); g.clip(glass); const gg = g.createLinearGradient(0, -420, 0, -258); gg.addColorStop(0, "#bfe6ff"); gg.addColorStop(1, "#6fa8d8"); g.fillStyle = gg; g.fillRect(-200, -430, 400, 200);
-  put(g, "doctor", 0, 10, 0.5, "confident", M.steer(T), { flat: true });
+  put(g, "chopper", 0, 10, 0.5, "confident", M.steer(T), { flat: true });
   g.fillStyle = "rgba(255,255,255,0.45)"; g.beginPath(); g.moveTo(-120, -400); g.lineTo(-60, -400); g.lineTo(-140, -262); g.lineTo(-180, -262); g.fill();
   g.restore(); g.lineWidth = 8; g.stroke(glass);
   // steering wheel rim over the doctor's hands
@@ -305,7 +334,7 @@ const SH: Shot[] = [
   } },
   { id: "S3", a: 4.26, b: 6.06, note: "Arm snaps back · push-in · WINK on \"secret\"", draw: (g, t, T, f) => {
     g.fillStyle = "#6b3fb5"; g.fillRect(0, 0, W, H); speedLines(g, W / 2, 800, "rgba(255,180,255,0.35)", 60, 1);
-    zoom(g, lerp(1, 1.5, ease(t / 1.8)), W / 2, 760, () => put(g, "hero", W / 2, 1800, 1.1, T > 5.7 ? "wink" : "grin", T < 5.4 ? M.to(T, 4.26, 0.35, [M.idle(T)[0], M.A(88, 0, "fist")], M.idle(T)) : M.to(T, 5.4, 0.3, M.idle(T), [M.idle(T)[0], M.A(32, 140, "point")]), { blink: blinkAt(T, 1) }));
+    zoom(g, lerp(1, 1.5, ease(t / 1.8)), W / 2, 760, () => put(g, "hero", W / 2, 1800, 1.1, [[4.26, "grin"], [5.7, "wink"]], T < 5.4 ? M.to(T, 4.26, 0.35, [M.idle(T)[0], M.A(88, 0, "fist")], M.idle(T)) : M.to(T, 5.4, 0.3, M.idle(T), [M.idle(T)[0], M.A(32, 140, "point")]), { blink: blinkAt(T, 1) }));
     if (T > 5.72 && T < 6.0) sfxCard(g, "✦", 760, 600, 1, "#fff");
   } },
   { id: "S4", a: 6.06, b: 9.46, note: "Car drives down the road toward camera · tyres squash & glow on \"hot\" / \"bending\"", draw: (g, t, T, f) => {
@@ -314,17 +343,52 @@ const SH: Shot[] = [
     const heat = clamp((T - 7.3) / 0.8) * (0.7 + 0.3 * Math.sin(T * 12));
     carFront(g, x, y, s, T, heat);
   } },
-  { id: "S5", a: 9.46, b: 12.08, note: "Science void · rubber band heats as it stretches · glow pop on \"heat\"", draw: (g, t, T, f) => {
-    voidSet(g); const s = ease(t / 2.3), heat = clamp(s * 1.1);
-    const L = 300 + 600 * s; g.strokeStyle = "#22161f"; g.lineWidth = 46; g.beginPath(); g.moveTo(W / 2 - L / 2, 960); g.lineTo(W / 2 + L / 2, 960); g.stroke();
-    g.strokeStyle = heatCol(heat); g.lineWidth = 30; g.stroke();
-    for (const sx of [-1, 1]) { g.fillStyle = "#fff"; g.strokeStyle = "#22161f"; g.lineWidth = 12; g.beginPath(); g.roundRect(W / 2 + sx * L / 2 - 40, 900, 80, 260, 40); g.fill(); g.stroke(); }
-    if (T > 11.7) glow(g, W / 2, 960, 500, "rgba(255,170,60,0.5)");
+  { id: "S5", a: 9.46, b: 12.08, note: "Luffy stretches his arm · zoom bubble: rubber chains straighten, rub and heat up", draw: (g, t, T, f) => {
+    deck(g, T);
+    // arm stretches out and back (2 pulls), getting warmer each time
+    const cyc = Math.max(0, Math.sin(Math.PI * clamp((T - 10.15) / 0.9)) ), cyc2 = Math.max(0, Math.sin(Math.PI * clamp((T - 11.1) / 0.9)));
+    const stretch = Math.max(cyc, cyc2), heat = clamp((T - 10.3) / 1.6);
+    const s = 1.0, fx0 = 230, fy0 = 1760, sh = shoulderOf(fx0, fy0, s, 1), L = 140 + 680 * stretch;
+    const fist: [number, number] = [sh[0] + L, sh[1]];
+    put(g, "hero", fx0, fy0, s, [[9.46, "neutral"], [10.2, "confident"], [11.78, "shock"]], [M.idle(T)[0], M.A(90, 0, "fist")], { hideArm: 1 });
+    rubberArm(g, sh, fist, 20 * s, T);
+    if (heat > 0) { g.save(); g.globalCompositeOperation = "lighter"; const gr = g.createLinearGradient(sh[0], 0, fist[0], 0); gr.addColorStop(0, "rgba(255,120,40,0)"); gr.addColorStop(1, `rgba(255,120,40,${0.55 * heat})`); g.strokeStyle = gr; g.lineWidth = 30; g.lineCap = "round"; g.beginPath(); g.moveTo(sh[0], sh[1]); g.lineTo(fist[0], fist[1]); g.stroke(); g.restore(); }
+    drawHand(new Pen(g), fist, [1, 0], "fist", 1.8, 1, heat > 0.2 ? lerpCol(SKIN, "#ff9a5a", heat * 0.7) : SKIN);
+    // magnifier: a lens over the middle of the arm, with a pointer line down to it
+    const mx = 560, my = 600, R = 300, ax = sh[0] + L * 0.55, ay = sh[1];
+    const pop = pBack((T - 9.7) / 0.35, 1.8);
+    g.save(); g.strokeStyle = "#1a0f24"; g.lineWidth = 8; g.setLineDash([18, 14]); g.beginPath(); g.moveTo(ax, ay - 20); g.lineTo(mx - 60, my + R * pop - 10); g.stroke(); g.setLineDash([]); g.restore();
+    g.save(); g.translate(mx, my); g.scale(pop, pop);
+    g.fillStyle = "rgba(30,15,40,0.3)"; g.beginPath(); g.arc(10, 16, R + 22, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.save(); g.clip();
+    g.fillStyle = lerpCol("#ffe2c4", "#ffb07a", heat * 0.8); g.fillRect(-R, -R, 2 * R, 2 * R);
+    // rubber chains: tangled when relaxed, straighten when stretched, jitter (rub) and glow with heat
+    for (let k = 0; k < 9; k++) {
+      const y0 = -R + 40 + k * 64, amp = 34 * (1 - 0.8 * stretch), jit = 4 * heat * Math.sin(T * 60 + k * 3);
+      g.strokeStyle = lerpCol("#a8506a", "#ff5a2a", heat); g.lineWidth = 9; g.lineCap = "round"; g.beginPath();
+      for (let x = -R; x <= R; x += 10) { const y = y0 + amp * Math.sin(x * 0.045 + k * 1.7 + (1 - stretch) * Math.sin(T * 2 + k)) + jit; if (x === -R) g.moveTo(x, y); else g.lineTo(x, y); }
+      g.stroke();
+    }
+    // friction sparks between chains
+    if (stretch > 0.3) for (let k = 0; k < 10; k++) { const x = (rnd(k + Math.floor(T * 12), 1) - 0.5) * R * 1.6, y = (rnd(k + Math.floor(T * 12), 2) - 0.5) * R * 1.6; g.fillStyle = "#fff4b0"; g.beginPath(); g.arc(x, y, 5 + 5 * heat, 0, Math.PI * 2); g.fill(); }
+    if (heat > 0) { const gr = g.createRadialGradient(0, 0, 10, 0, 0, R); gr.addColorStop(0, `rgba(255,150,60,${0.45 * heat})`); gr.addColorStop(1, "rgba(255,90,40,0)"); g.fillStyle = gr; g.fillRect(-R, -R, 2 * R, 2 * R); }
+    g.restore();
+    // lens rim + handle + glare
+    g.lineWidth = 26; g.strokeStyle = "#3a3448"; g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 8; g.strokeStyle = "#1a0f24"; g.beginPath(); g.arc(0, 0, R + 14, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(0, 0, R - 14, 0, Math.PI * 2); g.stroke();
+    g.globalAlpha = 0.3; g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(-R * 0.4, -R * 0.45, R * 0.35, R * 0.14, -0.6, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    g.restore();
+    // step labels popping in on the words
+    const chip = (x: number, y: number, txt: string, col: string, t0: number) => { const k = pBack((T - t0) / 0.25, 2.2); if (k <= 0) return; g.save(); g.translate(x, y); g.scale(k, k); g.rotate(-0.05); g.font = "900 54px 'Arial Black', sans-serif"; const w2 = g.measureText(txt).width + 50; g.fillStyle = col; g.strokeStyle = "#1a0f24"; g.lineWidth = 8; g.beginPath(); g.roundRect(-w2 / 2, -40, w2, 80, 22); g.fill(); g.stroke(); g.fillStyle = "#ffffff"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 10; g.strokeText(txt, 0, 3); g.fillText(txt, 0, 3); g.restore(); };
+    chip(250, 330, "STRETCH", "#ff7ab8", 10.2); chip(560, 970, "RUB", "#c9a6ff", 11.18); chip(870, 330, "HEAT!", "#ff7a2a", 11.78);
+    if (T > 10.3) { g.save(); g.strokeStyle = "#1a0f24"; g.lineWidth = 7; g.fillStyle = "#1a0f24";
+      const arrow = (x0: number, x1: number, t0: number) => { const k = clamp((T - t0) / 0.2); if (k <= 0) return; g.globalAlpha = k; g.beginPath(); g.moveTo(x0, 330); g.lineTo(x1 - 20, 330); g.stroke(); g.beginPath(); g.moveTo(x1, 330); g.lineTo(x1 - 26, 314); g.lineTo(x1 - 26, 346); g.fill(); };
+      arrow(420, 470, 11.18); arrow(660, 700, 11.78); g.restore(); }
   } },
   { id: "S6", a: 12.08, b: 13.58, note: "One lazy punch · deadpan shrug on \"Fine.\" (comedy beat)", draw: (g, t, T, f) => {
     deck(g, T); const sw = Math.sin(t * 6) * 0.15 * Math.exp(-t);
     punchingBag(g, 760, 520, T, sw);
-    zoom(g, lerp(1, 1.12, t / 1.5), 400, 1000, () => put(g, "hero", 380, 1750, 0.95, T > 13.3 ? "smug" : "neutral", T < 13.2 ? M.punchOnce(T, 12.58, M.idle(T), true) : M.shrug(M.back((T - 13.25) / 0.25), T), { blink: blinkAt(T) }));
+    zoom(g, lerp(1, 1.12, t / 1.5), 400, 1000, () => put(g, "hero", 380, 1750, 0.95, [[12.08, "neutral"], [13.3, "smug"]], T < 13.2 ? M.punchOnce(T, 12.58, M.idle(T), true) : M.shrug(M.back((T - 13.25) / 0.25), T), { blink: blinkAt(T) }));
   } },
   { id: "S7", a: 13.58, b: 16.58, note: "Dutch angle · full Gatling · counter ×10 → ×100 → ×300 · impact on \"hundreds\"", impacts: [14.92], draw: (g, t, T, f) => {
     g.save(); g.translate(W / 2, H / 2); g.rotate(-0.12); g.translate(-W / 2, -H / 2); shake(g, 6, f);
@@ -351,7 +415,7 @@ const SH: Shot[] = [
   { id: "S9", a: 19.64, b: 21.42, note: "Fists glowing & steaming · blows on knuckles · worried → grin", draw: (g, t, T, f) => {
     deck(g, T); zoom(g, 1.35, W / 2, 900, () => {
       const pulse = 0.85 + 0.15 * Math.sin(T * 14);
-      put(g, "hero", W / 2, 1800, 1.0, T < 20.8 ? "worried" : "grin", M.blowKnuckles(T, M.ease((T - 20.7) / 0.2)), { blink: blinkAt(T), handFill: heatCol(0.8 * pulse) });
+      put(g, "hero", W / 2, 1800, 1.0, [[19.64, "worried"], [20.8, "grin"]], M.blowKnuckles(T, M.ease((T - 20.7) / 0.2)), { blink: blinkAt(T), handFill: heatCol(0.8 * pulse) });
       const rf = T < 20.75 ? [667, 1320] : [760, 1450], lf = [344, 1464];
       glow(g, rf[0], rf[1], 120, `rgba(255,170,60,${0.5 * pulse})`); glow(g, lf[0], lf[1], 110, `rgba(255,170,60,${0.5 * pulse})`);
       steam(g, rf[0], rf[1] - 20, T, 1, 30, 0.75); steam(g, lf[0], lf[1] - 20, T + 0.5, 1, 30, 0.75);
@@ -359,7 +423,7 @@ const SH: Shot[] = [
     });
   } },
   { id: "S10", a: 21.42, b: 22.74, note: "Sudden quiet · fast pull-back · doctor enters with clipboard", draw: (g, t, T, f) => {
-    zoom(g, lerp(1.3, 0.9, ease(t / 0.4)), W / 2, 1100, () => { deck(g, T); put(g, "hero", 420, 1700, 0.85, "neutral", M.idle(T, 1), { blink: T > 22.1 && T < 22.2 }); put(g, "doctor", lerp(1300, 820, ease((t - 0.2) / 0.5)), 1720, 0.8, "neutral", M.clipboard(T, t < 0.7 ? 1 : 0)); });
+    zoom(g, lerp(1.3, 0.9, ease(t / 0.4)), W / 2, 1100, () => { deck(g, T); put(g, "hero", 420, 1700, 0.85, "neutral", M.idle(T, 1), { blink: T > 22.1 && T < 22.2 }); put(g, "chopper", lerp(1300, 820, ease((t - 0.2) / 0.5)), 1720, 0.8, "neutral", M.clipboard(T, t < 0.7 ? 1 : 0)); });
     g.fillStyle = "rgba(30,30,50,0.15)"; g.fillRect(0, 0, W, H);
   } },
   { id: "S11", a: 22.74, b: 25.36, note: "Rubber band on a ruler stretches 1× … 7× · SNAP on \"length\"", impacts: [25.14], draw: (g, t, T, f) => {
@@ -373,7 +437,7 @@ const SH: Shot[] = [
     deck(g, T);
     put(g, "hero", 380, 1750, 1.0, "neutral", M.tpose(M.back(t / 0.3), T), { blink: blinkAt(T, 2) });
     const sx = 380 + 63, sy = 1750 - 434, len = 184 * ease((t - 0.25) / 0.7);              // shoulder -> wrist ≈ 70 cm
-    put(g, "doctor", 860, 1770, 0.85, "neutral", M.reachOut(T));
+    put(g, "chopper", 860, 1770, 0.85, "neutral", M.reachOut(T));
     tape(g, sx, sy + 26, len);
     if (t > 1.0) tag(g, sx + 92, sy - 90, "70 cm", M.back((t - 1.0) / 0.25));
   } },
@@ -419,7 +483,7 @@ const SH: Shot[] = [
   { id: "S15", a: 31.62, b: 34.78, note: "Relieved doctor & thumbs up · storm cloud creeps in · flash on \"lightning\"", draw: (g, t, T, f) => {
     deck(g, T, ease(t / 3.1) * 0.8);
     if (T > 34.55 && T < 34.7) { g.fillStyle = "rgba(255,255,255,0.6)"; g.fillRect(0, 0, W, 700); }
-    put(g, "hero", 300, 1700, 0.8, "grin", M.thumbsUp(M.back((T - 33.8) / 0.25), T)); put(g, "doctor", 720, 1780, 1.0, T < 33.6 ? "talk" : "grin", T < 32.3 ? M.talk(T) : T < 33.2 ? M.wipeBrow((T - 32.3) / 0.9, T) : M.to(T, 33.5, 0.25, M.talk(T), M.thumbsUp(1, T)), { blink: blinkAt(T) });
+    put(g, "hero", 300, 1700, 0.8, "grin", M.thumbsUp(M.back((T - 33.8) / 0.25), T)); put(g, "chopper", 720, 1780, 1.0, [[31.62, "talk"], [33.6, "grin"]], T < 32.3 ? M.talk(T) : T < 33.2 ? M.wipeBrow((T - 32.3) / 0.9, T) : M.to(T, 33.5, 0.25, M.talk(T), M.thumbsUp(1, T)), { blink: blinkAt(T) });
   } },
   { id: "S16", a: 34.78, b: 38.3, note: "Class 4 rubber gloves on the workbench · voltmeter climbs to its 36 kV max", draw: (g, t, T, f) => {
     voidSet(g);
@@ -446,14 +510,22 @@ const SH: Shot[] = [
     for (let y = 0; y <= H; y += 120) g.lineTo(W / 2 + Math.sin(y * 0.03 + f * 0.5) * 90, y); g.stroke(); g.shadowBlur = 0;
     if (s > 0.7) { g.globalAlpha = ease((s - 0.7) / 0.3); g.fillStyle = "#b9844f"; g.fillRect(0, 1600, W, 320); put(g, "hero", W / 2 + 200, 1800, 0.35, "shock", M.idle(T)); g.globalAlpha = 1; }
   } },
-  { id: "S19", a: 43.7, b: 45.86, note: "Thin rubber slab vs a gigantic bolt · rubber smokes", draw: (g, t, T, f) => {
-    stormSkySet(g, T, 0, 0.3); g.fillStyle = "#ff9ac8"; g.strokeStyle = "#22161f"; g.lineWidth = 10; g.fillRect(180, 1300, 720, 40); g.strokeRect(180, 1300, 720, 40);
-    g.strokeStyle = "#e9fbff"; g.lineWidth = 220; g.shadowColor = "#7fe7ff"; g.shadowBlur = 80; g.beginPath(); g.moveTo(W / 2, -100); g.lineTo(W / 2 + 60, 500); g.lineTo(W / 2 - 40, 900); g.lineTo(W / 2, 1290); g.stroke(); g.shadowBlur = 0;
-    for (let i = 0; i < 5; i++) { g.fillStyle = "rgba(200,200,200,0.5)"; g.beginPath(); g.arc(300 + i * 130, 1250 - ((t * 200 + i * 50) % 300), 40, 0, Math.PI * 2); g.fill(); }
-    put(g, "hero", 900, 1900, 0.35, "worried", M.idle(T, 2));
+  { id: "S19", a: 43.7, b: 45.86, note: "A bolt strikes Luffy on deck · he shrugs it off (smoking, grinning)", draw: (g, t, T, f) => {
+    const hit = 0.25, u = t - hit;
+    deck(g, T, 1);
+    if (u > 0) { g.fillStyle = `rgba(230,246,255,${0.55 * Math.exp(-u * 5)})`; g.fillRect(0, 0, W, H); }
+    g.save(); if (u > 0 && u < 0.5) shake(g, 12 * (1 - u / 0.5), f);
+    put(g, "hero", W / 2, 1700, 1.0, [[43.7, "worried"], [43.7 + hit + 0.05, "shock"], [44.6, "confident"], [45.2, "grin"]],
+      T < 44.6 ? M.idle(T) : M.thumbsUp(M.back((T - 44.7) / 0.25), T));
+    // sparks crawling harmlessly over him + light smoke after the hit
+    if (u > 0 && u < 1.2) for (let k = 0; k < 7; k++) { const a2 = rnd(k + Math.floor(T * 15), 2) * Math.PI * 2, rr = 140 + 160 * rnd(k, 3); smallBolt(g, W / 2 + Math.cos(a2) * rr * 0.6, 1300 + Math.sin(a2) * rr, 40 + 30 * rnd(k, 5), T * 20 + k, 1 - u / 1.2); }
+    if (u > 0.3) steam(g, W / 2 + 10, 900, T, Math.min(1, (u - 0.3) * 2) * 0.7, 160, 0.9);
+    g.restore();
+    // the bolt: grows down in 3 frames, then crackles and fades
+    if (t > hit - 0.1) { const grow = clamp((t - (hit - 0.1)) / 0.1), fade = u > 0.35 ? Math.max(0, 1 - (u - 0.35) / 0.3) : 1; if (fade > 0) bigBolt(g, W / 2 + 30, -80, W / 2, 900, grow, T, fade); }
   } },
   { id: "S20", a: 45.86, b: 47.64, note: "Enel on his cloud · dutch tilt · eye glint on \"Enel\" · lifts one finger", draw: (g, t, T, f) => {
-    g.save(); g.translate(W / 2, H / 2); g.rotate(0.1); g.scale(lerp(1, 1.12, t / 1.8), lerp(1, 1.12, t / 1.8)); g.translate(-W / 2, -H / 2);
+    g.save(); g.translate(W / 2, H / 2); g.rotate(0.1); g.scale(lerp(1.22, 1.34, ease(t / 1.8)), lerp(1.22, 1.34, ease(t / 1.8))); g.translate(-W / 2, -H / 2);
     skyIsland(g, T); put(g, "enel", W / 2, 1520, 1.05, "smug", M.pointUp(M.back((T - 46.76) / 0.3), T, 0, M.enelIdle(T)), { blink: blinkAt(T, 0.5) }); g.restore();
     if (T > 46.5 && T < 46.9) sfxCard(g, "✦", 620, 860, 1.2 - (T - 46.5) * 2, "#fff");
   } },
@@ -470,14 +542,9 @@ const SH: Shot[] = [
       if (u > 0.18) {                                   // the strike: storm deck, giant bolt onto Luffy
         g.save(); g.setTransform(1, 0, 0, 1, 0, 0); shake(g, 14 * Math.exp(-(u - 0.18) * 2), f);
         deck(g, T, 1);
-        put(g, "hero", W / 2, 1700, 1.0, (f % 4 < 2) ? "shock" : "ko", M.flail(T));
+        put(g, "hero", W / 2, 1700, 1.0, [[48.0, "shock"], [48.7, "ko"]], M.flail(T));
         const flick = (f % 3 === 0) ? 1 : 0.75;
-        g.save(); g.globalCompositeOperation = "lighter"; g.shadowColor = "#7fe7ff"; g.shadowBlur = 80;
-        for (const [w, c] of [[90, "rgba(127,231,255,0.5)"], [36, "#e9fbff"]] as [number, string][]) {
-          g.strokeStyle = c; g.lineWidth = w * flick; g.lineJoin = "miter"; g.beginPath(); g.moveTo(W / 2 + 40, -60);
-          for (let y = 0; y <= 1180; y += 110) g.lineTo(W / 2 + Math.sin(y * 0.031 + f * 1.7) * 90, y); g.lineTo(W / 2, 1230); g.stroke();
-        }
-        g.restore();
+        bigBolt(g, W / 2 + 40, -80, W / 2, 1230, 1, T, flick); bigBolt(g, W / 2 - 160, -80, W / 2 - 20, 1200, 1, T + 0.37, 0.6 * flick);
         g.fillStyle = `rgba(230,246,255,${0.35 * flick})`; g.fillRect(0, 0, W, H);
         g.restore();
       } else { g.fillStyle = `rgba(255,255,255,${clamp(u / 0.06)})`; g.fillRect(0, 0, W, H); }
@@ -655,8 +722,25 @@ export const Animatic: React.FC<{ labels?: boolean }> = ({ labels = false }) => 
     const g = ref.current!.getContext("2d", { willReadFrequently: true })!, T = f / FPS;
     const s = SH.find((x) => T >= x.a && T < x.b) ?? SH[SH.length - 1];
     CUR_T = T;
-    const push = 1 + 0.045 * ((T - s.a) / (s.b - s.a));
-    g.save(); g.clearRect(0, 0, W, H); g.translate(W / 2, H / 2); g.scale(push, push); g.translate(-W / 2, -H / 2); s.draw(g, T - s.a, T, f); g.restore();
+    const idx = SH.indexOf(s);
+    const shotCam = (gg: G, sh: Shot, Tt: number) => {          // eased push-in + gentle drift/tilt per shot
+      const u = clamp((Tt - sh.a) / (sh.b - sh.a)), e = u * u * (3 - 2 * u), seed = SH.indexOf(sh) * 1.7;
+      const push = 1.015 + 0.05 * e, dx = 14 * Math.sin(seed + Tt * 0.6), dy = 10 * Math.cos(seed * 1.3 + Tt * 0.5), rot = 0.006 * Math.sin(seed * 2.1 + Tt * 0.45);
+      gg.translate(W / 2 + dx, H / 2 + dy); gg.rotate(rot); gg.scale(push, push); gg.translate(-W / 2, -H / 2);
+    };
+    g.save(); g.clearRect(0, 0, W, H); shotCam(g, s, T); s.draw(g, T - s.a, T, f); g.restore();
+    // smooth transition from the previous shot (slide + fade, eased) except deliberate hard cuts
+    const XF = 0.22, HARD = ["S22", "S23 KO", "S24", "S25 TEASER"];
+    if (idx > 0 && T - s.a < XF && !HARD.includes(s.id)) {
+      const prev = SH[idx - 1], k = (T - s.a) / XF, e = k * k * (3 - 2 * k), dir = idx % 2 ? 1 : -1;
+      const { c: pc, g: pg } = pLayer("xfade"); pg.save(); shotCam(pg, prev, prev.b - 0.001); prev.draw(pg, prev.b - prev.a - 0.001 + (T - s.a) * 0.5, prev.b - 0.001, f); pg.restore();
+      const cur = pLayer("xcur"); cur.g.drawImage(g.canvas, 0, 0);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+      const ov = 1.1, ox = (W * (ov - 1)) / 2, oy = (H * (ov - 1)) / 2;
+      g.globalAlpha = 1; g.drawImage(pc, -ox - dir * 90 * e, -oy, W * ov, H * ov);
+      g.globalAlpha = e; g.drawImage(cur.c, -ox * (1 - e) + dir * 90 * (1 - e), -oy * (1 - e), W * (1 + (ov - 1) * (1 - e)), H * (1 + (ov - 1) * (1 - e)));
+      g.restore();
+    }
     if (s.impacts?.some((t0) => T >= t0 && T < t0 + 2.5 / FPS)) impact(g);
     if (T < 52.6) { drawBanner(g, T); drawCaption(g, captionAt(T), T); }
     grain(g, f, 0.035);

@@ -135,7 +135,31 @@ def main():
     else:
         print("NOTE: laugh file missing (kept out of the repo) — mixing without it")
     sfx = sfx_track()
-    m0 = score.build(); mus = np.zeros_like(voice); k = min(m0.shape[1], mus.shape[1]); mus[:, :k] = m0[:, :k]
+    ost_path = os.path.join(ROOT, "sfx", "real", "ost_fierce_attack.wav")
+    use_ost = os.path.exists(ost_path)
+    m0 = score.build(ending_only=use_ost); mus = np.zeros_like(voice); k = min(m0.shape[1], mus.shape[1]); mus[:, :k] = m0[:, :k]
+    if use_ost:
+        o, osr = read_wav(ost_path); assert osr == SR
+        o = np.atleast_2d(o); o = o if o.shape[0] == 2 else np.vstack([o, o])
+        start, end = 0.55, 48.0                                    # skip the silent lead-in; hard stop on the white-out
+        seg = o[:, ns(start): ns(start) + ns(end)]
+        env = np.ones(seg.shape[1])
+        def dip(t0, t1, db, ramp=0.06):
+            a0, a1, r0 = ns(t0), ns(t1), ns(ramp)
+            g2 = 10 ** (db / 20)
+            env[a0:a1] = np.minimum(env[a0:a1], g2)
+            env[max(0, a0 - r0):a0] = np.minimum(env[max(0, a0 - r0):a0], np.linspace(1, g2, a0 - max(0, a0 - r0)))
+            env[a1:a1 + r0] = np.minimum(env[a1:a1 + r0], np.linspace(g2, 1, len(env[a1:a1 + r0])))
+        dip(12.95, 13.60, -14)        # comedy stop on "Fine."
+        dip(21.42, 22.70, -12)        # "And there's a limit."
+        dip(30.45, 31.16, -30)        # held breath before SNAP
+        env[:ns(0.25)] *= np.linspace(0, 1, ns(0.25))
+        env[-ns(0.04):] *= np.linspace(1, 0, ns(0.04))
+        seg = seg * env[None, :]
+        ost = np.zeros_like(voice); ost[:, :seg.shape[1]] = seg[:, : ost.shape[1]]
+        ost *= dbg(-14.0 - integrated(ost[:, :ns(47)]))           # level-match, then the stem gain below sets the balance
+        mus = mus * dbg(-3) + ost * dbg(8)
+        print("music: One Piece OST (kept out of the public repo) + original Gear 5 drum ending")
     # room/air: light reverb on music + sfx so they sit in one space
     ir = make_ir(1.1, 3, hf=1.4)
     for x, wet in ((sfx, 0.14), (mus, 0.18)):

@@ -202,7 +202,13 @@ export const desertSet = (g: G, t: number, px = 0) => {
     const u = ((k / 6 + t * 0.05) % 1), y = hz + (H - hz) * u ** 2, x = vx - 120 - (vx + 300) * u ** 2, h = 40 + 900 * u ** 2;
     g.save(); g.strokeStyle = INK; g.lineWidth = 2 + 16 * u ** 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h); g.moveTo(x - h * 0.12, y - h * 0.92); g.lineTo(x + h * 0.12, y - h * 0.92); g.stroke(); g.restore();
   }
-  for (const [x, y, s] of [[180, hz + 80, 0.7], [930, hz + 140, 0.9], [60, hz + 420, 1.6]] as [number, number, number][]) cactus(g, x - px * 0.5, y, s);
+  // cacti slide past on both roadsides in perspective, like the road lines (sorted far → near)
+  const cs: [number, number, number][] = [];
+  for (let k = 0; k < 8; k++) {
+    const u = ((k / 8 + t * 0.14) % 1), side = k % 2 ? 1 : -1, d = u ** 2.2;
+    cs.push([vx + side * (90 + (W * 0.95) * d) + (rnd(k, 9) - 0.5) * 40 * d, hz + 6 + (H - hz) * d, 0.12 + 2.1 * d]);
+  }
+  cs.sort((a, b) => a[1] - b[1]).forEach(([x, y, s2]) => cactus(g, x - px * 0.5, y, s2));
   motes(g, t, "#fff2c8", 26, [0, hz - 300, W, H - hz + 300], 12);
   vignette(g, 0.42, "#4a1a24");
 };

@@ -3,6 +3,7 @@
 // dot eyes + eyebrows carry emotion, stick limbs with bent knees, identity from hat + one costume colour.
 // Design space: 600 x 1000 units, soles at y = 975.
 
+import { chibiFace, fromFace, FP } from "./chibi";
 export const INK = "#22161f";
 const WHITE = "#ffffff";
 const MOUTH = "#5a1e28";
@@ -13,22 +14,22 @@ const rad = (d: number) => (d * Math.PI) / 180;
 export type Eyes = "dot" | "half" | "happy" | "closed" | "ring" | "wink" | "side" | "squint" | "o" | "x" | "spiral" | "red";
 export type Mouth = "line" | "smile" | "grin" | "bigGrin" | "o" | "O" | "frown" | "teeth" | "wave" | "smirk" | "toothy";
 export type Brows = "flat" | "up" | "angry" | "worried" | "raised1" | "none";
-export type Face = { eyes: Eyes; mouth: Mouth; brows: Brows; sweat?: boolean; look?: number; pupil?: number };
+export type Face = { __name?: string; eyes: Eyes; mouth: Mouth; brows: Brows; sweat?: boolean; look?: number; pupil?: number };
 
 export const FACES: Record<string, Face> = {
-  neutral: { eyes: "dot", mouth: "line", brows: "flat" },
-  grin: { eyes: "happy", mouth: "bigGrin", brows: "up" },
-  smug: { eyes: "half", mouth: "smirk", brows: "raised1", look: 0.6 },
-  shock: { eyes: "ring", mouth: "O", brows: "up" },
-  wink: { eyes: "wink", mouth: "grin", brows: "up" },
-  blink: { eyes: "closed", mouth: "line", brows: "flat" },
-  worried: { eyes: "dot", mouth: "wave", brows: "worried", sweat: true },
-  angry: { eyes: "squint", mouth: "teeth", brows: "angry" },
-  confident: { eyes: "dot", mouth: "grin", brows: "flat" },
-  talk: { eyes: "dot", mouth: "o", brows: "up" },
-  ko: { eyes: "x", mouth: "wave", brows: "none" },
-  g5: { eyes: "red", mouth: "toothy", brows: "none" },
-  dazed: { eyes: "spiral", mouth: "wave", brows: "worried" },
+  neutral: { __name: "neutral", eyes: "dot", mouth: "line", brows: "flat" },
+  grin: { __name: "grin", eyes: "happy", mouth: "bigGrin", brows: "up" },
+  smug: { __name: "smug", eyes: "half", mouth: "smirk", brows: "raised1", look: 0.6 },
+  shock: { __name: "shock", eyes: "ring", mouth: "O", brows: "up" },
+  wink: { __name: "wink", eyes: "wink", mouth: "grin", brows: "up" },
+  blink: { __name: "blink", eyes: "closed", mouth: "line", brows: "flat" },
+  worried: { __name: "worried", eyes: "dot", mouth: "wave", brows: "worried", sweat: true },
+  angry: { __name: "angry", eyes: "squint", mouth: "teeth", brows: "angry" },
+  confident: { __name: "confident", eyes: "dot", mouth: "grin", brows: "flat" },
+  talk: { __name: "talk", eyes: "dot", mouth: "o", brows: "up" },
+  ko: { __name: "ko", eyes: "x", mouth: "wave", brows: "none" },
+  g5: { __name: "g5", eyes: "red", mouth: "toothy", brows: "none" },
+  dazed: { __name: "dazed", eyes: "spiral", mouth: "wave", brows: "worried" },
 };
 
 export class Pen {
@@ -174,14 +175,14 @@ export const drawFace = (p: Pen, cx: number, cy: number, R: number, f: Face, til
 const sweatPts = (x: number, y: number, r: number): P[] => [[x, y - 2 * r], ...ellPts(x, y, r, r, -30, 210).slice(0)];
 
 // ---------------- costumes ----------------
-export type Who = "hero" | "doctor" | "enel" | "gear5";
+export type Who = "hero" | "doctor" | "enel" | "gear5" | "chopper";
 export type Hand = "fist" | "open" | "point" | "thumb" | "grip";
 /** sh: shoulder angle in degrees (0 = hanging down, 90 = straight out sideways, 180 = straight up);
  *  el: elbow bend added on top (same direction); reach 0..1 = punching toward the camera (foreshortened, bigger fist) */
 export type Arm = { sh: number; el: number; hand?: Hand; reach?: number };
 export type Arms = [Arm, Arm];
 type Legacy = "down" | "wave" | "thumb" | "point" | "punch" | "hips";
-type Pose = { face: Face; arm?: Legacy; arms?: Arms; blink?: boolean; bob?: number; noHat?: boolean; skipArms?: boolean; handFill?: string; hideArm?: number; t?: number };
+type Pose = { face: Face; arm?: Legacy; arms?: Arms; blink?: boolean; bob?: number; noHat?: boolean; skipArms?: boolean; handFill?: string; hideArm?: number; t?: number; fp?: FP };
 const LEGACY: Record<Legacy, Arm> = {
   down: { sh: 12, el: 8, hand: "open" }, wave: { sh: 130, el: 35, hand: "open" }, thumb: { sh: 55, el: 85, hand: "thumb" },
   point: { sh: 150, el: 10, hand: "point" }, punch: { sh: 85, el: 0, hand: "fist" }, hips: { sh: 40, el: -95, hand: "fist" },
@@ -362,7 +363,7 @@ export const strawHat = (p: Pen, cx: number, brimY: number, R: number) => {
   p.shape(dome, null, 14);
 };
 
-const SKINS: Record<Who, string> = { hero: "#ffd2a8", doctor: "#ffe0c4", enel: "#ffe6cf", gear5: "#ffd2a8" };
+const SKINS: Record<Who, string> = { hero: "#ffd2a8", doctor: "#ffe0c4", enel: "#ffe6cf", gear5: "#ffd2a8", chopper: "#e3b77a" };
 const SLEEVE: Partial<Record<Who, string>> = { doctor: "#eef2f7" };
 const LEGCOL: Partial<Record<Who, string>> = { doctor: "#3d4256" };
 /** outlined coloured limb (ink rim + fill + soft shade line) */
@@ -371,6 +372,7 @@ const limb = (p: Pen, pts: P[], w: number, col: string) => {
   p.g.save(); p.g.globalAlpha = 0.25; p.stroke(pts.map(([x, y]) => [x + w * 0.22, y + w * 0.1] as P), w * 0.35, "#5a2a3a"); p.g.restore();
 };
 export const drawChar = (p: Pen, who: Who, pose: Pose) => {
+  if (who === "chopper") { drawChopper(p, pose); return; }
   const skin = SKINS[who]; SKIN_LID = skin;
   const sole = 975, R = 132, bob = pose.bob ?? 0;
   const legH = 230, torsoH = 230, torsoW = 150;
@@ -554,12 +556,15 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
     p.stroke([[cx - 0.6 * R, hc - 0.55 * R], [cx + 0.3 * R, hc - 0.75 * R]], 5, "#c9ccd6");
     p.ell(cx + 0.82 * R, hc - 0.42 * R, 0.16 * R, 0.13 * R, COL.wrap, 10);
   }
-  drawFace(p, cx, hc + 8, R, pose.blink ? { ...pose.face, eyes: "closed" } : pose.face);
+  if (who === "hero") {
+    const fp = pose.fp ?? fromFace(pose.face);
+    chibiFace(p, cx, hc + 10, R, pose.blink ? { ...fp, open: 0, happy: 0 } : fp, { eyeGap: 20, eyeY: 0, mouthY: 24 });
+  } else drawFace(p, cx, hc + 8, R, pose.blink ? { ...pose.face, eyes: "closed" } : pose.face);
   if (who === "gear5") for (const sd of [-1, 1]) flow(p, [[cx + sd * 0.12 * R, hc - 0.12 * R], [cx + sd * 0.3 * R, hc - 0.3 * R], [cx + sd * 0.48 * R, hc - 0.26 * R], [cx + sd * 0.5 * R, hc - 0.38 * R]], 0.1 * R, 0.035 * R, sd, true);
   const finishArms = () => lateArms.forEach(drawArm);
   if (who === "hero" || who === "gear5") {
     // scar under the character's left eye (viewer's right): curved line + stitches
-    const u = R / 50, sx = cx + 17 * u, sy = hc + 8 + 6.5 * u;
+    const u = R / 50, sx = cx + (who === "hero" ? 21 : 17) * u, sy = hc + (who === "hero" ? 24 : 14.5) * u;
     p.arc(sx, sy - 2 * u, 6 * u, 3 * u, 20, 160, 2.4 * u, "#a33a44");
     for (const t of [-0.45, 0.45]) p.stroke([[sx + t * 8 * u, sy - 0.5 * u], [sx + t * 8 * u + 0.4 * u, sy + 3 * u]], 1.6 * u, "#a33a44");
   }
@@ -577,4 +582,97 @@ export const drawChar = (p: Pen, who: Who, pose: Pose) => {
     p.dot(cx + 40, chest + 92, 11, "#c0c4cc");
   }
   finishArms();
+};
+
+
+// ======================= TONY TONY CHOPPER =======================
+const CH = { fur: "#e3b77a", furD: "#c08a52", hat: "#4cc3e6", hatD: "#2a93bd", pink: "#ec7a86", pinkD: "#c4505e", antler: "#9a6440", antlerD: "#6e4226",
+  hoof: "#5e5a66", hoofD: "#3e3a46", shirtY: "#f2c434", shirtW: "#fbf7ee", shorts: "#ec7a3e", shortsD: "#c45a24", pack: "#3e6fc4", packD: "#2a4e92", band: "#efe2c4" };
+const antler = (p: Pen, x: number, y: number, s: number, bandage: boolean) => {
+  const g = p.g; g.save(); g.translate(x, y); g.scale(s, 1);
+  const tine = (pts: P[], w: number) => { p.stroke(pts, w + 12); p.stroke(pts, w, CH.antler); g.save(); g.globalAlpha = 0.35; p.stroke(pts.map(([a, b]) => [a + w * 0.2, b + w * 0.15] as P), w * 0.35, CH.antlerD); g.restore(); };
+  tine([[0, 0], [110, 6], [205, -34]], 36);                        // main beam out sideways from the hat
+  tine([[205, -34], [238, -112], [212, -182]], 32);                 // outer tine curling up
+  tine([[160, -14], [168, -94], [142, -146]], 28);                  // middle tine
+  tine([[110, 2], [112, -58], [92, -96]], 24);                      // inner tine
+  if (bandage) { g.save(); g.translate(40, -12); g.rotate(-0.3); p.shape([[-22, -20], [22, -20], [22, 20], [-22, 20]], CH.band, 6); for (const [dx, dy] of [[-8, -6], [6, -6], [-8, 8], [6, 8], [-1, 1]]) p.dot(dx, dy, 2.4, "#9a8a6a"); g.restore(); }
+  g.restore();
+};
+const hoofHand = (p: Pen, w: P, d: P, sc: number) => {
+  const g = p.g, ang = Math.atan2(d[1], d[0]);
+  g.save(); g.translate(w[0], w[1]); g.rotate(ang); g.scale(sc, sc);
+  p.ell(10, 0, 17, 15, CH.fur, 6);
+  p.shape([[14, -16], [36, -14], [42, 0], [36, 14], [14, 16]], CH.hoof, 6);
+  p.stroke([[26, -2], [40, -1]], 3, CH.hoofD);
+  g.restore();
+};
+const drawChopper = (p: Pen, pose: Pose) => {
+  const g = p.g, cx = 300, sole = 975, bob = pose.bob ?? 0, T = pose.t ?? 0;
+  const hipY = 860 + bob, chestY = 690 + bob, faceY = 600 + bob, R = 118;
+  // backpack behind the body
+  p.shape([[cx - 104, chestY + 4], [cx + 104, chestY + 4], [cx + 110, hipY - 30], [cx - 110, hipY - 30]], CH.pack, 10);
+  p.crescent([[cx - 104, chestY + 4], [cx + 104, chestY + 4], [cx + 110, hipY - 30], [cx - 110, hipY - 30]], "#000", 0.3);
+  // hat ear-flaps hanging down (behind the face), right one with the buckle
+  for (const sd of [-1, 1]) {
+    const sw = Math.sin(T * 2 + sd) * 6;
+    const flap: P[] = [[cx + sd * 150, faceY - 70], [cx + sd * 205, faceY - 40], [cx + sd * 200 + sw, faceY + 90], [cx + sd * 175 + sw, faceY + 170], [cx + sd * 140 + sw, faceY + 150], [cx + sd * 140, faceY + 20]];
+    p.shape(flap, CH.hat, 10); p.crescent(flap, CH.hatD, 0.4); p.shape(flap, null, 10);
+    if (sd > 0) { p.shape([[cx + 150 + sw, faceY + 160], [cx + 186 + sw, faceY + 160], [cx + 186 + sw, faceY + 200], [cx + 150 + sw, faceY + 200]], "#f4f4f8", 6); p.shape([[cx + 160 + sw, faceY + 170], [cx + 176 + sw, faceY + 170], [cx + 176 + sw, faceY + 190], [cx + 160 + sw, faceY + 190]], CH.hat, 4); }
+  }
+  // antlers (behind the hat dome)
+  antler(p, cx - 175, faceY - 115, -1, false); antler(p, cx + 175, faceY - 115, 1, true);
+  // legs + hooves
+  for (const sd of [-1, 1]) {
+    limb(p, [[cx + sd * 40, hipY], [cx + sd * 44, sole - 30]], 30, CH.fur);
+    p.shape([[cx + sd * 44 - 30, sole - 34], [cx + sd * 44 + 30, sole - 34], [cx + sd * 44 + 36, sole], [cx + sd * 44 - 36, sole]], CH.hoof, 7);
+    p.stroke([[cx + sd * 44, sole - 30], [cx + sd * 44, sole - 2]], 4, CH.hoofD);
+  }
+  // shorts
+  const sh: P[] = [[cx - 92, hipY - 30], [cx + 92, hipY - 30], [cx + 104, hipY + 40], [cx + 10, hipY + 44], [cx, hipY + 20], [cx - 10, hipY + 44], [cx - 104, hipY + 40]];
+  p.shape(sh, CH.shorts, 10); p.crescent(sh, CH.shortsD, 0.5); p.shape(sh, null, 10);
+  // striped shirt (rounded body)
+  const body = ellPts(cx, chestY + 78, 96, 90);
+  p.clip(body, () => {
+    g.fillStyle = CH.shirtW; g.fillRect(cx - 130, chestY - 40, 260, 230);
+    for (let k = -4; k <= 4; k++) { g.fillStyle = k % 2 ? CH.shirtY : CH.shirtW; g.fillRect(cx + k * 28 - 14, chestY - 40, 28, 230); }
+    g.fillStyle = "#c9c4d0"; g.beginPath(); g.ellipse(cx, chestY - 10, 70, 34, 0, 0, Math.PI * 2); g.fill();   // grey collar
+  });
+  p.crescent(body, "#000", 0.25); p.shape(body, null, 10);
+  // backpack straps
+  for (const sd of [-1, 1]) p.stroke([[cx + sd * 58, chestY + 10], [cx + sd * 76, chestY + 125]], 16, CH.packD);
+  // arms with hooves
+  const arms: Arms = pose.arms ?? [legacyArm("down", -1, "chopper"), legacyArm(pose.arm ?? "down", 1, "chopper")];
+  const geo = arms.map((a, i) => armGeo({ ...a }, i ? 1 : -1, cx + (i ? 1 : -1) * 82, chestY + 34));
+  const drawArm = (i: number) => { const gm = geo[i]; limb(p, gm.path.map(([x, y]) => [x, y] as P), 22, CH.fur); hoofHand(p, gm.wrist, gm.dir, 1 + 1.2 * (arms[i].reach ?? 0)); };
+  const up = (a: Arm) => a.sh + a.el > 125;
+  [0, 1].forEach((i) => { if (!up(arms[i])) drawArm(i); });
+  // face: furry, slightly fuzzy jaw, small ears under the brim
+  for (const sd of [-1, 1]) { p.ell(cx + sd * 128, faceY - 20, 30, 18, CH.fur, 8, 0, 360, sd * 25); p.ell(cx + sd * 128, faceY - 20, 16, 8, "#f2a0a8", 0, 0, 360, sd * 25); }
+  const face: P[] = [];
+  for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2, fz = a > 0.2 && a < Math.PI - 0.2 ? 1 + 0.018 * Math.sin(i * 3.1) : 1; face.push([cx + Math.cos(a) * R * 1.08 * fz, faceY + Math.sin(a) * R * 0.82 * fz]); }
+  p.shape(face, CH.fur, 12); p.crescent(face, CH.furD, 0.45); p.shape(face, null, 12);
+  const fp = pose.fp ?? fromFace(pose.face);
+  chibiFace(p, cx, faceY + 12, R * 0.92, pose.blink ? { ...fp, open: 0, happy: 0 } : fp, { eyeGap: 23, eyeY: -6, mouthY: 26, whiteEyes: true, nose: "#3a5fd0", freckles: true });
+  // hat: big cyan dome with dots, emblem, fuzzy pink brim
+  const dome: P[] = [];
+  for (let i = 0; i <= 40; i++) { const a = Math.PI + (i / 40) * Math.PI; dome.push([cx + Math.cos(a) * 230, faceY - 70 + Math.sin(a) * 250]); }
+  dome.push([cx + 230, faceY - 40], [cx - 230, faceY - 40]);
+  p.shape(dome, CH.hat, 12);
+  p.clip(dome, () => {
+    const gr = g.createRadialGradient(cx - 80, faceY - 260, 30, cx, faceY - 120, 300); gr.addColorStop(0, "rgba(255,255,255,0.35)"); gr.addColorStop(0.6, "rgba(255,255,255,0)"); gr.addColorStop(1, "rgba(20,60,110,0.35)");
+    g.fillStyle = gr; g.fillRect(cx - 240, faceY - 330, 480, 300);
+    for (let k = 0; k < 13; k++) { const a = Math.PI * (1.08 + 0.84 * (k / 12)); p.ell(cx + Math.cos(a) * 195, faceY - 90 + Math.sin(a) * 210, 15, 11, "#ffffff", 4, 0, 360, (a * 180) / Math.PI + 90); }
+  });
+  p.shape(dome, null, 12);
+  p.ell(cx, faceY - 175, 108, 104, "#ffffff", 9);
+  p.ell(cx, faceY - 175, 86, 82, CH.pink, 7);
+  g.save(); g.translate(cx, faceY - 175); g.rotate(0.05);
+  const X = (w: number, col: string, ol: number) => { for (const r of [0.78, -0.78]) { g.save(); g.rotate(r); p.shape([[-58, -w], [58, -w], [58, w], [-58, w]], col, ol); g.restore(); } };
+  X(19, "#1a0f24", 0); X(15, "#ffffff", 0); g.restore();
+  const brim: P[] = [];
+  for (let i = 0; i <= 44; i++) { const t = i / 44, x = cx - 215 + t * 430, fz = 5 * Math.sin(i * 2.3); brim.push([x, faceY - 92 - 18 * Math.sin(Math.PI * t) + fz]); }
+  for (let i = 44; i >= 0; i--) { const t = i / 44, x = cx - 205 + t * 410, fz = 5 * Math.sin(i * 1.9 + 1); brim.push([x, faceY - 22 - 10 * Math.sin(Math.PI * t) + fz]); }
+  p.shape(brim, CH.pink, 11); p.crescent(brim, CH.pinkD, 0.5); p.shape(brim, null, 11);
+  g.save(); g.globalAlpha = 0.35; for (let k = 0; k < 14; k++) p.arc(cx - 180 + k * 27, faceY - 60, 7, 5, 200, 340, 2.5, "#ffffff"); g.restore();
+  [0, 1].forEach((i) => { if (up(arms[i])) drawArm(i); });
 };
