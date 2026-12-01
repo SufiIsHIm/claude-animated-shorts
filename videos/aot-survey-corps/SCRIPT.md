@@ -1,7 +1,7 @@
 # Video 3: What if YOU had to survive ONE day in Attack on Titan? (story-first, v2)
 
 Target ~55 s. Second person. A clock stamp ("6:00 AM", "8:00 AM"…) slams in at each time jump, so the day is the spine of the video.
-Ending is an anime cliffhanger, not a jumpscare: Reiner drops from an airship and transforms into the Armored Titan, the Attack Titan walks toward him, both roar, cut to black on "TO BE CONTINUED".
+Ending is an anime-style fight, not a jumpscare: Reiner drops from an airship and transforms into the Armored Titan, the Attack Titan walks toward him, and the fight starts (charge, first punches, armour cracking), freezing mid-blow on "TO BE CONTINUED".
 
 | # | Clock | Narration | Visual |
 |---|-------|-----------|--------|
@@ -17,6 +17,6 @@ Ending is an anime cliffhanger, not a jumpscare: Reiner drops from an airship an
 | 10 | 6:30 PM | Then an airship flies overhead. A man jumps out… with a parachute. | Airship silhouette; Reiner (white coat, red armband) drops, parachute opens. |
 | 11 | — | Lightning strikes… and the Armored Titan lands in front of you. | Yellow lightning, shockwave, armour plates form; the Armored Titan lands, ground cracks, steam. |
 | 12 | — | But behind you… another titan is walking towards him. | Footsteps; the Attack Titan walks out of the steam, long hair, bared teeth, glowing eyes. |
-| 13 | END | You survived the day. The night… is just getting started. | Both titans face off, roar, charge; freeze-frame mid-charge; "TO BE CONTINUED"; cut to black. |
+| 13 | END | You survived the day. The night… is just getting started. | Both roar and charge. The Attack Titan's fist cracks the Armored Titan's face plate; the Armored Titan tackles back; shockwave, debris, you flying away on your wires. Freeze-frame mid-punch, "TO BE CONTINUED", cut to black. |
 
 Cast: you (scout version of our hero), Captain Levi, Reiner (human, Marley coat + armband), Armored Titan, Attack Titan, Colossal Titan, the Smiling Titan, 4–5 pure titans (from refs), townsfolk silhouettes.
