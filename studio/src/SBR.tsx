@@ -425,8 +425,10 @@ const SH: Shot[] = [
     // phases: Gyro readies → push-in on the ball as it spins up (golden spiral, aura, ripples) → impact frame + throw → ball drills a boulder and KEEPS spinning
     const zin = T < 46.6 ? 1 + 1.3 * ease((T - 45.05) / 0.45) : 1 + 1.3 * (1 - ease((T - 46.6) / 0.15)), spinK = clamp((T - 45.1) / 0.4);
     const BX = 900, BY = 880;
-    g.save(); const zk = clamp((zin - 1) / 1.3); g.translate(lerp(BX, 540, zk), lerp(BY, 860, zk)); g.scale(zin, zin); g.translate(-BX, -BY);
-    BG(g, (lg) => nightCamp(lg, T, 1), 3);
+    const zk = clamp((zin - 1) / 1.3);
+    // background stays full-frame (gentle zoom of its own) so the push-in never reveals empty canvas edges
+    g.save(); const bz = 1 + 0.25 * zk; g.translate(540, 960); g.scale(bz, bz); g.translate(-540, -960); BG(g, (lg) => nightCamp(lg, T, 1), 3); g.restore();
+    g.save(); g.translate(lerp(BX, 540, zk), lerp(BY, 860, zk)); g.scale(zin, zin); g.translate(-BX, -BY);
     if (spinK > 0) { g.save(); g.translate(BX, BY); g.rotate(-T * 2); for (let k = 0; k < 24; k++) { g.rotate(Math.PI / 12); g.fillStyle = k % 2 ? `rgba(120,255,140,${0.12 * spinK})` : `rgba(255,230,120,${0.08 * spinK})`; g.beginPath(); g.moveTo(0, 0); g.lineTo(-70, -1400); g.lineTo(70, -1400); g.closePath(); g.fill(); } g.restore(); }
     // boulder (left) that the ball will drill into
     const hit = T > 47.05, hu = clamp((T - 47.05) / 0.3);
