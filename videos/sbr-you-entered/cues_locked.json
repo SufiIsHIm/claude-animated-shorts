@@ -1,0 +1,10 @@
+{
+ "voice_end": 50.02,
+ "silence": [
+  49.206,
+  50.806
+ ],
+ "jumpscare": 50.806,
+ "black": 51.706,
+ "video_end": 52.156
+}
