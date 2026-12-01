@@ -1,61 +1,65 @@
-# Voice script: What if YOU joined the Survey Corps? (for ElevenLabs)
+# Voice script: What if YOU had to survive ONE day in Attack on Titan? (for ElevenLabs)
 
 ## Settings
 - Same narrator as video 2 (Mark – Natural Conversations).
-- Stability ~45% · Similarity 75% · Style 25% · Speed 1.05
-- Export WAV if possible. I'll trim pauses and time everything to the words afterwards.
-- Stop after "Your gas is empty." The jumpscare has no voice.
+- Stability ~45% · Similarity 75% · Style 25–30% · Speed 1.05
+- Export WAV if possible. I'll trim pauses and time everything to the words.
+- Say the times as words ("Six A.M.") so the clock stamps line up.
 
 ## Version A — Multilingual v2 (break tags)
 ---
-It's the year eight-fifty. You live behind a fifty-metre wall. <break time="0.4s" />
+You have to survive one day in Attack on Titan. <break time="0.5s" />
 
-Then one morning… a giant face looks over the top. <break time="0.5s" />
+Six A.M. <break time="0.2s" /> You wake up behind a fifty-metre wall. Everything is peaceful. <break time="0.5s" />
 
-The gate explodes. Everyone runs. <break time="0.2s" /> You don't. <break time="0.4s" />
+Eight A.M. <break time="0.2s" /> Lightning strikes outside the wall… <break time="0.3s" /> and a sixty-metre titan looks over the top. <break time="0.4s" />
 
-You join the Survey Corps. <break time="0.4s" />
+It kicks the gate open. <break time="0.2s" /> Titans pour into the city. <break time="0.5s" />
 
-Training is brutal. Wires. Blades. Instructors screaming in your face. <break time="0.2s" /> Half the recruits quit. <break time="0.4s" />
+Nine A.M. <break time="0.2s" /> You run. One of them is right behind you… <break time="0.3s" /> until Captain Levi cuts it down. <break time="0.5s" />
 
-But you survive. They hand you the gear. <break time="0.2s" /> Two blades. Two gas tanks. <break time="0.2s" /> One rule: aim for the nape. <break time="0.5s" />
+Noon. <break time="0.2s" /> He hands you the gear. Two blades. Two gas tanks. <break time="0.2s" /> One rule: aim for the nape. <break time="0.5s" />
 
-Your first mission: ride outside the walls. <break time="0.5s" />
+Three P.M. <break time="0.2s" /> Outside the walls. <break time="0.3s" /> A titan is smiling at you. <break time="0.4s" />
 
-It's quiet. <break time="0.3s" /> Too quiet. <break time="0.5s" />
+You fire your hooks. You fly. <break time="0.2s" /> And you cut. <break time="0.5s" />
 
-Then the ground shakes. <break time="0.3s" /> A fifteen-metre titan is smiling at you. <break time="0.4s" />
+Six P.M. <break time="0.2s" /> The sun is setting. You think you made it. <break time="0.5s" />
 
-You fire your hooks. You fly. You swing around its neck… <break time="0.3s" /> and you cut. <break time="0.5s" />
+Then an airship flies overhead. <break time="0.3s" /> A man jumps out… <break time="0.3s" /> with a parachute. <break time="0.4s" />
 
-It falls. <break time="0.2s" /> Captain Levi actually looks impressed. <break time="0.6s" />
+Lightning strikes… <break time="0.3s" /> and the Armored Titan lands in front of you. <break time="0.5s" />
 
-Then you hear more footsteps. <break time="0.3s" /> You press the trigger… <break time="0.5s" /> nothing. <break time="0.4s" /> Your gas is empty.
+But behind you… <break time="0.3s" /> another titan is walking towards him. <break time="0.6s" />
+
+You survived the day. <break time="0.4s" /> The night… <break time="0.3s" /> is just getting started.
 ---
 
 ## Version B — Eleven v3 (audio tags)
 ---
-[calm] It's the year eight-fifty. You live behind a fifty-metre wall.
+[intrigued] You have to survive one day in Attack on Titan.
 
-[tense] Then one morning… a giant face looks over the top.
+[calm] Six A.M. You wake up behind a fifty-metre wall. Everything is peaceful.
 
-[urgent] The gate explodes. Everyone runs. [determined] You don't.
+[tense] Eight A.M. Lightning strikes outside the wall… [scared] and a sixty-metre titan looks over the top.
 
-You join the Survey Corps.
+[urgent] It kicks the gate open. Titans pour into the city.
 
-[intense] Training is brutal. Wires. Blades. Instructors screaming in your face. [deadpan] Half the recruits quit.
+[panicked] Nine A.M. You run. One of them is right behind you… [relieved] until Captain Levi cuts it down.
 
-[proud] But you survive. They hand you the gear. Two blades. Two gas tanks. [serious] One rule: aim for the nape.
+[serious] Noon. He hands you the gear. Two blades. Two gas tanks. One rule: aim for the nape.
 
-[excited] Your first mission: ride outside the walls.
+[whispers] Three P.M. Outside the walls. [scared] A titan is smiling at you.
 
-[whispers] It's quiet. Too quiet.
+[excited] You fire your hooks. You fly. [intense] And you cut.
 
-[tense] Then the ground shakes. [scared] A fifteen-metre titan is smiling at you.
+[relieved] Six P.M. The sun is setting. You think you made it.
 
-[excited] You fire your hooks. You fly. You swing around its neck… [intense] and you cut.
+[tense] Then an airship flies overhead. A man jumps out… with a parachute.
 
-[relieved] It falls. [amused] Captain Levi actually looks impressed.
+[dramatic] Lightning strikes… and the Armored Titan lands in front of you.
 
-[whispers] Then you hear more footsteps. You press the trigger… [scared] nothing. [terrified, whispering] Your gas is empty.
+[whispers] But behind you… another titan is walking towards him.
+
+[dramatic] You survived the day. The night… is just getting started.
 ---

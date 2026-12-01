@@ -1055,3 +1055,7 @@ export const drawTusk = (g: CanvasRenderingContext2D, x: number, y: number, s: n
   g.restore();
 };
 const starPts = (g: CanvasRenderingContext2D, x: number, y: number, r: number, col: string) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r; if (i) g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); };
+
+// helpers shared with other casts (aot.ts)
+export { armGeo, limb, smoothC, celHatch, longHair, ellPts };
+export type { P as Pt };

@@ -4,6 +4,7 @@ import { Sheet } from "./Sheet";
 import { Animatic, ANIMATIC_FRAMES } from "./Animatic";
 import { SetPreview } from "./SetPreview";
 import { Thumbnail } from "./Thumbnail";
+import { AOTSheet } from "./AOTSheet";
 import { SBRVideo, SBR_FRAMES, SBRThumb } from "./SBR";
 export const Root: React.FC = () => (
   <>
@@ -14,6 +15,7 @@ export const Root: React.FC = () => (
     <Composition id="ThumbLandscape" component={Thumbnail as any} width={1080} height={608} fps={30} durationInFrames={1} defaultProps={{ format: "landscape" }} />
     <Composition id="SBRThumbVertical" component={SBRThumb as any} width={1080} height={1920} fps={30} durationInFrames={1} defaultProps={{ format: "vertical" }} />
     <Composition id="SBRThumbLandscape" component={SBRThumb as any} width={1080} height={608} fps={30} durationInFrames={1} defaultProps={{ format: "landscape" }} />
+    <Composition id="AOTSheet" component={AOTSheet} width={1080} height={1920} fps={30} durationInFrames={1} />
     <Composition id="SBRVideo" component={SBRVideo} width={1080} height={1920} fps={30} durationInFrames={SBR_FRAMES} />
   </>
 );

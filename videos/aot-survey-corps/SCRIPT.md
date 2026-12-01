@@ -1,22 +1,22 @@
-# Video 3: What if YOU joined the Survey Corps? (story-first)
+# Video 3: What if YOU had to survive ONE day in Attack on Titan? (story-first, v2)
 
-Target ~52 s of voice plus a ~1 s jumpscare. Second person, mostly story, building tension, horror twist at the end.
+Target ~55 s. Second person. A clock stamp ("6:00 AM", "8:00 AM"…) slams in at each time jump, so the day is the spine of the video.
+Ending is an anime cliffhanger, not a jumpscare: Reiner drops from an airship and transforms into the Armored Titan, the Attack Titan walks toward him, both roar, cut to black on "TO BE CONTINUED".
 
-| # | Beat | Narration | Visual |
-|---|------|-----------|--------|
-| 1 | HOOK | It's the year 850. You live behind a fifty-metre wall. | Crash-zoom: a tiny "you" at the foot of a gigantic stone wall, birds, bell tower; camera tilts up the wall. |
-| 2 | Wall breach | Then one morning, a giant face looks over the top. | Colossal-style skinless face rises over the wall with steam; BOOM, shake, debris rain. |
-| 3 | Gate smashed | The gate explodes. Everyone runs. You don't. | Gate bursts, people flee past; you stand still, fists clenched, steam blowing your hair. |
-| 4 | Join | You join the Survey Corps. | Wings-of-freedom cape snaps on; "SURVEY CORPS" stamp. |
-| 5 | Training | Training is brutal. Wires. Blades. Instructors screaming in your face. Half the recruits quit. | Fast montage: hanging on balance wires, dummy nape cuts, drill instructor screaming in your face (spit), recruits leaving. |
-| 6 | The gear | But you survive. They hand you the gear. Two blades. Two gas tanks. One rule: aim for the nape. | Gear assembles piece by piece around you, blades shing, gas hiss; target circle on a wooden titan nape. |
-| 7 | Expedition | Your first mission: ride outside the walls. | Gate opens, formation of riders with green capes gallops out into open fields; flares. |
-| 8 | Quiet | It's quiet. Too quiet. | Wide empty field, wind in grass, your horse slows; a single crow. |
-| 9 | Titan | Then the ground shakes. A fifteen-metre titan is smiling at you. | Footsteps ripple a puddle; a grinning titan leans out from behind trees. |
-| 10 | Fly | You fire your hooks. You fly. You swing around its neck… | ODM action: hooks thunk into a tree, wire zip, speed lines, gas puffs, a 360° swing around the titan. |
-| 11 | Cut | …and you cut. | Slow-mo slash, steam burst, the titan falls; dust cloud. |
-| 12 | Levi | It falls. Captain Levi actually looks impressed. | Levi lands nearby, wipes a blade, gives a tiny nod; "!!" over you. |
-| 13 | Twist | Then you hear more footsteps. You press the trigger… nothing. Your gas is empty. | Gas gauge needle on E; trigger clicks dry; heavy footsteps; you go pale; silence. |
-| 14 | JUMPSCARE | (silence → scream) | A huge grinning titan face fills the screen, mouth opening, purple ゴゴゴ, then black. |
+| # | Clock | Narration | Visual |
+|---|-------|-----------|--------|
+| 1 | HOOK | You have to survive one day in Attack on Titan. | Crash-zoom on "you" in a cobbled street; a huge shadow sweeps over; title stamp "SURVIVE 1 DAY". |
+| 2 | 6:00 AM | Six A.M. You wake up behind a fifty-metre wall. Everything is peaceful. | Sunrise over Shiganshina rooftops, the gigantic wall behind; you stretch at a window; birds, bell tower. |
+| 3 | 8:00 AM | Eight A.M. Lightning strikes outside the wall… and a sixty-metre titan looks over the top. | Yellow lightning flash; the Colossal Titan's skinless face rises over the wall in steam; you freeze. |
+| 4 | 8:01 AM | It kicks the gate open. Titans pour into the city. | Gate explodes, boulders fly; pure titans (smiling, big-eyed abnormal, crawler, bald old one) stampede between houses. |
+| 5 | 9:00 AM | Nine A.M. You run. One of them is right behind you… until Captain Levi cuts it down. | Chase down an alley, giant hand reaching; Levi spins down from above, nape cut, steam burst; he lands, wipes a blade. |
+| 6 | 12:00 PM | Noon. He hands you the gear. Two blades. Two gas tanks. One rule: aim for the nape. | Gear assembles around you piece by piece; blades shing; quick wire-training swing; "AIM FOR THE NAPE" target. |
+| 7 | 3:00 PM | Three P.M. Outside the walls. A titan is smiling at you. | Open fields and giant trees; the Smiling Titan leans out from behind a trunk. |
+| 8 | — | You fire your hooks. You fly. And you cut. | ODM action: hooks, wire zip, 360° swing, slow-mo slash, steam, it falls. |
+| 9 | 6:00 PM | Six P.M. The sun is setting. You think you made it. | Sunset on a ridge, you sit and exhale, cape in the wind. |
+| 10 | 6:30 PM | Then an airship flies overhead. A man jumps out… with a parachute. | Airship silhouette; Reiner (white coat, red armband) drops, parachute opens. |
+| 11 | — | Lightning strikes… and the Armored Titan lands in front of you. | Yellow lightning, shockwave, armour plates form; the Armored Titan lands, ground cracks, steam. |
+| 12 | — | But behind you… another titan is walking towards him. | Footsteps; the Attack Titan walks out of the steam, long hair, bared teeth, glowing eyes. |
+| 13 | END | You survived the day. The night… is just getting started. | Both titans face off, roar, charge; freeze-frame mid-charge; "TO BE CONTINUED"; cut to black. |
 
-Characters needed: you (Survey Corps uniform version of our hero), Captain Levi, a drill instructor, recruits, a smiling 15 m titan, a giant skinless face over the wall, the jumpscare titan.
+Cast: you (scout version of our hero), Captain Levi, Reiner (human, Marley coat + armband), Armored Titan, Attack Titan, Colossal Titan, the Smiling Titan, 4–5 pure titans (from refs), townsfolk silhouettes.
