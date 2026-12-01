@@ -6,9 +6,10 @@ export const AOTSheet: React.FC = () => {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const g = ref.current!.getContext("2d")!; g.fillStyle = "#f2efe8"; g.fillRect(0, 0, 1080, 1920);
-    drawLevi(g, 280, 1240, 1.6, { t: 0.4 });                                   // full body
-    g.save(); g.beginPath(); g.rect(560, 40, 500, 1160); g.clip(); drawLevi(g, 810 + 3 * 5.6, 620 + (722 - 112) * 5.6, 5.6, { t: 0.4 }); g.restore();   // head close-up
-    g.save(); g.beginPath(); g.rect(40, 1280, 1000, 600); g.clip(); drawLevi(g, 540, 1280 + (722 - 250) * 2.6, 2.6, { t: 0.4 }); g.restore(); // upper body
+    drawLevi(g, 260, 1180, 1.55, { t: 0.4, who: "you", cape: false });
+    drawLevi(g, 800, 1180, 1.55, { t: 0.4, who: "you", cape: true });
+    const faces = [{}, { shock: 1, mouth: 0.6, brow: 0.8 }, { brow: -1, mouth: 0.15 }];
+    faces.forEach((f, i) => { const cx = 180 + i * 360, S = 3.6; g.save(); g.beginPath(); g.rect(cx - 175, 1220, 350, 680); g.clip(); drawLevi(g, cx + 3 * S, 1250 + (722 - 60) * S, S, { t: 0.4, who: "you", cape: false, ...f }); g.restore(); });
   }, []);
   return <AbsoluteFill><canvas ref={ref} width={1080} height={1920} style={{ width: "100%", height: "100%" }} /></AbsoluteFill>;
 };

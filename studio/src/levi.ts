@@ -41,20 +41,23 @@ const curve = (a: P, c: P, b: P, n = 10): P[] => { const o: P[] = []; for (let i
 const line = (g: CanvasRenderingContext2D, pts: P[], w: number, col = INK) => { path(g, pts, false); g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = w; g.strokeStyle = col; g.stroke(); };
 const mir = (pts: P[], cx = 237.5): P[] => pts.map(([x, y]) => [2 * cx - x, y] as P);
 
-export type LeviOpt = { t?: number; wind?: number; blink?: number; mouth?: number; brow?: number; look?: number; armR?: number };
+export type LeviOpt = { t?: number; wind?: number; blink?: number; mouth?: number; brow?: number; look?: number; armR?: number; who?: "levi" | "you"; cape?: boolean; shock?: number; smile?: number };
 
 /** draw Levi in reference space (call inside a transform) */
 export const drawLeviRef = (g: CanvasRenderingContext2D, o: LeviOpt = {}) => {
+  const who = o.who ?? "levi", cape = o.cape ?? true;
   const T = o.t ?? 0, wind = o.wind ?? 0.4, fl = Math.sin(T * 2.3) * wind, fl2 = Math.sin(T * 3.1 + 1) * wind;
   g.save(); g.lineJoin = "round"; g.lineCap = "round";
 
   // ================= CAPE (back layer: blown-out wings, dark inside) =================
   const wingL: P[] = sm([[176, 260], [150, 290], [128, 300], [96 - 6 * fl, 322], [84 - 8 * fl, 352], [92 - 6 * fl, 376], [112, 380], [132, 356], [150, 320], [172, 290], [196, 262]]);
   const wingR: P[] = sm([[300, 250], [330, 270], [356, 278], [396 + 8 * fl2, 286], [426 + 10 * fl2, 306], [420 + 8 * fl2, 318], [392, 318], [356, 318], [326, 328], [300, 316], [282, 270]]);
+  if (cape) {
   fillShape(g, wingL, L.capeIn, 2.2, [[sm([[150, 300], [96, 330], [86, 360], [104, 380], [140, 350]]), L.capeS]]);
   fillShape(g, wingR, L.capeIn, 2.2, [[sm([[330, 300], [400, 300], [426, 312], [380, 322], [326, 330]]), L.capeS]]);
   // fold lines inside the wings
   taper(g, curve([170, 262], [130, 300], [104, 360]), 2.2, L.capeS); taper(g, curve([300, 250], [350, 280], [410, 304]), 2.2, L.capeS);
+  }
 
   // ================= LEGS: trousers, thigh straps, boots =================
   const legL: P[] = sm([[196, 378], [236, 384], [234, 440], [228, 500], [216, 528], [190, 528], [182, 470], [186, 420]]);
@@ -120,22 +123,40 @@ export const drawLeviRef = (g: CanvasRenderingContext2D, o: LeviOpt = {}) => {
     line(g, curve([mx, 350], [mx + s * 6, 364], [mx + s * 4, 376]), 2.2, "#2a2a2c");
   }
   // ================= RIGHT ARM (viewer right): brown sleeve, cuff, fist =================
-  const armR: P[] = sm([[300, 270], [326, 282], [346, 336], [354, 372], [334, 378], [322, 340], [304, 300]]);
+  const armR: P[] = cape ? sm([[300, 270], [326, 282], [346, 336], [354, 372], [334, 378], [322, 340], [304, 300]])
+    : sm([[286, 186], [306, 194], [320, 228], [328, 280], [346, 336], [354, 372], [334, 378], [322, 340], [306, 300], [298, 250], [290, 214]]);
+  if (!cape) { // open cropped jacket: halves with lapels, pockets, crest
+    for (const s2 of [-1, 1]) { const M = (pts: P[]) => (s2 < 0 ? pts : mir(pts));
+      const half = M(sm([[226, 176], [212, 172], [190, 182], [172, 200], [166, 232], [172, 272], [176, 304], [212, 308], [214, 252], [218, 212]], 4));
+      fillShape(g, half, L.jacket, 2, [[M(sm([[166, 230], [184, 236], [190, 306], [176, 306]], 3)), L.jacketD], [M(sm([[176, 300], [212, 302], [212, 308], [176, 308]], 2)), L.jacketD]]);
+      fillShape(g, M(sm([[226, 176], [212, 174], [204, 214], [214, 224]], 3)), L.jacketL, 1.4);                                   // lapel
+      fillShape(g, M([[184, 236], [210, 236], [210, 244], [184, 244]]), L.jacketD, 1.2); fillShape(g, M([[184, 244], [210, 244], [210, 270], [184, 270]]), L.jacket, 1.2);   // pocket
+      g.beginPath(); const bt = M([[197, 240]])[0]; g.arc(bt[0], bt[1], 1.6, 0, Math.PI * 2); g.fillStyle = L.buckle; g.fill();
+      taper(g, M(curve([196, 196], [188, 232], [190, 290])), 1.2, L.jacketD); }
+    const cr = mir([[197, 258]])[0]; drawCrest(g, cr[0], cr[1], 0.3);
+  }
   fillShape(g, armR, L.jacket, 2, [[sm([[324, 290], [346, 336], [354, 372], [340, 376], [334, 330]]), L.jacketD]]);
   fillShape(g, sm([[332, 368], [356, 364], [358, 380], [334, 384]], 3), L.jacketD, 1.6);
   const fistR: P[] = sm([[334, 382], [358, 380], [366, 396], [362, 414], [346, 418], [336, 406]]);
   fillShape(g, fistR, L.skin, 1.8, [[sm([[352, 384], [366, 396], [362, 414], [354, 414]]), L.skinS]]);
   for (const y of [394, 402, 410]) line(g, [[348, y], [358, y + 1]], 0.9);
+  if (cape) {
   fillShape(g, sm([[112, 352], [134, 356], [132, 384], [108, 386]], 3), L.jacket, 1.8, [[sm([[124, 356], [134, 356], [132, 384], [124, 386]], 3), L.jacketD]]);
   fillShape(g, sm([[106, 374], [132, 376], [132, 390], [106, 390]], 3), L.jacketD, 1.6);
   // left hand peeking under the cape (viewer left)
   const fistL: P[] = sm([[104, 386], [128, 388], [130, 410], [116, 418], [102, 410], [100, 396]]);
   fillShape(g, fistL, L.skin, 1.8, [[sm([[102, 398], [112, 404], [116, 418], [102, 410]]), L.skinS]]);
   for (const y of [396, 404]) line(g, [[106, y], [116, y + 1]], 0.9);
+  } else { // mirrored left sleeve + fist
+    fillShape(g, mir(armR), L.jacket, 2, [[mir(sm([[324, 290], [346, 336], [354, 372], [340, 376], [334, 330]])), L.jacketD]]);
+    fillShape(g, mir(sm([[332, 368], [356, 364], [358, 380], [334, 384]], 3)), L.jacketD, 1.6);
+    fillShape(g, mir(fistR), L.skin, 1.8, [[mir(sm([[352, 384], [366, 396], [362, 414], [354, 414]])), L.skinS]]);
+    for (const y of [394, 402, 410]) line(g, mir([[348, y], [358, y + 1]]), 0.9);
+  }
 
   // ================= BLADE BOXES (held at the hands) =================
   for (const s of [-1, 1]) {
-    const bx = s < 0 ? 120 : 292, w = 48;
+    const bx = s < 0 ? (cape ? 120 : 136) : 292, w = 48;
     const box: P[] = [[bx, 372], [bx + w, 370], [bx + w + 2, 446], [bx + 2, 448]];
     fillShape(g, box, L.metal, 2, [[[[bx + w * 0.62, 370], [bx + w + 2, 370], [bx + w + 2, 448], [bx + w * 0.62, 448]], L.metalS]]);
     // blade slots + grips sticking out of the top
@@ -145,6 +166,7 @@ export const drawLeviRef = (g: CanvasRenderingContext2D, o: LeviOpt = {}) => {
   }
 
   // ================= CAPE (front capelet over the shoulders) =================
+  if (cape) {
   const capelet: P[] = sm([[206, 168], [270, 168], [298, 184], [322, 216], [336, 262], [342, 310], [328, 336], [306, 326], [290, 292], [272, 246], [256, 216], [237, 226], [218, 216], [202, 246], [186, 292], [166, 330], [142, 338], [134, 306], [144, 254], [160, 214], [182, 186]]);
   fillShape(g, capelet, L.cape, 2.4, [
     [sm([[262, 176], [298, 190], [326, 228], [340, 290], [330, 334], [306, 320], [288, 276], [270, 230]]), L.capeS],
@@ -162,15 +184,23 @@ export const drawLeviRef = (g: CanvasRenderingContext2D, o: LeviOpt = {}) => {
   // cape clasp
   g.beginPath(); g.arc(214, 192, 4.2, 0, Math.PI * 2); g.fillStyle = "#c9c6b6"; g.fill(); g.lineWidth = 1.2; g.strokeStyle = INK; g.stroke();
   g.beginPath(); g.arc(213, 191, 1.4, 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill();
+  }
 
   // ================= NECK, COLLAR, CRAVAT =================
   const neck: P[] = sm([[226, 150], [250, 150], [252, 172], [224, 172]], 3);
   fillShape(g, neck, L.skin, 1.6, [[[[224, 150], [252, 150], [252, 164], [224, 160]], L.skinS]]);
   for (const s of [-1, 1]) { const col: P[] = s < 0 ? [[222, 164], [234, 172], [228, 186], [214, 178]] : [[254, 164], [242, 172], [248, 186], [262, 178]]; fillShape(g, col, L.jacketL, 1.4); }
+  if (who === "levi") {
   const cravat: P[] = sm([[228, 168], [248, 168], [252, 178], [244, 186], [232, 186], [224, 178]], 4);
   fillShape(g, cravat, L.cravat, 1.4, [[[[238, 168], [252, 168], [252, 186], [240, 186]], L.cravatS]]);
   for (let k = 0; k < 5; k++) line(g, curve([226 + k * 6, 180], [229 + k * 6, 184], [232 + k * 6, 180]), 0.8);
+  } else { for (const s2 of [-1, 1]) fillShape(g, s2 < 0 ? [[226, 166], [236, 180], [228, 190], [220, 178]] : mir([[226, 166], [236, 180], [228, 190], [220, 178]]), L.shirt, 1.3); path(g, [[232, 172], [243, 172], [237.5, 190]]); g.fillStyle = L.skinS; g.fill(); }
 
+  if (who === "you") headYou(g, o); else headLevi(g, o);
+  g.restore();
+};
+
+const headLevi = (g: CanvasRenderingContext2D, o: LeviOpt) => {
   // ================= HEAD =================
   const hairBack: P[] = sm([[196, 128], [191, 110], [192, 92], [200, 76], [214, 64], [232, 59], [250, 60], [266, 67], [278, 80], [284, 96], [283, 112], [279, 126], [270, 132], [262, 120], [214, 120], [205, 132]]);
   fillShape(g, hairBack, L.hair, 2.4);
@@ -243,10 +273,80 @@ export const drawLeviRef = (g: CanvasRenderingContext2D, o: LeviOpt = {}) => {
   g.restore();
   // strand tips over the forehead (thin wisps)
   for (const [a, b] of [[[243, 98], [245, 114]], [[250, 102], [252, 116]], [[226, 95], [221, 107]]] as [P, P][]) taper(g, [a, [(a[0] + b[0]) / 2 + 1, (a[1] + b[1]) / 2], b], 2, L.hair);
-  g.restore();
 };
 
 /** Levi with his feet at (x, y); s = scale (1 → ~666 px tall) */
 export const drawLevi = (g: CanvasRenderingContext2D, x: number, y: number, s: number, o: LeviOpt = {}) => {
   g.save(); g.translate(x, y); g.scale(s, s); g.translate(-240, -722); drawLeviRef(g, o); g.restore();
+};
+
+// ================= "YOU": our hero's head in AoT style =================
+const Y = { hair: "#5c3620", hairS: "#3a1f12", hairL: "#8c5c38", shine: "#b98a5e", iris: "#8a5a34", irisD: "#4a2a14" };
+const headYou = (g: CanvasRenderingContext2D, o: LeviOpt) => {
+  // shoulder-length back hair
+  const back: P[] = sm([[192, 100], [194, 80], [206, 66], [224, 58], [246, 58], [264, 64], [278, 78], [284, 98], [286, 130], [290, 160], [292, 184], [278, 190], [268, 170], [207, 170], [198, 190], [184, 186], [186, 160], [188, 130]]);
+  fillShape(g, back, Y.hair, 2.4, [[sm([[262, 120], [290, 130], [292, 186], [270, 186]]), Y.hairS], [sm([[186, 130], [200, 130], [202, 186], [184, 186]]), Y.hairS]]);
+  // face
+  const face: P[] = sm([[208, 98], [267, 98], [270, 124], [267, 140], [257, 154], [246, 163], [238, 167], [230, 163], [218, 154], [208, 140], [205, 124]]);
+  fillShape(g, face, L.skin, 2, [[sm([[204, 98], [272, 98], [272, 116], [250, 120], [222, 118], [204, 116]]), L.skinS], [sm([[258, 128], [272, 126], [268, 144], [252, 158], [242, 162], [254, 146]]), L.skinS]]);
+  // brows: thicker, expressive (brow <0 angry, >0 worried)
+  const br = o.brow ?? 0, ang = Math.max(0, -br), wor = Math.max(0, br);
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : mir(p));
+    const inner: P = [231, 118 + ang * 3 - wor * 3], mid: P = [221, 114.5 - wor * 0.5], outer: P = [210, 117 + wor * 1.5 - ang * 0.5];
+    taper(g, M([outer, mid, inner]), 2.6); }
+  // eyes: open anime protagonist eyes, brown iris with layered highlights
+  const bl = o.blink ?? 0, sh = o.shock ?? 0, lk = (o.look ?? 0) * 2;
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : mir(p));
+    const x0 = 213, x1 = 233, ycl = 129, open = (6.4 + sh * 1.6) * (1 - bl) - ang * 1.2;
+    if (open > 0.8) {
+      const eye = M([[x0, ycl], ...curve([x0 + 1, ycl - open * 0.8], [(x0 + x1) / 2 - 1, ycl - open * 1.15], [x1 - 1, ycl - open * 0.9 + ang * 1.5], 8), [x1, ycl], ...curve([x1 - 2, ycl + 2.6], [(x0 + x1) / 2, ycl + 4], [x0 + 2, ycl + 2.2], 6)]);
+      path(g, eye); g.fillStyle = "#fcfcf8"; g.fill();
+      g.save(); path(g, eye); g.clip();
+      const ir = 4.8 * (1 - 0.45 * sh), c0 = M([[223.5, ycl - 1]])[0], ix = c0[0] + lk, iy = c0[1];
+      const gr = g.createLinearGradient(ix, iy - ir, ix, iy + ir); gr.addColorStop(0, Y.irisD); gr.addColorStop(0.6, Y.iris); gr.addColorStop(1, "#c08a5a");
+      g.beginPath(); g.ellipse(ix, iy, ir, ir * 1.15, 0, 0, Math.PI * 2); g.fillStyle = gr; g.fill(); g.lineWidth = 0.8; g.strokeStyle = INK; g.stroke();
+      g.beginPath(); g.arc(ix, iy, ir * 0.42, 0, Math.PI * 2); g.fillStyle = "#2a160c"; g.fill();
+      g.fillStyle = "rgba(40,30,40,0.3)"; g.fillRect(ix - 12, ycl - open - 2, 24, 2.8);
+      g.beginPath(); g.arc(ix - 1.6, iy - 2, 1.3, 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill(); g.beginPath(); g.arc(ix + 1.6, iy + 1.8, 0.7, 0, Math.PI * 2); g.fill();
+      g.restore();
+      const lid = M([[x0 - 2.5, ycl + 0.5], ...curve([x0 + 1, ycl - open * 0.85], [(x0 + x1) / 2 - 1, ycl - open * 1.2], [x1 - 1, ycl - open * 0.95 + ang * 1.5], 8), [x1 + 2.5, ycl - 2.5]]);
+      taper(g, lid, 2.8); line(g, M(curve([x0 + 3, ycl + 2.8], [(x0 + x1) / 2, ycl + 4.4], [x1 - 3, ycl + 2.4])), 0.8);
+      line(g, M(curve([x0 + 2, ycl - open - 3.4], [(x0 + x1) / 2, ycl - open - 4.8], [x1 - 2, ycl - open - 3])), 0.7, "#8a6a64");
+      if (sh > 0.4) for (const k of [-1, 0, 1]) line(g, M([[223.5 + k * 4, ycl + 7], [223.5 + k * 4.6, ycl + 10]]), 0.8);
+    } else line(g, M(curve([x0, ycl], [(x0 + x1) / 2, ycl + 2], [x1, ycl])), 1.8);
+  }
+  // nose
+  line(g, curve([236, 134], [238.5, 140], [237, 144]), 0.9, "#a87868");
+  path(g, [[234, 145], [238, 143], [241, 146], [237, 147]]); g.fillStyle = L.skinS; g.fill(); line(g, curve([234.5, 145.5], [237, 147], [240.5, 145.5]), 1);
+  // mouth
+  const mo = o.mouth ?? 0, sm2 = (o.smile ?? 0) * 2.2;
+  if (mo < 0.12) { taper(g, [[231, 154 - sm2], [235, 154.6], [240, 154.6], [244, 154 - sm2]], 1.6); line(g, curve([234, 158.5], [237.5, 159.4], [241, 158.5]), 0.8, "#b0786c"); }
+  else { const h = 9 * mo; const m: P[] = [[230, 153], ...curve([233, 151.5], [237.5, 151], [245, 153], 6), ...curve([243, 153 + h * 0.8], [237.5, 154 + h], [232, 153 + h * 0.8], 6)];
+    path(g, m); g.fillStyle = "#5a1e26"; g.fill(); g.save(); path(g, m); g.clip(); g.fillStyle = "#fbf8f0"; g.fillRect(229, 151, 18, 2.6); g.fillStyle = "#c8505e"; g.beginPath(); g.ellipse(237.5, 154 + h, 5, 2.2, 0, 0, Math.PI * 2); g.fill(); g.restore(); g.lineWidth = 1.2; g.strokeStyle = INK; path(g, m); g.stroke(); }
+  line(g, curve([228, 166], [238, 170], [248, 165]), 0.8, L.skinS);
+  // fringe: side part at x 224, strands sweeping right across the forehead + face-framing side locks over the ears
+  // crown arc (smooth) + a sharp strand edge: pointed tips of uneven length, not bumps
+  const crown: P[] = []; for (let i = 0; i <= 24; i++) { const a2 = Math.PI * (1.02 + 0.96 * (i / 24)); crown.push([238 + Math.cos(a2) * 46, 104 + Math.sin(a2) * 46]); }
+  const tips: P[] = [[284, 102], [283, 116], [276, 104], [271, 117], [266, 101], [259, 112], [254, 98], [247, 114], [242, 99], [235, 107], [229, 95], [222, 104], [216, 96], [209, 110], [204, 100], [198, 112], [192, 104]];
+  const fringe: P[] = [...crown, ...tips];
+  const lockL: P[] = [...sm([[206, 100], [214, 110], [212, 134]], 3).slice(0, 7), [210, 150], [206, 166], [203, 178], [199, 162], [195, 140], [194, 118], [198, 104]], lockR = mir(lockL);
+  for (const [sh2, k] of [[lockL, 1], [lockR, -1]] as [P[], number][]) fillShape(g, sh2, Y.hair, 2, [[k > 0 ? sm([[194, 120], [202, 120], [202, 172], [194, 168]]) : mir(sm([[194, 120], [202, 120], [202, 172], [194, 168]])), Y.hairS]]);
+  fillShape(g, fringe, Y.hair, 2.2, [[sm([[260, 70], [282, 86], [284, 104], [272, 112], [262, 92]]), Y.hairS]]);
+  for (const cut of [fringe, lockL, lockR]) { g.save(); path(g, cut); g.clip();
+    for (const [a, c, b] of [[[226, 62], [212, 80], [204, 108]], [[232, 62], [246, 82], [252, 108]], [[238, 60], [258, 80], [268, 114]], [[244, 60], [270, 76], [280, 110]], [[218, 66], [206, 90], [198, 150]], [[256, 64], [278, 96], [278, 160]]] as [P, P, P][]) taper(g, curve(a, c, b), 1.2, Y.hairS);
+    g.restore(); }
+  g.save(); path(g, fringe); g.clip();
+  path(g, [...curve([204, 84], [238, 56], [274, 84], 12), ...curve([268, 80], [238, 64], [210, 80], 12)]); g.fillStyle = Y.shine; g.globalAlpha = 0.55; g.fill(); g.globalAlpha = 1;
+  for (const [a2, c2, b2] of [[[216, 74], [222, 70], [226, 82]], [[246, 66], [252, 68], [256, 80]]] as [P, P, P][]) taper(g, curve(a2, c2, b2), 1.6, Y.shine);
+  g.restore();
+};
+
+/** the Wings of Freedom crest (shield, white + blue overlapping wings) */
+export const drawCrest = (g: CanvasRenderingContext2D, x: number, y: number, s: number) => {
+  g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = "round";
+  path(g, [[-30, -34], [30, -34], [30, 6], ...curve([30, 20], [16, 36], [0, 42], 6), ...curve([-16, 36], [-30, 20], [-30, 6], 6)]); g.fillStyle = "#e8dcc2"; g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+  const wing = (sd: number, col: string) => { g.save(); g.scale(sd, 1);
+    path(g, [[2, 26], ...curve([-6, 0], [6, -20], [24, -28], 6), ...curve([16, -14], [22, -10], [24, -8], 3), ...curve([14, -2], [20, 2], [22, 6], 3), ...curve([12, 10], [18, 14], [18, 18], 3), [4, 26]]); g.fillStyle = col; g.fill(); g.lineWidth = 2.6; g.strokeStyle = INK; g.stroke(); g.restore(); };
+  wing(-1, "#f6f7fa"); g.translate(4, 0); wing(1, "#2c4c9c");
+  g.restore();
 };
