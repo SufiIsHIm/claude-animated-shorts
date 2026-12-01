@@ -56,7 +56,7 @@ export const fromFace = (f: Face): FP => {
 type Pen = { g: CanvasRenderingContext2D };
 const INK = "#22161f";
 /** draw a chibi face centred at (cx, cy) on a head of radius R. eyeGap/eyeY tune per character. */
-export const chibiFace = (p: Pen, cx: number, cy: number, R: number, f: FP, opt: { eyeGap?: number; eyeY?: number; mouthY?: number; blushCol?: string; tongueCol?: string; whiteEyes?: boolean; nose?: string; freckles?: boolean } = {}) => {
+export const chibiFace = (p: Pen, cx: number, cy: number, R: number, f: FP, opt: { eyeGap?: number; eyeY?: number; mouthY?: number; blushCol?: string; tongueCol?: string; whiteEyes?: boolean; nose?: string; freckles?: boolean; lip?: string; goldTeeth?: boolean; lidded?: number; reptile?: number; fangs?: number } = {}) => {
   const g = p.g, u = R / 50;
   const ex = (opt.eyeGap ?? 19) * u, ey = cy + (opt.eyeY ?? -2) * u + f.lookY * 2 * u, lx = f.lookX * 4 * u;
   g.save(); g.lineCap = "round"; g.lineJoin = "round";
@@ -78,7 +78,13 @@ export const chibiFace = (p: Pen, cx: number, cy: number, R: number, f: FP, opt:
     const openK = Math.max(0, Math.min(1, f.open)) * (1 - happyK);
     if (openK > 0.04) {
       g.save(); g.translate(x, ey); g.scale(1, openK);
-      if (f.pupil > 0.7 && opt.whiteEyes) {
+      if ((opt.reptile ?? 0) > 0.05) {
+        const k = opt.reptile!;
+        g.fillStyle = "#fff6c8"; g.strokeStyle = INK; g.lineWidth = 2.8 * u; g.beginPath(); g.ellipse(0, 0, rx * 1.2, ry * 0.9, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+        const gr = g.createRadialGradient(0, 0, 1, 0, 0, rx); gr.addColorStop(0, "#ffe04a"); gr.addColorStop(1, "#e0861a"); g.fillStyle = gr; g.beginPath(); g.ellipse(lx * 0.25, 0, rx * 0.85, ry * 0.85, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = INK; g.beginPath(); g.ellipse(lx * 0.25, 0, rx * (0.5 - 0.38 * k), ry * 0.8, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#ffffff"; g.beginPath(); g.arc(lx * 0.25 - rx * 0.35, -ry * 0.35, rx * 0.12, 0, Math.PI * 2); g.fill();
+      } else if (f.pupil > 0.7 && opt.whiteEyes) {
         g.fillStyle = "#ffffff"; g.strokeStyle = INK; g.lineWidth = 2.6 * u; g.beginPath(); g.ellipse(0, 0, rx * 1.15, ry, 0, 0, Math.PI * 2); g.fill(); g.stroke();
         g.fillStyle = INK; g.beginPath(); g.ellipse(lx * 0.25, ry * 0.08, rx * 0.72, ry * 0.68, 0, 0, Math.PI * 2); g.fill();
         g.fillStyle = "#ffffff"; g.beginPath(); g.arc(lx * 0.25 - rx * 0.25, -ry * 0.25, rx * 0.2, 0, Math.PI * 2); g.fill();
@@ -96,6 +102,7 @@ export const chibiFace = (p: Pen, cx: number, cy: number, R: number, f: FP, opt:
         g.fillStyle = "#ffffff"; g.beginPath(); g.arc(lx * 0.3 - rx * 0.18, -rx * 0.2, rx * 0.15, 0, Math.PI * 2); g.fill();
       }
       g.restore();
+      if (opt.lidded && f.pupil > 0.7) { g.fillStyle = opt.lip ? "#f0c9a0" : "#f0c9a0"; g.beginPath(); g.ellipse(x, ey - ry * 0.95 * openK, rx * 1.3, ry * opt.lidded * 1.1 * openK, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = INK; g.lineWidth = 3.2 * u; g.beginPath(); g.moveTo(x - rx * 1.1, ey - ry * (0.95 - opt.lidded * 1.05) * openK); g.lineTo(x + rx * 1.1, ey - ry * (0.95 - opt.lidded * 1.05) * openK); g.stroke(); }
     }
     if (happyK > 0.05) { g.strokeStyle = INK; g.lineWidth = 3.8 * u; g.globalAlpha = Math.min(1, happyK * 1.4); g.beginPath(); g.ellipse(x, ey + 3 * u, 8.5 * u, 6.5 * u, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.globalAlpha = 1; }
     else if (openK <= 0.04) { g.strokeStyle = INK; g.lineWidth = 3.4 * u; g.beginPath(); g.ellipse(x, ey - 1 * u, 8 * u, 3 * u, 0, Math.PI * 0.08, Math.PI * 0.92); g.stroke(); }
@@ -112,6 +119,12 @@ export const chibiFace = (p: Pen, cx: number, cy: number, R: number, f: FP, opt:
   if (f.teeth > 0.5) {
     g.fillStyle = "#ffffff"; g.beginPath(); g.roundRect(mx - 11 * u, my - 5 * u, 22 * u, 10 * u, 3 * u); g.fill(); g.stroke();
     g.lineWidth = 1.5 * u; g.beginPath(); g.moveTo(mx - 11 * u, my); g.lineTo(mx + 11 * u, my); for (const k of [-1, 0, 1]) { g.moveTo(mx + k * 5.5 * u, my - 5 * u); g.lineTo(mx + k * 5.5 * u, my + 5 * u); } g.stroke();
+  } else if (oh < 1.5 * u && opt.lip) {
+    g.fillStyle = opt.lip; g.strokeStyle = INK; g.lineWidth = 2.4 * u; const c = f.smile * 3 * u;
+    g.beginPath(); g.moveTo(mx - w, my); g.quadraticCurveTo(mx - w / 2, my - 4.5 * u, mx, my - 2.5 * u); g.quadraticCurveTo(mx + w / 2, my - 4.5 * u, mx + w, my);
+    g.quadraticCurveTo(mx, my + 6 * u + c, mx - w, my); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(mx - w * 0.8, my + 0.2 * u); g.quadraticCurveTo(mx, my + 1.5 * u + c * 0.5, mx + w * 0.8, my + 0.2 * u); g.stroke();
+    g.fillStyle = "rgba(255,255,255,0.45)"; g.beginPath(); g.ellipse(mx - w * 0.3, my + 2.4 * u, w * 0.18, 1 * u, 0, 0, Math.PI * 2); g.fill();
   } else if (oh < 1.5 * u) {
     if (f.wavy > 0.5) { g.beginPath(); for (let i = 0; i <= 12; i++) { const X = mx - 8 * u + i * 1.35 * u, Y = my + 1.6 * u * Math.sin(i * 1.4); if (i) g.lineTo(X, Y); else g.moveTo(X, Y); } g.stroke(); }
     else { // cat mouth ":3" curve, curved by smile
@@ -124,8 +137,13 @@ export const chibiFace = (p: Pen, cx: number, cy: number, R: number, f: FP, opt:
     if (f.smile > 0.2) { g.moveTo(mx - w, my - 2 * u); g.quadraticCurveTo(mx, my - 2 * u - f.smile * 2 * u, mx + w, my - 2 * u); g.quadraticCurveTo(mx + w * 0.9, my + oh, mx, my + oh); g.quadraticCurveTo(mx - w * 0.9, my + oh, mx - w, my - 2 * u); }
     else g.ellipse(mx, my + oh * 0.35, w * 0.8, oh * 0.6 + 2 * u, 0, 0, Math.PI * 2);
     g.closePath(); g.fillStyle = "#7a2030"; g.fill();
-    if (f.tongue > 0.05) { g.save(); g.clip(); g.fillStyle = opt.tongueCol ?? "#f07a88"; g.beginPath(); g.ellipse(mx + 1 * u, my + oh * 0.9, w * 0.62, oh * 0.45 * f.tongue + 2 * u, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
-    g.stroke();
+    if ((opt.fangs ?? 0) > 0.05) { g.save(); g.clip(); g.fillStyle = "#fffef4"; g.strokeStyle = INK; g.lineWidth = 1.4 * u;
+      const fl = 6 * u * opt.fangs!; for (let k = -3; k <= 3; k++) { const fx = mx + k * w / 3.6; g.beginPath(); g.moveTo(fx - w / 8, my - 2.5 * u); g.lineTo(fx, my - 2.5 * u + fl * (k % 3 === 0 ? 1.6 : 1)); g.lineTo(fx + w / 8, my - 2.5 * u); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(fx - w / 9, my + oh); g.lineTo(fx + w / 16, my + oh - fl * 0.9); g.lineTo(fx + w / 7, my + oh); g.fill(); g.stroke(); }
+      g.restore(); g.beginPath(); }
+    if (opt.goldTeeth) { g.save(); g.clip(); g.fillStyle = "#f2c034"; g.fillRect(mx - w, my - 4 * u, 2 * w, 5 * u); g.strokeStyle = "#a8781a"; g.lineWidth = 1.2 * u; for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(mx + k * w / 3.5, my - 4 * u); g.lineTo(mx + k * w / 3.5, my + 1 * u); g.stroke(); } g.fillStyle = "#7a4a10"; g.font = `900 ${2.6 * u}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("GO!GO!", mx, my - 1.5 * u); g.restore(); g.beginPath(); }
+    if (f.tongue > 0.05 && !opt.goldTeeth && !(opt.fangs && opt.fangs > 0.3)) { g.save(); g.clip(); g.fillStyle = opt.tongueCol ?? "#f07a88"; g.beginPath(); g.ellipse(mx + 1 * u, my + oh * 0.9, w * 0.62, oh * 0.45 * f.tongue + 2 * u, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+    g.strokeStyle = INK; g.lineWidth = 3.2 * u; g.stroke();
   }
   // sweat drop
   if (f.sweat > 0.05) { g.globalAlpha = f.sweat; const sx = cx + 40 * u, sy = cy - 22 * u; g.fillStyle = "#9fd8ff"; g.strokeStyle = INK; g.lineWidth = 2.2 * u; g.beginPath(); g.moveTo(sx, sy - 10 * u); g.quadraticCurveTo(sx + 7 * u, sy + 2 * u, sx, sy + 5 * u); g.quadraticCurveTo(sx - 7 * u, sy + 2 * u, sx, sy - 10 * u); g.fill(); g.stroke(); g.globalAlpha = 1; }

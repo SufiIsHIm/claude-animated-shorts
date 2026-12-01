@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { deckSet, desertSet, clinicSet, skyIslandSet, stormSkySet } from "./sets";
 import { sticker } from "./paint";
-import { Pen, drawChar, FACES } from "./chars";
+import { Pen, drawChar, drawRaptor, FACES } from "./chars";
 import * as M from "./motion";
 import { CHIBI } from "./chibi";
 export const SetPreview: React.FC<{ set: string }> = ({ set }) => {
@@ -12,7 +12,15 @@ export const SetPreview: React.FC<{ set: string }> = ({ set }) => {
     if (set === "desert") { desertSet(g, t); return; } if (set === "clinic") { clinicSet(g, t); return; } if (set === "clinicDark") { clinicSet(g, t, 1, 0.5); return; }
     if (set === "island") { skyIslandSet(g, t); return; } if (set === "islandP") { skyIslandSet(g, t, 1); return; } if (set === "stormsky") { stormSkySet(g, t); return; }
     deckSet(g, t, { storm: set === "storm" ? 1 : 0 });
-    const put = (lg: CanvasRenderingContext2D, who: any, x: number, y: number, s: number, face: string, arms: any, fp?: any) => { lg.save(); lg.translate(x, y); lg.scale(s, s); lg.translate(-300, -975); drawChar(new Pen(lg), who, { face: (FACES as any)[face], arms, t, fp }); lg.restore(); };
+    const put = (lg: CanvasRenderingContext2D, who: any, x: number, y: number, s: number, face: string, arms: any, fp?: any, hybrid?: number) => { lg.save(); lg.translate(x, y); lg.scale(s, s); lg.translate(-300, -975); drawChar(new Pen(lg), who, { face: (FACES as any)[face], arms, t, fp, hybrid }); lg.restore(); };
+    if (set === "sbr") { g.fillStyle = "#f6dcb0"; g.fillRect(0, 0, 1080, 1920);
+      put(g, "gyro", 300, 950, 0.95, "smug", M.idle(t), { ...(CHIBI as any).smug });
+      put(g, "johnny", 780, 950, 0.95, "neutral", M.idle(t, 2), (CHIBI as any).neutral);
+      put(g, "you", 200, 1850, 0.8, "worried", M.idle(t, 1), (CHIBI as any).worried);
+      put(g, "diego", 540, 1850, 0.8, "smug", M.idle(t), (CHIBI as any).smug, 0);
+      put(g, "diego", 880, 1850, 0.8, "angry", M.idle(t), { ...(CHIBI as any).shock, mouthOpen: 0.9, smile: 0.6 }, 1);
+      return; }
+    if (set === "raptor") { g.fillStyle = "#f6dcb0"; g.fillRect(0, 0, 1080, 1920); drawRaptor(new Pen(g), 620, 1500, 1.6, t, 0.8); return; }
     if (set === "chopper") { g.fillStyle = "#cfe8ff"; g.fillRect(0, 0, 1080, 1920);
       put(g, "chopper", 540, 1100, 1.5, "grin", M.wave(t), (CHIBI as any).grin);
       ["neutral", "worried", "shock", "talk", "confident", "happyTalk"].forEach((n, i) => put(g, "chopper", 100 + i * 176, 1800, 0.55, "neutral", M.idle(t), (CHIBI as any)[n]));
