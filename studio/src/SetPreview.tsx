@@ -6,6 +6,7 @@ import { Pen, drawChar, drawRaptor, drawSteelBall, drawTusk, FACES } from "./cha
 import * as M from "./motion";
 import { CHIBI } from "./chibi";
 import { JOJO } from "./jojoface";
+import { drawHorse } from "./horse";
 export const SetPreview: React.FC<{ set: string }> = ({ set }) => {
   const f = useCurrentFrame(), ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -14,6 +15,10 @@ export const SetPreview: React.FC<{ set: string }> = ({ set }) => {
     if (set === "island") { skyIslandSet(g, t); return; } if (set === "islandP") { skyIslandSet(g, t, 1); return; } if (set === "stormsky") { stormSkySet(g, t); return; }
     deckSet(g, t, { storm: set === "storm" ? 1 : 0 });
     const put = (lg: CanvasRenderingContext2D, who: any, x: number, y: number, s: number, face: string, arms: any, fp?: any, hybrid?: number) => { lg.save(); lg.translate(x, y); lg.scale(s, s); lg.translate(-300, -975); drawChar(new Pen(lg), who, { face: (FACES as any)[face], arms, t, fp, hybrid }); lg.restore(); };
+    if (set === "horses") { g.fillStyle = "#f6dcb0"; g.fillRect(0, 0, 1080, 1920);
+      drawHorse(g, "valkyrie", 520, 620, 1.0, t, t * 9, 1);
+      drawHorse(g, "slowdancer", 520, 1220, 1.0, t, t * 9 + 1, 1);
+      drawHorse(g, "yours", 520, 1830, 1.0, t, 0, 0, "betrayed"); return; }
     if (set === "jojofaces") { g.fillStyle = "#f6dcb0"; g.fillRect(0, 0, 1080, 1920);
       const names = ["neutral", "cool", "smug", "smirk", "intense", "menacing", "shock", "fear", "rage", "disgust", "grin", "laugh"];
       const who = ["gyro", "johnny", "diego"];
