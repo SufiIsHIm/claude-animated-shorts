@@ -109,7 +109,7 @@ def sfx():
     for k in range(int((20.6 - 17.3) / 0.22)): P(S.thud(r, 180, 0.06, 0.3), 17.3 + k * 0.22, 0.25)
     for k in range(5): P(footstep(r, 1.0), 17.4 + k * 0.7, 0.6)
     P(S.tape_zip(r, 0.5), 20.35, 0.5, 0.5); P(S.kettle_hiss(r, 0.6), 20.4, 0.4, 0.5); P(S.whip(r), 20.85, 0.7)
-    P(S.shing(r), 20.98, 0.7); P(S.punch(r, 0.9), 21.02, 0.7); P(S.kettle_hiss(r, 1.8), 21.05, 0.55); P(footstep(r, 1.4), 21.9, 0.9); P(S.impact_boom(r, 0.7), 22.3, 0.6)
+    P(S.shing(r), 20.98, 0.7); P(S.punch(r, 0.9), 21.02, 0.7); P(S.kettle_hiss(r, 1.8), 21.05, 0.55); P(footstep(r, 1.4), 21.9, 0.9); P(S.impact_boom(r, 0.9), 21.9, 0.8)
     # gear
     P(S.shing(r), 24.95, 0.8, -0.4); P(S.shing(r), 25.05, 0.7, 0.4); P(S.kettle_hiss(r, 1.0), 25.9, 0.45, -0.5); P(S.kettle_hiss(r, 1.0), 26.1, 0.45, 0.5)
     P(S.stamp(r), 27.05, 0.6); P(S.stamp(r), 28.68, 0.7)

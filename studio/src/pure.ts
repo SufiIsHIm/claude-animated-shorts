@@ -144,6 +144,8 @@ const BACKHEADS: Record<Kind, (g: CanvasRenderingContext2D, grin: number, T: num
   bugeye: (g) => { backSkull(g); fill(g, sm([[-14, -70], [0, -86], [16, -72], [6, -64]], 3), "#2a2220", 2.4); },
   tall: (g) => { backSkull(g); hairBack(g, "#4a3626", "#2a1c12", 4); },
 };
+/** height multiplier of a build (1 = 900 units at s = 1) */
+export const heightOf = (kind: Kind) => BUILD[kind].height;
 /** screen position of a pure titan's nape (back of the neck) */
 export const napeOf = (kind: Kind, x: number, y: number, s: number): [number, number] => { const B = BUILD[kind], H2 = 900 * B.height, hs = B.head * 1.15; return [x, y + (-H2 * 0.84 + 4 * hs) * s]; };
 const HEADS: Record<Kind, (g: CanvasRenderingContext2D, grin: number, T: number) => void> = {

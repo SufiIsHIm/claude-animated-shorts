@@ -5,7 +5,7 @@ import { G, W, H, vgrad, glow, vignette, mix, rgba, lerp, clamp, ease, back, rnd
 import { drawLevi, LeviOpt } from "./levi";
 import { streetSet, StreetOpt, proj, Cam } from "./aotSets";
 import { drawColossal2, drawColossalHand } from "./colossal";
-import { drawPure, napeOf, Kind } from "./pure";
+import { drawPure, napeOf, Kind, heightOf } from "./pure";
 import { drawArmored, drawAttack, Pose } from "./titans";
 import { fieldSet, drawReinerChute, drawAirship, lightning, steam, debris, slash, speedLines, wire } from "./aotExtra";
 import WORDS from "./aot_words.json";
@@ -17,7 +17,15 @@ const WS = WORDS as Word[];
 const C = CUES as any;
 
 // ---------------- placement helpers (Levi / "you" reference space: head centre (238,115), feet y 722, fists (350,400) / (125,400))
-const you = (g: G, x: number, feetY: number, s: number, o: LeviOpt = {}) => drawLevi(g, x, feetY, s, { who: "you", cape: false, ...o });
+const you = (g: G, x: number, feetY: number, s: number, o: LeviOpt = {}) => {
+  const T = o.t ?? 0, sway = Math.sin(T * 1.1) * 0.012 + Math.sin(T * 0.37 + 1) * 0.007, br = 1 + 0.009 * Math.sin(T * 2.1);
+  const ph = (T + 0.7) % 3.4, bl = ph < 0.18 ? Math.sin((Math.PI * ph) / 0.18) : 0, drift = 0.18 * Math.sin(T * 0.8) + 0.08 * Math.sin(T * 2.3);
+  g.save(); g.translate(x, feetY); g.rotate(sway); g.scale(1 + (br - 1) * 0.4, br); g.translate(-x, -feetY);
+  drawLevi(g, x, feetY - Math.abs(Math.sin(T * 1.05)) * 3 * s, s, { who: "you", cape: false, ...o, blink: Math.max(o.blink ?? 0, bl), look: (o.look ?? 0) + drift });
+  g.restore();
+};
+/** smooth 0→1 ramp starting at t0 over d seconds (expressions ease instead of snapping) */
+const rmp = (T: number, t0: number, d = 0.2) => { const x = clamp((T - t0) / d); return x * x * (3 - 2 * x); };
 const headAt = (x: number, feetY: number, s: number): [number, number] => [x - 2 * s, feetY - 607 * s];
 const fistAt = (x: number, feetY: number, s: number, side: number): [number, number] => [x + (side > 0 ? 110 : -115) * s, feetY - 322 * s];
 const blade = (g: G, x: number, y: number, ang: number, len: number) => {
@@ -82,11 +90,28 @@ const gush = (g: G, x: number, y: number, t: number, a: number, dir = -1) => {
   for (let k = 0; k < 10; k++) { const u = clamp(a * 1.5) * ((t * 2 + k / 10) % 1); g.fillStyle = `rgba(150,10,20,${0.8 * (1 - u)})`; g.beginPath(); g.arc(x + (rnd(k, 5) - 0.5) * 260 * u, y - 200 * u + 300 * u * u, 7 * (1 - u) + 2, 0, Math.PI * 2); g.fill(); }
 };
 /** a pure titan placed in 3D street space (feet at world (x, 0, z)), 15 m tall */
+const METRES: Record<Kind, number> = { smile: 15, bearded: 14, old: 11, bugeye: 8, tall: 17 };
 const titan3D = (g: G, c: Cam, kind: Kind, x: number, z: number, T: number, walk = 1, extra: Parameters<typeof drawPure>[5] = {}) => {
-  const a = proj(c, [x, 0, z]), b = proj(c, [x, 15, z]); if (!a || !b) return; const s = (a[1] - b[1]) / 900; drawPure(g, kind, a[0], a[1], s, { T, walk, grin: 0.5, ...extra });
+  const a = proj(c, [x, 0, z]), b = proj(c, [x, METRES[kind], z]); if (!a || !b) return; const s = (a[1] - b[1]) / (900 * heightOf(kind)); drawPure(g, kind, a[0], a[1], s, { T, walk, grin: 0.5, ...extra });
+};
+/** a titan toppling over: rotates about its feet with gravity, slams down; returns where the head lands */
+const topple = (g: G, x: number, y: number, hpx: number, k: number, dir: number, T: number, draw: () => void) => {
+  const kk = clamp(k), a = dir * 1.42 * kk * kk + (k > 1 ? dir * 0.05 * Math.sin((k - 1) * 18) * Math.exp(-(k - 1) * 6) : 0);
+  g.save(); g.translate(x, y); g.rotate(a); g.translate(-x, -y); draw(); g.restore();
+  if (k >= 1) { const hx = x + dir * Math.sin(1.42) * hpx * 0.9, hy = y - Math.cos(1.42) * hpx * 0.9; steam(g, (x + hx) / 2, y, hpx * 1.2, T, clamp((1.9 - (k - 1)) / 1.2), "#d8c4a4", 18); debris(g, hx, y, clamp((k - 1) / 1.2), 18, 18, "#8a7a5a", 5); }
 };
 /** rig titan impact-frame: high-contrast black/white negative of the current canvas */
 const impactFrame = (g: G) => { const { c, g: lg } = layer("impact"); lg.drawImage(g.canvas, 0, 0); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = "grayscale(1) contrast(9) invert(1)"; g.drawImage(c, 0, 0); g.filter = "none"; g.restore(); };
+
+/** the Colossal behind the wall at true scale: head + shoulders over the top (head ≈ quarter of the wall's height), hands gripping it */
+const colossalOverWall = (gg: G, c: Cam, zW: number, T: number, rise: number, opt: { jaw?: number; lean?: number } = {}) => {
+  const p = proj(c, [0, 64, zW + 6]), q = proj(c, [0, 0, zW + 6]); if (!p || !q) return null;
+  const wallPx = q[1] - p[1], sc = (0.27 * wallPx) / 418, lean = opt.lean ?? 0;
+  const hy = p[1] - 255 * sc * rise + (1 - rise) * 330 * sc + lean * 60 * sc;
+  drawColossal2(gg, p[0] + lean * 20 * sc, hy, sc, { T, shoulders: true, glow: 0.3 + 0.6 * rise, steam: 1, jaw: opt.jaw ?? 0 });
+  if (rise > 0.5) { const hs = sc * 0.62, up = (1 - clamp((rise - 0.5) / 0.4)) * 200 * sc; drawColossalHand(gg, p[0] - 330 * sc, p[1] - 108 * hs + up, hs, 1); drawColossalHand(gg, p[0] + 330 * sc, p[1] - 108 * hs + up, hs, -1); }
+  return { head: [p[0], hy] as [number, number], top: p[1], sc };
+};
 
 // ---------------- shots
 type Shot = { id: string; a: number; b: number; draw: (g: G, t: number, T: number, f: number) => void; hard?: boolean };
@@ -97,10 +122,10 @@ const SH: Shot[] = [
   { id: "hook", a: 0, b: 3.62, draw: (g, t, T, f) => {
     const zin = 1.5 - 0.42 * ease(t / 0.8);
     g.save(); if (t < 0.4) shake(g, 18 * (1 - t / 0.4), f); g.translate(540, 900); g.scale(zin, zin); g.translate(-540, -900);
-    street(g, { light: "dawn", camY: 1.7, pitch: -0.32, camZ: -2, wallZ: 150, t: T, behindWall: (gg, c) => { const p = proj(c, [0, 64, 156]), q = proj(c, [0, 0, 156]); if (!p || !q) return; const sc = ((q[1] - p[1]) / 64) * 0.22; const up = ease((t - 0.2) / 1.6); drawColossalHand(gg, p[0] - 260 * sc, p[1] + (1 - up) * 300 * sc - 90 * sc, sc * 0.6, 1); } }, 2.5);
+    street(g, { light: "dawn", camY: 1.7, pitch: -0.32, camZ: -2, wallZ: 150, t: T, behindWall: (gg, c) => { const p = proj(c, [0, 64, 156]), q = proj(c, [0, 0, 156]); if (!p || !q) return; const hs = ((q[1] - p[1]) / 64) * 0.04; const up = ease((t - 0.2) / 1.6); drawColossalHand(gg, p[0] - 160 * hs, p[1] - 108 * hs + (1 - up) * 260 * hs, hs, 1); } }, 2.5);
     // shadow sweeping across the street
     const sw = ease((t - 0.1) / 1.4); g.fillStyle = `rgba(20,10,30,${0.55 * sw})`; g.fillRect(0, 0, W, H);
-    const [hx, hy] = [540, 1180]; you(g, 540, hy + 607 * 2.1, 2.1, { t: T, shock: t > 0.25 ? 1 : 0, mouth: t > 0.25 ? 0.5 : 0, brow: 0.8, look: -0.2 });
+    const [hx, hy] = [540, 1180]; you(g, 540, hy + 607 * 2.1, 2.1, { t: T, shock: rmp(t, 0.2), mouth: 0.5 * rmp(t, 0.2), brow: 0.8 * rmp(t, 0.1), look: -0.2 });
     g.restore();
     if (t < 0.12) flashOver(g, "#ffffff", 0.85 * (1 - t / 0.12));
     stamp(g, "SURVIVE", 540, 330, back((t - 0.45) / 0.22, 2.4), "#f4ead6", -0.06, 130);
@@ -113,7 +138,7 @@ const SH: Shot[] = [
     street(g, { light: "dawn", camY, pitch: lerp(0.22, -0.06, ease(t / 1.6)), camZ: -4 + t * 1.2, wallZ: 420, t: T }, t > 1.4 ? 2.2 : 0);
     for (let b = 0; b < 7; b++) { const u = ((t * 0.12 + b * 0.13) % 1), bx = -60 + u * (W + 120), by = 520 + Math.sin(u * 9 + b) * 30 + b * 22, fl = Math.sin(T * 14 + b) * 0.6; g.save(); g.translate(bx, by); g.strokeStyle = "#2a1a24"; g.lineWidth = 4; g.lineCap = "round"; g.beginPath(); g.moveTo(-16, -6 * fl); g.quadraticCurveTo(-6, -12 - 6 * fl, 0, 0); g.quadraticCurveTo(6, -12 - 6 * fl, 16, -6 * fl); g.stroke(); g.restore(); }
     if (t > 1.25) { const s = 1.35, x = 540, fy = 1940 + 607 * s * 0.0 + 220; const yawn = clamp((T - 5.0) / 0.5) * clamp((7.3 - T) / 0.4);
-      you(g, x, fy + (1 - ease((t - 1.25) / 0.4)) * 500, s, { t: T, blink: yawn > 0.3 ? 1 : 0, mouth: yawn * 0.9, smile: T > 7.4 ? 0.8 : 0, brow: T > 7.4 ? -0.1 : 0.2 });
+      you(g, x, fy + (1 - ease((t - 1.25) / 0.4)) * 500, s, { t: T, blink: yawn, mouth: yawn * 0.9, smile: 0.8 * rmp(T, 7.3, 0.3), brow: 0.2 - 0.3 * rmp(T, 7.3, 0.3) });
       motes(g, T, "#fff2d0", 20, [0, 600, W, 900], 10); }
     vignette(g, 0.35, "#3a1a30"); void k;
   } },
@@ -122,25 +147,24 @@ const SH: Shot[] = [
     const bolt = clamp((T - 9.95) / 0.08) * clamp((10.7 - T) / 0.4), rise = ease((T - 11.5) / 1.9), wobble = T > 10 && T < 10.6 ? 10 : 0;
     g.save(); if (wobble) shake(g, wobble, f);
     let head: [number, number] = [540, 600];
-    street(g, { light: "day", camY: 1.7, pitch: lerp(-0.16, -0.3, rise), camZ: -2, wallZ: 170, gate: 0, t: T, behindWall: (gg, c) => {
-      const p = proj(c, [0, 64, 176]), q = proj(c, [0, 0, 176]); if (!p || !q) return; const sc = ((q[1] - p[1]) / 64) * 0.24;
+    street(g, { light: "day", camY: 1.7, pitch: lerp(-0.2, -0.36, rise), camZ: -2, wallZ: 105, gate: 0, t: T, behindWall: (gg, c) => {
+      const p = proj(c, [0, 64, 111]); if (!p) return;
       if (bolt > 0) lightning(gg, p[0] + 60, p[1] + 20, -50, bolt, 3);
-      if (rise > 0) { const hy = p[1] + 140 * sc - rise * 230 * sc; head = [p[0], hy]; drawColossal2(gg, p[0], hy, sc, { T, shoulders: false, glow: 0.4 + 0.5 * rise, steam: 1 });
-        drawColossalHand(gg, p[0] - 300 * sc, p[1] - 90 * sc, sc * 0.6, 1); drawColossalHand(gg, p[0] + 300 * sc, p[1] - 90 * sc, sc * 0.6, -1); } } });
+      if (rise > 0) { const r = colossalOverWall(gg, c, 105, T, rise); if (r) head = r.head; } } });
     if (bolt > 0) flashOver(g, "#fff2b0", 0.45 * bolt);
     // you, small and frozen in the street foreground, back to us
-    const s = 0.55; you(g, 540, 1880, s, { t: T, shock: rise > 0.3 ? 1 : 0 });
+    const s = 0.55; you(g, 540, 1880, s, { t: T, shock: rmp(T, 11.9, 0.3) });
     g.restore();
     if (rise > 0.6) { g.save(); g.globalAlpha = clamp((rise - 0.6) / 0.3); for (let k = 0; k < 3; k++) { g.font = "900 120px serif"; g.lineWidth = 16; g.strokeStyle = "#fff"; g.fillStyle = "#7a1a1a"; g.textAlign = "center"; g.strokeText("ド", 180 + k * 360, 1100 + Math.sin(T * 20 + k) * 6); g.fillText("ド", 180 + k * 360, 1100 + Math.sin(T * 20 + k) * 6); } g.restore(); }
-    stamp(g, "60 M", 860, head[1] - 120, back((T - 12.25) / 0.25, 2.2), "#d8342e", 0.08, 90);
+    stamp(g, "60 M", 860, head[1] - 200, back((T - 12.25) / 0.25, 2.2), "#d8342e", 0.08, 90);
   } },
   // 4 the Colossal kicks the gate in: the leg smashes through, the wall bursts, rubble flies, titans walk in through the hole
   { id: "gate", a: 13.98, b: 17.21, draw: (g, t, T, f) => {
     const kick = T >= 14.32, kt = T - 14.32, breach = kick ? 0.35 + 0.65 * ease(kt / 0.35) : 0;
     const leg = kick ? clamp(kt / 0.12) * clamp((1.0 - kt) / 0.5) : 0, pre = clamp((T - 14.0) / 0.32);
     g.save(); if (kick && kt < 1.1) shake(g, 30 * (1 - kt / 1.1), f); else if (!kick) shake(g, 4 * pre, f);
-    const cam = streetSet(g, W, H, { light: "day", camY: 2.4, pitch: -0.13, camZ: -4 + t * 0.6, wallZ: 170, gate: breach, t: T, throughGate: (gg, c) => {
-      if (leg <= 0) return; const p = proj(c, [0, 14, 168]); if (!p) return; const sc = (proj(c, [0, 0, 168])![1] - proj(c, [0, 30, 168])![1]) / 30;
+    const cam = streetSet(g, W, H, { light: "day", camY: 2.4, pitch: -0.28, camZ: -4 + t * 0.6, wallZ: 105, gate: breach, t: T, behindWall: (gg, c) => { colossalOverWall(gg, c, 105, T, 1, { jaw: 0.3 * rmp(T, 14.2, 0.2), lean: rmp(T, 14.1, 0.25) * (1 - rmp(T, 15.2, 0.6)) }); }, throughGate: (gg, c) => {
+      if (leg <= 0) return; const p = proj(c, [0, 14, 104]); if (!p) return; const sc = (proj(c, [0, 0, 104])![1] - proj(c, [0, 30, 104])![1]) / 30;
       // the skinless red shin + foot thrusting through toward us
       gg.save(); gg.translate(p[0], p[1]); const z = 0.8 + 0.7 * leg; gg.scale(z, z);
       gg.fillStyle = "#c3322a"; gg.beginPath(); gg.ellipse(0, -6 * sc, 16 * sc, 24 * sc, 0, 0, Math.PI * 2); gg.fill();
@@ -149,15 +173,15 @@ const SH: Shot[] = [
       gg.restore(); } });
     // rubble flying toward the camera in 3D (each block has its own arc), then rolling dust
     if (kick) for (let k = 0; k < 40; k++) { const u = kt * (0.7 + 0.6 * rnd(k, 1)); if (u > 2.2) continue;
-      const wx = (rnd(k, 2) - 0.5) * 30 + (rnd(k, 3) - 0.5) * 40 * u, wz = 166 - u * (60 + 80 * rnd(k, 4)), wy = Math.max(0, 6 + 30 * rnd(k, 5) + u * (40 * rnd(k, 6)) - 30 * u * u);
+      const wx = (rnd(k, 2) - 0.5) * 30 + (rnd(k, 3) - 0.5) * 40 * u, wz = 102 - u * (40 + 50 * rnd(k, 4)), wy = Math.max(0, 6 + 30 * rnd(k, 5) + u * (40 * rnd(k, 6)) - 30 * u * u);
       const p = proj(cam, [wx, wy, wz]), q = proj(cam, [wx, wy + 1, wz]); if (!p || !q) continue; const r = Math.max(2, (q[1] - p[1]) * -1) * (1 + 3 * rnd(k, 7));
       g.save(); g.translate(p[0], p[1]); g.rotate(u * 6 * (rnd(k, 8) - 0.5)); g.fillStyle = mix("#c8b494", "#7a6a5a", rnd(k, 9)); g.strokeStyle = "#2a1a10"; g.lineWidth = 2; g.beginPath(); g.moveTo(-r, -r * 0.6); g.lineTo(r * 0.7, -r); g.lineTo(r, r * 0.5); g.lineTo(-r * 0.4, r * 0.8); g.closePath(); g.fill(); g.stroke(); g.restore(); }
-    const hole = proj(cam, [0, 14, 165]);
+    const hole = proj(cam, [0, 14, 101]);
     if (kick && hole) { steam(g, hole[0], hole[1] + 120, 700 + 500 * clamp(kt / 1.5), T, clamp(kt / 0.3) * clamp((3.2 - kt) / 1.2), "#e6dcc8", 20); }
     // titans walk in through the hole: they start inside the breach and come down the street with a heavy gait
-    const walkers: [Kind, number, number][] = [["bearded", 15.35, -2], ["old", 15.75, 6], ["bugeye", 16.1, -6], ["tall", 16.4, 3]];
-    const order = walkers.map(([k, t0, x]) => ({ k, x, z: 166 - Math.max(0, T - t0) * 11, on: T > t0 })).filter((w) => w.on).sort((a, b) => b.z - a.z);
-    for (const w of order) titan3D(g, cam, w.k, w.x + Math.sin(T * 0.7 + w.x) * 0.6, w.z, T * 0.8 + w.x, 1, { reach: w.k === "bearded" ? 0.3 : 0 });
+    const walkers: [Kind, number, number][] = [["smile", 15.15, -1.5], ["old", 15.5, 5], ["bugeye", 15.85, -5], ["tall", 16.15, 2.5]];
+    const order = walkers.map(([k, t0, x]) => ({ k, x, z: 100 - Math.max(0, T - t0) * 16, on: T > t0 })).filter((w) => w.on).sort((a, b) => b.z - a.z);
+    for (const w of order) titan3D(g, cam, w.k, w.x + Math.sin(T * 0.7 + w.x) * 0.6, w.z, T * 0.8 + w.x, 1, { reach: w.k === "smile" ? 0.3 : 0 });
     g.restore();
     if (kick && kt < 0.1) flashOver(g, "#ffffff", 0.85 * (1 - kt / 0.1));
     stamp(g, "BOOM", 540, 560, back(kt / 0.18, 2.6) * clamp((15.4 - T) / 0.3), "#f2a030", -0.1, 160);
@@ -174,15 +198,14 @@ const SH: Shot[] = [
       return;
     }
     // behind the titan: its back fills the frame, you tiny down the street, Levi dives in from the rooftops
-    const u = clamp((T - 20.35) / 0.95), hitT = 21.02, fall = smoothstep3((T - 21.2) / 1.2);
+    const u = clamp((T - 20.35) / 0.95), hitT = 21.02, fall = 0, fk = (T - 21.15) / 0.75;
     g.save(); if (T > hitT && T < hitT + 0.35) shake(g, 12, f);
     const cam = streetSet(g, W, H, { light: "day", camY: 9, pitch: -0.02, camZ: -14 + (T - 20.35) * 1.5, wallZ: 260, t: T });
     const yp = proj(cam, [0.5, 0, 60]); if (yp) you(g, yp[0], yp[1], (proj(cam, [0, 0, 60])![1] - proj(cam, [0, 1.7, 60])![1]) / 600, { t: T, shock: 1 });
     // titan seen from behind, reaching toward you; after the cut it slumps and topples forward (away from us)
-    const TX = 540, TY = 2350, TS = 1.7;
-    g.save(); g.translate(TX, TY); g.scale(1, 1 - 0.45 * fall); g.translate(0, -fall * 260); g.translate(-TX, -TY);
-    drawPure(g, "smile", TX, TY, TS, { T, walk: T < hitT ? 0.8 : 0, reach: T < hitT ? 0.7 : 0.3 * (1 - fall), back: true, wound: clamp((T - hitT) / 0.15), slump: fall });
-    g.restore();
+    const TX = 640, TY = 1880, TS = 1.22;
+    if (fk > 1 && fk < 1.5) shake(g, 26 * (1 - (fk - 1) / 0.5), f);
+    topple(g, TX, TY, 900 * TS, Math.max(0, fk), -1, T, () => drawPure(g, "smile", TX, TY, TS, { T, walk: T < hitT ? 0.8 : 0, reach: T < hitT ? 0.7 : 0.15, back: true, wound: clamp((T - hitT) / 0.15), slump: clamp(fk * 2) * 0.4 }));
     const [nx, ny] = napeOf("smile", TX, TY, TS); const ny2 = ny - fall * 260 + (TY - ny) * 0.45 * fall * 0;
     // Levi: wire from a rooftop, a long smooth dive, a 2-turn spin around the nape, then lands on the titan's shoulder
     const anchor: [number, number] = [120, 260];
@@ -192,9 +215,9 @@ const SH: Shot[] = [
       const [lx, ly] = bez(path, lu); if (T < hitT) wire(g, [lx, ly], anchor, clamp((T - 20.35) / 0.12));
       flier(g, path, lu, spin * clamp((lu - 0.45) / 0.4), (gg, x, y, rot) => { gg.save(); gg.translate(x, y); gg.rotate(rot); drawLevi(gg, 0, 300 * 0.62, 0.62, { t: T, wind: 1.6 }); blade(gg, 95, -10, -0.3, 170); blade(gg, -95, -10, Math.PI + 0.3, 170); gg.restore(); });
       if (T > 20.75) steam(g, lx - 40, ly + 60, 150, T * 3, 0.6, "#f4f4f6", 8);
-    } else { const k = smoothstep3((T - 21.5) / 0.3); const lx = lerp(nx + 120, nx + 90, k), ly = lerp(ny - 300, ny - 60 - fall * 150, k); drawLevi(g, lx, ly + 110, 0.42, { t: T, wind: 1 }); }
+    } else { const k = smoothstep3((T - 21.5) / 0.5); const lx = lerp(nx + 120, 880, k), ly = lerp(ny - 300, 980, k) - Math.sin(k * Math.PI) * 120; drawLevi(g, lx, ly + 120, lerp(0.42, 0.3, k), { t: T, wind: 1.2 * (1 - k) + 0.3 }); }
     smear(g, nx, ny - 10, 120, -2.6, 0.9, (T - 20.9) / 0.22, 46);
-    if (T > hitT) gush(g, nx, ny - fall * 200, T, clamp((T - hitT) / 0.1) * (1 - fall * 0.6));
+    if (T > hitT && fk < 0.15) gush(g, nx, ny, T, clamp((T - hitT) / 0.1)); else if (T > hitT) steam(g, TX - 500, TY - 200, 700, T, 0.5 * clamp((2.5 - fk) / 1.5), "#ffffff", 10);
     g.restore();
     if (T > hitT && T < hitT + 0.07) impactFrame(g);
     stamp(g, "NAPE!", 540, 520, back((T - hitT) / 0.2, 2.6) * clamp((22.2 - T) / 0.3), "#ff3a3a", -0.08, 140);
@@ -206,7 +229,7 @@ const SH: Shot[] = [
     g.save(); g.globalAlpha = 0.18; for (let k = 0; k < 24; k++) { g.save(); g.translate(540, 900); g.rotate((k / 24) * Math.PI * 2 + T * 0.1); g.fillStyle = k % 2 ? "#ffffff" : "#c8e8d0"; g.beginPath(); g.moveTo(0, 0); g.lineTo(-60, -1400); g.lineTo(60, -1400); g.fill(); g.restore(); } g.restore();
     const s = 1.85, x = 540, fy = 1800; const intro = back((t) / 0.4, 1.8);
     g.save(); g.translate(x, fy); g.scale(intro, intro); g.translate(-x, -fy);
-    you(g, x, fy, s, { t: T, smile: T > 23.6 ? 0.3 : 0, brow: -0.6, mouth: 0 });
+    you(g, x, fy, s, { t: T, smile: 0.3 * rmp(T, 23.5, 0.4), brow: -0.6, mouth: 0 });
     // blades fly into the fists at "two blades"
     const bk = ease((T - 24.9) / 0.35);
     if (bk > 0) for (const sd of [-1, 1]) { const [fx, fy2] = fistAt(x, fy, s, sd); blade(g, lerp(fx + sd * 600, fx, bk), lerp(fy2 - 500, fy2 + 10, bk), sd > 0 ? -1.2 + 0.4 * bk : Math.PI + 1.2 - 0.4 * bk, 300); }
@@ -227,23 +250,22 @@ const SH: Shot[] = [
   { id: "smile", a: 29.33, b: 33.7, draw: (g, t, T) => {
     const lean = ease((T - 31.7) / 0.9), push = 1 + 0.25 * ease((T - 31.6) / 2);
     g.save(); g.translate(540, 1000); g.scale(push, push); g.translate(-540, -1000);
-    blurred(g, 2.5, (lg) => fieldSet(lg, W, H, { light: "day", t: T, px: t * 40, trees: true, horizon: 820 }));
-    if (lean > 0) drawPure(g, "smile", lerp(1250, 780, lean), 2600, 2.0, { T, grin: 0.25 + 0.35 * lean, lookUp: 0 });
+    blurred(g, 1.6, (lg) => fieldSet(lg, W, H, { light: "day", t: T, px: t * 40, trees: true, horizon: 820, details: true }));
+    if (lean > 0) drawPure(g, "bearded", lerp(1250, 760, lean), 2700, 2.15, { T, grin: 0.3 + 0.7 * lean, lookUp: 0 });
     // you on your horse? keep it simple: you standing in the grass, back to us, small
-    you(g, 330, 1880, 0.9, { t: T, shock: lean > 0.5 ? 1 : 0, look: 0.8, brow: 0.8 });
+    you(g, 330, 1880, 0.9, { t: T, shock: rmp(T, 32.0, 0.3), look: 0.8, brow: 0.8 * rmp(T, 31.8, 0.3) });
     g.restore();
     if (lean > 0.4) { g.save(); g.globalAlpha = clamp((lean - 0.4) / 0.3); vignette(g, 0.5, "#000000"); g.restore(); }
   } },
   // 8 fire your hooks into its back, reel in, spin, and slice the nape
   { id: "fly", a: 33.7, b: 36.86, draw: (g, t, T, f) => {
-    const hitT = 35.98, fall = smoothstep3((T - 36.15) / 0.7);
+    const hitT = 35.98, fall = 0, fk = (T - 36.1) / 0.55;
     g.save(); if (T > hitT && T < hitT + 0.3) shake(g, 14, f);
     blurred(g, 3, (lg) => fieldSet(lg, W, H, { light: "day", t: T, px: 300 + t * 500, trees: true, horizon: 1150 }));
-    const TX = 600, TY = 2650, TS = 1.75;
-    g.save(); g.translate(TX, TY); g.scale(1, 1 - 0.45 * fall); g.translate(0, -fall * 240); g.translate(-TX, -TY);
-    drawPure(g, "smile", TX, TY, TS, { T, walk: T < hitT ? 0.6 : 0, back: true, wound: clamp((T - hitT) / 0.15), slump: fall, reach: 0.2 });
-    g.restore();
-    const [nx, ny] = napeOf("smile", TX, TY, TS);
+    const TX = 520, TY = 1900, TS = 1.3;
+    if (fk > 1 && fk < 1.5) shake(g, 24 * (1 - (fk - 1) / 0.5), f);
+    topple(g, TX, TY, 900 * TS * heightOf("bearded"), Math.max(0, fk), 1, T, () => drawPure(g, "bearded", TX, TY, TS, { T, walk: T < hitT ? 0.6 : 0, back: true, wound: clamp((T - hitT) / 0.15), slump: clamp(fk * 2) * 0.4, reach: 0.2 }));
+    const [nx, ny] = napeOf("bearded", TX, TY, TS);
     // hooks bite into the upper back on both sides of the nape
     const h1: [number, number] = [nx - 150, ny + 120], h2: [number, number] = [nx + 150, ny + 110];
     const path: [number, number][] = [[150, 1750], [260, 1500], [380, 1200], [nx - 200, ny + 60], [nx - 60, ny - 60], [nx + 160, ny - 40], [nx + 260, ny - 240], [nx + 200, ny - 480]];
@@ -251,9 +273,9 @@ const SH: Shot[] = [
     const [px, py] = bez(path, u);
     if (T > 33.95 && T < hitT) { wire(g, [px - 20, py + 20], h1, clamp((T - 33.95) / 0.18)); wire(g, [px + 20, py + 20], h2, clamp((T - 34.05) / 0.18)); }
     if (T > 34.3) steam(g, px - 30, py + 60, 200, T * 3, 0.7, "#f4f4f6", 8);
-    flier(g, path, u, Math.PI * 4 * spinK, (gg, x, y, rot) => { gg.save(); gg.translate(x, y); gg.rotate(rot + (1 - spinK) * -0.5); you(gg, 0, 300 * 0.8, 0.8, { t: T, cape: true, wind: 2, brow: -1, mouth: T > 35.06 ? 0.4 : 0 }); blade(gg, 120, -10, -0.3, 220); blade(gg, -120, -10, Math.PI + 0.3, 220); gg.restore(); }, 3, 0.02);
+    flier(g, path, u, Math.PI * 4 * spinK, (gg, x, y, rot) => { gg.save(); gg.translate(x, y); gg.rotate(rot + (1 - spinK) * -0.5); you(gg, 0, 300 * 0.8, 0.8, { t: T, cape: true, wind: 2, brow: -1, mouth: 0.4 * rmp(T, 35.0, 0.2) }); blade(gg, 120, -10, -0.3, 220); blade(gg, -120, -10, Math.PI + 0.3, 220); gg.restore(); }, 3, 0.02);
     smear(g, nx, ny - 10, 140, Math.PI + 0.4, -0.5 + Math.PI * 2, (T - 35.82) / 0.22, 52);
-    if (T > hitT) gush(g, nx, ny - fall * 200, T, clamp((T - hitT) / 0.1) * (1 - fall * 0.5));
+    if (T > hitT && fk < 0.15) gush(g, nx, ny, T, clamp((T - hitT) / 0.1));
     speedLines(g, W, H, px, py, 0.45, Math.floor(T * 20));
     g.restore();
     if (T > hitT && T < hitT + 0.07) impactFrame(g);
@@ -263,7 +285,7 @@ const SH: Shot[] = [
   { id: "sunset", a: 36.86, b: 40.35, draw: (g, t, T) => {
     street(g, { light: "sunset", camY: 34, pitch: 0.1, camZ: -10 + t * 2, wallZ: 520, t: T }, 1.2);
     motes(g, T, "#ffe0a0", 24, [0, 700, W, 900], 12);
-    you(g, 540, 1900 + 607 * 1.7 - 900, 1.7, { t: T, cape: true, wind: 0.6, blink: T > 39.2 && T < 39.4 ? 1 : 0, smile: T > 39.1 ? 0.7 : 0.2, brow: 0.1, look: -0.3 });
+    you(g, 540, 1900 + 607 * 1.7 - 900, 1.7, { t: T, cape: true, wind: 0.6, blink: rmp(T, 39.15, 0.1) * (1 - rmp(T, 39.4, 0.15)), smile: 0.2 + 0.5 * rmp(T, 39.0, 0.4), brow: 0.1, look: -0.3 });
     vignette(g, 0.4, "#3a1020");
   } },
   // 10 an airship crosses the sunset; a man jumps; the parachute opens
@@ -272,7 +294,7 @@ const SH: Shot[] = [
     const ax = lerp(1400, -500, clamp(t / 4.2)); drawAirship(g, ax, 380, 0.7, "sunset");
     if (T > 42.6) { const u = T - 42.6, open = ease((T - 43.6) / 0.35), fy = 470 + Math.min(u, 1.0) * 420 + Math.max(0, u - 1.0) * 120, fx = lerp(560, 600, clamp(u));
       drawReinerChute(g, fx, fy, 0.55 + 0.25 * open, open, T); }
-    you(g, 300, 2000 + 607 * 1.6 - 820, 1.6, { t: T, cape: true, wind: 0.5, look: 0.5, brow: 0.8, shock: T > 43.6 ? 0.6 : 0 });
+    you(g, 300, 2000 + 607 * 1.6 - 820, 1.6, { t: T, cape: true, wind: 0.5, look: 0.5, brow: 0.8, shock: 0.6 * rmp(T, 43.5, 0.3) });
   } },
   // 11 lightning — the Armored Titan lands in front of you
   { id: "armored", a: 44.72, b: 47.85, draw: (g, t, T, f) => {
@@ -292,7 +314,7 @@ const SH: Shot[] = [
     blurred(g, 3, (lg) => streetSet(lg, W, H, { light: "sunset", camY: 1.8, pitch: -0.3, camZ: -2, wallZ: 220, t: T }));
     const walk = ease(t / 3.2), x = lerp(320, 520, walk), s = lerp(1.1, 1.75, walk);
     steam(g, 540, 1500, 1300, T, 0.9, "#fff0e0", 22);
-    const ph = T * 3; drawAttack(g, { x, y: 1950 + 200 * walk, s, T, face: 1, steam: 0.6, glow: 1, jaw: T > 50.2 ? 0.8 : 0.1, hipL: Math.sin(ph) * 0.35, kneeL: Math.max(0, -Math.sin(ph)) * 0.5, hipR: -Math.sin(ph) * 0.35, kneeR: Math.max(0, Math.sin(ph)) * 0.5, shL: -Math.sin(ph) * 0.3, shR: Math.sin(ph) * 0.3, elL: 0.3, elR: 0.3 });
+    const ph = T * 3; drawAttack(g, { x, y: 1950 + 200 * walk, s, T, face: 1, steam: 0.6, glow: 1, jaw: 0.1 + 0.7 * rmp(T, 50.1, 0.25), hipL: Math.sin(ph) * 0.35, kneeL: Math.max(0, -Math.sin(ph)) * 0.5, hipR: -Math.sin(ph) * 0.35, kneeR: Math.max(0, Math.sin(ph)) * 0.5, shL: -Math.sin(ph) * 0.3, shR: Math.sin(ph) * 0.3, elL: 0.3, elR: 0.3 });
     steam(g, 540, 1900, 1000, T + 3, 0.6, "#ffe8d8", 12);
     if (T > 50.2) { g.save(); g.globalAlpha = clamp((T - 50.2) / 0.2); for (let k = 0; k < 4; k++) { g.font = "900 140px serif"; g.lineWidth = 20; g.strokeStyle = "#fff"; g.fillStyle = "#7a1a8a"; g.textAlign = "center"; const xx = 150 + (k % 2) * 780, yy = 500 + Math.floor(k / 2) * 500 + Math.sin(T * 30 + k) * 8; g.strokeText("ゴ", xx, yy); g.fillText("ゴ", xx, yy); } g.restore(); }
     stamp(g, "ATTACK TITAN", 540, 300, back((T - 49.4) / 0.25, 2.2), "#3ad88a", 0.05, 86);
@@ -341,14 +363,27 @@ const SH: Shot[] = [
           g.save(); g.translate(x, y); g.rotate(u * 6 * (rnd(s2, 5) - 0.5)); g.fillStyle = s2 % 3 ? "#5a3a26" : "#efe8da"; g.strokeStyle = "#1e1412"; g.lineWidth = 2.5; g.fillRect(-wv, -wv * 0.25, wv * 2, wv * 0.5); g.strokeRect(-wv, -wv * 0.25, wv * 2, wv * 0.5); g.restore(); }
         steam(g, 1000, 1500, 1100, TT * 2, clamp((TT - 54.5) / 0.2), "#d8c0a0", 20); }
       if (TT > 54.5 && TT < 54.56) impactFrame(g);
-    } else { // (f) Eren tears himself out of the rubble, roars, both leap — freeze at the clash
-      const rise = smoothstep3((TT - 55.45) / 0.8), leap = smoothstep3((TT - 56.6) / 1.0);
-      bgSt({ camY: 1.5, pitch: -0.34, camZ: -6 }, 3);
+    } else { // (f) Eren tears himself out of the rubble, roars, both leap — mid-air clash, backlit by the sunset
+      const rise = smoothstep3((TT - 55.45) / 0.8), leap = smoothstep3((TT - 56.5) / 1.1);
+      bgSt({ camY: 1.2, pitch: -0.42, camZ: -6 }, 3.5);
+      // sunset burst behind the clash point
+      const cx = 545, cy = 820; glow(g, cx, cy, 700 * (0.4 + leap), "#ffd890", 0.7 * leap);
+      g.save(); g.globalAlpha = 0.35 * leap; g.translate(cx, cy); g.rotate(TT * 0.2); for (let k = 0; k < 18; k++) { g.rotate(Math.PI / 9); g.fillStyle = "#fff0c0"; g.beginPath(); g.moveTo(0, 0); g.lineTo(-40, -1600); g.lineTo(40, -1600); g.fill(); } g.restore();
       steam(g, 760, 1700, 1200, TT, 0.8 * (1 - leap), "#e8d0b8", 18);
-      const ar = 1 + 0.25 * leap;
-      drawArmored(g, { x: lerp(1180, 790, leap), y: 1950 - leap * 260, s: 0.85 * ar, T: TT, face: -1, lean: -0.3 - 0.2 * leap, head: -0.15, crack: 1, jaw: 0.7, glow: 1, steam: 0.5, shR: 1.5 * leap, elR: 0.2 + 1.0 * (1 - leap), shL: 0.4, elL: 1.2, hipL: -0.6 * leap, kneeL: 1.0 * leap, hipR: 0.5 * leap, kneeR: 0.3 });
-      drawAttack(g, { x: lerp(260, 300, leap), y: 1950 + (1 - rise) * 300 - leap * 260, s: 0.85 * ar, T: TT, face: 1, lean: 0.3 + 0.2 * leap, head: TT < 56.4 ? -0.4 * rise : 0, jaw: 1, glow: 1, steam: 0.8, shR: 1.55 * leap + 0.4, elR: 0.1, shL: -0.2, elL: 1.3, hipL: -0.5 * leap, kneeL: 0.9 * leap, hipR: 0.6 * leap, kneeR: 0.3 });
-      if (leap > 0.2) speedLines(g, W, H, 560, 1000, 0.5, Math.floor(TT * 20));
+      // poses blend from rising/crouching into a twisted, full-extension flying punch; bodies tilt toward each other
+      const tilted = (x: number, y: number, s: number, tilt: number, draw: () => void) => { const hy = y - 460 * s; g.save(); g.translate(x, hy); g.rotate(tilt); g.translate(-x, -hy);
+        g.save(); g.filter = "brightness(0)"; g.shadowColor = "#ffb040"; g.shadowBlur = 40 * leap; g.globalAlpha = leap; draw(); g.restore(); draw(); g.restore(); };
+      const L = (a: number, b: number) => lerp(a, b, leap);
+      const eS = 1.0 + 0.25 * leap, aS = 1.0 + 0.25 * leap;
+      tilted(L(1180, 830), L(1950, 1560), aS, L(0, -0.55), () => drawArmored(g, { x: L(1180, 830), y: L(1950, 1560), s: aS, T: TT, face: -1, lean: L(-0.3, -0.35), head: L(-0.15, 0.25), crack: 1, jaw: 0.8, glow: 1, steam: 0.4,
+        shR: L(0.6, 1.75), elR: L(1.2, 0.05), shL: L(0.4, -0.9), elL: L(1.2, 1.9), hipL: L(-0.3, -1.1), kneeL: L(0.4, 1.7), hipR: L(0.3, 0.6), kneeR: L(0.3, 1.2) }));
+      tilted(L(260, 260), L(1950 + (1 - rise) * 300, 1560), eS, L(0, 0.55), () => drawAttack(g, { x: L(260, 260), y: L(1950 + (1 - rise) * 300, 1560), s: eS, T: TT, face: 1, lean: L(0.2, 0.35), head: TT < 56.4 ? -0.4 * rise : L(0, -0.25), jaw: 1, glow: 1, steam: 0.6,
+        shR: L(0.5, 1.75), elR: L(1.3, 0.05), shL: L(-0.2, -0.9), elL: L(1.2, 1.9), hipL: L(-0.4, -1.1), kneeL: L(0.6, 1.7), hipR: L(0.4, 0.6), kneeR: L(0.3, 1.2) }));
+      // fists meeting: shockwave rings + crackling sparks + floating debris
+      if (leap > 0.75) { const k2 = clamp((leap - 0.75) / 0.25); for (let r = 0; r < 3; r++) { g.strokeStyle = `rgba(255,250,220,${0.9 * k2 * (1 - r * 0.25)})`; g.lineWidth = 18 - r * 5; g.beginPath(); g.ellipse(cx, cy, 120 + r * 110 * k2, 50 + r * 40 * k2, -0.2, 0, Math.PI * 2); g.stroke(); }
+        g.save(); g.globalCompositeOperation = "lighter"; for (let k = 0; k < 14; k++) { const a = rnd(k, Math.floor(TT * 24)) * Math.PI * 2, r0 = 40, r1 = 140 + 180 * rnd(k, 3); g.strokeStyle = "#fff4c0"; g.lineWidth = 3 + 3 * rnd(k, 4); g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a + 0.2) * (r0 + r1) * 0.5, cy + Math.sin(a + 0.2) * (r0 + r1) * 0.5); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.stroke(); } g.restore(); }
+      for (let k = 0; k < 16; k++) { const x = 120 + rnd(k, 41) * 840, y = 1100 + rnd(k, 42) * 700 - leap * 120 * rnd(k, 43), r = 6 + 16 * rnd(k, 44); g.save(); g.translate(x, y); g.rotate(TT * (rnd(k, 45) - 0.5)); g.fillStyle = "#6a5a4a"; g.globalAlpha = leap; g.fillRect(-r, -r * 0.6, r * 2, r * 1.2); g.restore(); }
+      if (leap > 0.2) speedLines(g, W, H, cx, cy, 0.5, Math.floor(TT * 20));
       if (TT > 55.8 && TT < 56.6) { g.save(); g.globalAlpha = clamp((TT - 55.8) / 0.15) * clamp((56.6 - TT) / 0.2); g.strokeStyle = "rgba(255,255,255,0.8)"; for (let k = 0; k < 20; k++) { g.lineWidth = 3 + 4 * rnd(k, 1); const a = -Math.PI / 2 + (rnd(k, 2) - 0.5) * 2.4; g.beginPath(); g.moveTo(330 + Math.cos(a) * 200, 900 + Math.sin(a) * 200); g.lineTo(330 + Math.cos(a) * 900, 900 + Math.sin(a) * 900); g.stroke(); } g.restore(); }
     }
     g.restore();

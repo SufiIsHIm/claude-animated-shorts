@@ -14,6 +14,7 @@ const fill = (g: G, pts: P[], col: string, ow = 3, sh: [P[], string][] = []) => 
   if (ow) { path(g, pts); g.lineJoin = "round"; g.lineWidth = ow; g.strokeStyle = INK; g.stroke(); }
 };
 const sm = (pts: P[], n = 6) => smoothC(pts, n);
+const mixHex = (a: string, b: string, t: number) => { const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16); const ch = (s2: number) => Math.round(((pa >> s2) & 255) * (1 - t) + ((pb >> s2) & 255) * t); return `rgb(${ch(16)},${ch(8)},${ch(0)})`; };
 
 // ------------------------------------------------------------------ field set (screen space, px = horizontal parallax offset)
 const pine = (g: G, x: number, y: number, h: number, col: string, colS: string, ow: number) => {
@@ -30,9 +31,13 @@ const giantTree = (g: G, x: number, ground: number, w: number, top: number, L: L
   g.save(); path(g, tr); g.clip(); g.strokeStyle = barkS; g.lineWidth = 3; for (let k = 0; k < 9; k++) { const xx = x - w * 0.45 + k * w * 0.11; g.beginPath(); g.moveTo(xx, top); g.bezierCurveTo(xx + 8, (top + ground) / 2, xx - 8, ground - 60, xx + (xx - x) * 0.8, ground); g.stroke(); } g.restore();
   for (let k = 0; k < 7; k++) { const a = -0.3 + k * 0.6, cx = x + Math.sin(a + k) * w * 1.4, cy = top - w * 0.3 - rnd(k, 3) * w; g.fillStyle = k % 2 ? "#2e5a2e" : "#3e7038"; g.beginPath(); g.arc(cx, cy, w * (0.9 + 0.5 * rnd(k, 4)), 0, Math.PI * 2); g.fill(); }
 };
-export const fieldSet = (g: G, W: number, H: number, o: { light?: Light; t?: number; px?: number; trees?: boolean; horizon?: number } = {}) => {
+export const fieldSet = (g: G, W: number, H: number, o: { light?: Light; t?: number; px?: number; trees?: boolean; horizon?: number; details?: boolean } = {}) => {
   const L = o.light ?? "day", t = o.t ?? 0, px = o.px ?? 0, hy = o.horizon ?? H * 0.5;
   sky(g, W, hy + 40, hy, L, t);
+  // distant mountain range
+  if (o.details) for (const [col, amp, base, f2, par] of [["#9ab0c8", 170, 0, 0.0035, 0.02], ["#7e98b0", 110, 10, 0.006, 0.04]] as [string, number, number, number, number][]) {
+    g.fillStyle = L === "sunset" ? mixHex(col, "#b06a5a", 0.5) : col; g.beginPath(); g.moveTo(0, hy); for (let x = 0; x <= W; x += 12) { const xx = x + px * par; const v = Math.abs(Math.sin(xx * f2 + base)) * 0.7 + Math.abs(Math.sin(xx * f2 * 2.3 + 1)) * 0.3; g.lineTo(x, hy - 30 - amp * v); } g.lineTo(W, hy); g.closePath(); g.fill();
+    g.fillStyle = "rgba(255,255,255,0.55)"; for (let x = 0; x <= W; x += 12) { const xx = x + px * par; const v = Math.abs(Math.sin(xx * f2 + base)) * 0.7 + Math.abs(Math.sin(xx * f2 * 2.3 + 1)) * 0.3; if (v > 0.8) g.fillRect(x, hy - 30 - amp * v, 12, 10); } }
   // distant wall on the horizon (we are outside it)
   g.fillStyle = L === "sunset" ? "#b07858" : "#c8b49a"; g.fillRect(0, hy - 34, W, 34); g.fillStyle = "rgba(255,255,255,0.25)"; g.fillRect(0, hy - 34, W, 4);
   for (let x = ((-px * 0.05) % 60) - 60; x < W; x += 60) { g.fillStyle = "rgba(90,60,40,0.25)"; g.fillRect(x, hy - 34, 6, 34); }
@@ -48,6 +53,28 @@ export const fieldSet = (g: G, W: number, H: number, o: { light?: Light; t?: num
     // grass flicks on the nearest band
     if (i === 2) { g.strokeStyle = "rgba(30,60,20,0.55)"; g.lineWidth = 3; for (let k = 0; k < 90; k++) { const xx = ((rnd(k, 9) * W * 1.4 - off * 1.2) % (W * 1.4) + W * 1.4) % (W * 1.4) - W * 0.2, yy = y0 + 60 + rnd(k, 10) * (H - y0); g.beginPath(); g.moveTo(xx, yy); g.quadraticCurveTo(xx + 4 + Math.sin(t * 2 + k) * 4, yy - 14, xx + 8 + Math.sin(t * 2 + k) * 6, yy - 26); g.stroke(); } }
   });
+  if (o.details) {
+    // winding dirt road from the foreground to the horizon
+    g.save(); g.beginPath(); for (let i = 0; i <= 30; i++) { const u = i / 30, y = H - u * (H - hy), w = 160 * (1 - u) + 6, x = W * 0.55 + Math.sin(u * 5 + 0.5) * 160 * (1 - u) - px * (1 - u) * 0.5; if (i) g.lineTo(x - w, y); else g.moveTo(x - w, y); }
+    for (let i = 30; i >= 0; i--) { const u = i / 30, y = H - u * (H - hy), w = 160 * (1 - u) + 6, x = W * 0.55 + Math.sin(u * 5 + 0.5) * 160 * (1 - u) - px * (1 - u) * 0.5; g.lineTo(x + w, y); }
+    g.closePath(); const rg = g.createLinearGradient(0, hy, 0, H); rg.addColorStop(0, "#c8b08a"); rg.addColorStop(1, "#a88a5e"); g.fillStyle = rg; g.fill(); g.strokeStyle = "rgba(90,60,30,0.35)"; g.lineWidth = 2; g.stroke(); g.restore();
+    // Survey Corps riders galloping along the road (tiny, green capes), plus a fired green flare trail
+    for (let k = 0; k < 5; k++) { const u = 0.55 + k * 0.035, y = H - u * (H - hy), x = W * 0.55 + Math.sin(u * 5 + 0.5) * 160 * (1 - u) - px * (1 - u) * 0.5 + (k % 2 ? 18 : -18), sc = (1 - u) * 1.1, gal = Math.sin(t * 14 + k) * 2;
+      g.save(); g.translate(x, y + gal); g.scale(sc, sc); g.fillStyle = "#4a3022"; g.beginPath(); g.ellipse(0, -22, 26, 10, 0, 0, Math.PI * 2); g.fill(); g.fillRect(14, -40, 7, 20); g.beginPath(); g.ellipse(24, -42, 9, 6, -0.4, 0, Math.PI * 2); g.fill();
+      for (const lx of [-18, -10, 12, 20]) g.fillRect(lx, -16, 3.5, 16 + Math.sin(t * 14 + lx) * 3); g.fillStyle = "#2f5c3c"; g.beginPath(); g.moveTo(-4, -50); g.lineTo(-24, -30); g.lineTo(6, -30); g.fill(); g.fillStyle = "#e8d0b0"; g.beginPath(); g.arc(-2, -54, 5, 0, Math.PI * 2); g.fill(); g.restore(); }
+    for (const [fx, col, t0] of [[0.28, "#5ad06a", 0], [0.72, "#5ad06a", 0.6]] as [number, string, number][]) { const u = Math.min(1, ((t + t0) % 6) / 1.6); const x0 = W * fx - px * 0.3, y0 = hy + 30, x1 = x0 + 60 * u, y1 = y0 - 560 * u;
+      g.save(); g.strokeStyle = "rgba(220,235,220,0.55)"; g.lineWidth = 16; g.lineCap = "round"; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + 10, (y0 + y1) / 2, x1, y1); g.stroke(); g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 30; g.beginPath(); g.arc(x1, y1, 11, 0, Math.PI * 2); g.fill(); g.restore(); }
+    // stone ruins on the middle hill
+    { const rx = W * 0.18 - px * 0.3, ry = hy + (H - hy) * 0.24; g.save(); g.translate(rx, ry); g.fillStyle = "#b8ae98"; g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -70); g.lineTo(20, -84); g.lineTo(34, -60); g.lineTo(60, -66); g.lineTo(70, -30); g.lineTo(96, -40); g.lineTo(100, 0); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = "#3a3026"; g.fillRect(14, -46, 12, 18); g.fillRect(70, -26, 12, 16); g.strokeStyle = "rgba(90,80,60,0.5)"; for (let k = 1; k < 5; k++) { g.beginPath(); g.moveTo(0, -k * 15); g.lineTo(100, -k * 15 + 2); g.stroke(); } g.restore(); }
+    // birds
+    for (let k = 0; k < 6; k++) { const bx = ((k * 140 + t * 60) % (W + 200)) - 100, by = hy * 0.45 + Math.sin(k * 2.1) * 60, fl = Math.sin(t * 12 + k) * 0.6; g.strokeStyle = "#2a2a34"; g.lineWidth = 3; g.beginPath(); g.moveTo(bx - 14, by - 5 * fl); g.quadraticCurveTo(bx - 5, by - 10 - 5 * fl, bx, by); g.quadraticCurveTo(bx + 5, by - 10 - 5 * fl, bx + 14, by - 5 * fl); g.stroke(); }
+    // wildflowers and rocks in the near grass
+    for (let k = 0; k < 120; k++) { const x = ((rnd(k, 21) * W * 1.4 - px * 1.2) % (W * 1.4) + W * 1.4) % (W * 1.4) - W * 0.2, y = H * 0.78 + rnd(k, 22) * H * 0.22, r = 3 + 5 * rnd(k, 23) * (y / H);
+      g.fillStyle = ["#f0e060", "#ffffff", "#e070a0", "#a080e0"][k % 4]; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.fillStyle = "#f8c030"; g.beginPath(); g.arc(x, y, r * 0.35, 0, Math.PI * 2); g.fill(); }
+    for (let k = 0; k < 8; k++) { const x = ((rnd(k, 31) * W * 1.4 - px * 1.1) % (W * 1.4) + W * 1.4) % (W * 1.4) - W * 0.2, y = H * 0.8 + rnd(k, 32) * H * 0.18, r = 14 + 26 * rnd(k, 33);
+      fill(g, sm([[x - r, y], [x - r * 0.7, y - r * 0.6], [x + r * 0.2, y - r * 0.8], [x + r, y - r * 0.2], [x + r * 0.9, y]], 3), "#9a948a", 2.5, [[[[x, y - r], [x + r, y - r], [x + r, y], [x, y]], "#6a6458"]]); }
+  }
   if (o.trees) { giantTree(g, W * 0.12 - px * 0.8, H * 0.92, 120, -50, L); giantTree(g, W * 0.95 - px * 0.8, H * 0.86, 90, -50, L); }
 };
 
