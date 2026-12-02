@@ -19,41 +19,64 @@ const fibres = (g: Ctx, pts: P[], n: number, col = TT.fib, w = 1.4) => { // musc
   g.restore(); };
 export type WTOpt = { t?: number; walk?: number; steam?: number; jaw?: number; crumble?: number };
 
+/** Colossal / Wall Titan, front view, rebuilt from colossal_full.png (720×900 space, centre x=360, soles y=900, head top y=8).
+ *  Skinless red muscle with ink fibre striations; pale tendon sheets: sternum diamond, the inguinal V from hips to groin,
+ *  strips down the arms and shins, knee caps, wrist and ankle bands; tiny Colossal head on a huge sloping trapezius. */
+const CT = { red: "#c8322c", redS: "#8e1c1a", redD: "#5c0c0c", redL: "#e2574a", ten: "#f4d4cc", tenS: "#d8a8a0", fib: "rgba(70,6,8,0.75)" };
+const CC = 360; const MC = (p: P[]) => mirX(p, CC);
 export const drawWallTitanRef = (g: Ctx, o: WTOpt = {}) => {
   const t = o.t ?? 0, wk = o.walk ?? 0; g.save(); g.lineJoin = "round"; g.lineCap = "round";
-  // legs: long, thick; stride lifts one foot and bends its knee
-  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MT(p)); const ph = wk + (s > 0 ? Math.PI : 0), lift = Math.max(0, Math.sin(ph)) * 70, fwd = Math.cos(ph) * 10;
-    const L2 = (y: number) => y - lift * Math.max(0, (y - 600) / 360); const leg: P[] = M(sm([[106, 560], [198, 560], [202, 620], [196, 690], [182, L2(760)], [190, L2(820)], [184, L2(890)], [172, L2(950)], [128, L2(954)], [118 + fwd, L2(900)], [104, L2(830)], [112, L2(770)], [96, 690], [92, 620]], 5));
-    fillShape(g, leg, TT.mus, 2.4, [[M(sm([[100, 650], [130, 640], [128, 760], [140, 900], [126, 964], [118, 880], [104, 760]], 3)), TT.musS]]);
-    fibres(g, leg, 9);
-    taper(g, M(curve([150, 740 - lift * 0.3], [140, 770 - lift * 0.35], [156, 800 - lift * 0.4])), 3, TT.musD);
-    const foot: P[] = M(sm([[116, 950 - lift], [180, 950 - lift], [190, 990 - lift], [176, 1000 - lift], [104, 1000 - lift], [100, 984 - lift]], 3)); fillShape(g, foot, TT.mus, 2.2, [[M([[100, 990 - lift], [190, 990 - lift], [176, 1000 - lift], [104, 1000 - lift]]), TT.musS]]);
-    for (let k = 0; k < 4; k++) line(g, M([[118 + k * 16, 970 - lift], [116 + k * 16, 998 - lift]]), 1.6, TT.musD); }
-  // torso: massive chest, ribs showing at the sides, abs
-  const torso: P[] = sm([[64, 236], [200, 224], [336, 236], [358, 300], [346, 380], [312, 460], [286, 530], [262, 586], [138, 586], [114, 530], [88, 460], [54, 380], [42, 300]], 5);
-  fillShape(g, torso, TT.mus, 2.6, [[sm([[260, 240], [330, 230], [352, 320], [330, 430], [300, 520], [256, 580], [270, 400]], 4), TT.musS]]);
-  fibres(g, torso, 26, "rgba(80,20,12,0.35)", 1.1);
-  for (const [a, c, b, w] of [[[90, 330], [150, 362], [196, 340], 3], [[204, 340], [250, 362], [310, 330], 3], [[200, 360], [200, 460], [200, 570], 2.4], [[150, 400], [174, 410], [196, 404], 2], [[204, 404], [226, 410], [250, 400], 2], [[156, 450], [176, 460], [196, 454], 2], [[204, 454], [224, 460], [244, 450], 2], [[160, 500], [178, 508], [196, 502], 1.8], [[204, 502], [222, 508], [240, 500], 1.8]] as [P, P, P, number][]) taper(g, curve(a, c, b), w, TT.musD);
-  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MT(p)); for (let k = 0; k < 4; k++) taper(g, M(curve([74, 380 + k * 26], [96, 392 + k * 26], [110, 384 + k * 26])), 2, TT.musD); }
-  // arms hanging straight down, huge deltoids
-  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MT(p)); const sw = Math.sin(wk + (s > 0 ? 0 : Math.PI)) * 6;
-    const arm: P[] = M(sm([[70, 230], [16, 262], [-2, 340], [8 + sw, 430], [4 + sw, 520], [14 + sw, 610], [26 + sw, 660], [60 + sw, 664], [66 + sw, 600], [64 + sw, 520], [74 + sw, 440], [78, 340]], 5));
-    fillShape(g, arm, TT.mus, 2.4, [[M(sm([[20, 260], [6, 360], [10, 480], [14, 600], [24, 660], [34, 660], [30, 480], [28, 360]], 3)), TT.musS]]); fibres(g, arm, 7);
-    fillShape(g, M(sm([[16 + sw, 650], [64 + sw, 650], [70 + sw, 700], [56 + sw, 730], [24 + sw, 730], [12 + sw, 700]], 3)), TT.mus, 2.2, [[M([[16 + sw, 690], [70 + sw, 690], [56 + sw, 730], [24 + sw, 730]]), TT.musS]]); }
-  // the huge trapezius / neck sloping up to a small skull head
-  const trap: P[] = sm([[50, 246], [120, 200], [168, 150], [178, 120], [222, 120], [232, 150], [280, 200], [350, 246], [200, 262]], 4); fillShape(g, trap, TT.mus, 2.6, [[sm([[222, 120], [232, 150], [280, 200], [350, 246], [250, 250]], 3), TT.musS]]);
-  fibres(g, trap, 18, "rgba(80,20,12,0.45)", 1.2); for (const sd of [-1, 1]) taper(g, MT.length ? (sd < 0 ? curve([180, 130], [150, 190], [90, 236]) : mirX(curve([180, 130], [150, 190], [90, 236]), TCX)) : [], 3, TT.musD);
-  // head: the Colossal Titan's skull face from the AoT video (crown plate, brow ridge, cheek strips, lipless teeth)
-  g.save(); g.translate(TCX, 36); g.scale(0.3, 0.3); g.translate(-245, -58); drawColossalRef(g as unknown as CanvasRenderingContext2D, { T: t, jaw: o.jaw ?? 0.1, shoulders: false, glow: 0.3 }); g.restore();
+  const mus = (pts: P[], shade: P[] | null, nf: number, ow = 2.2) => { const p = sm(pts, 4); fillShape(g, p, CT.red, ow, shade ? [[sm(shade, 3), CT.redS]] : []); fibres(g, p, nf, CT.fib, 1.1); };
+  const ten = (pts: P[], shade: P[] | null = null) => fillShape(g, sm(pts, 3), CT.ten, 1.8, shade ? [[sm(shade, 2), CT.tenS]] : []);
+  // ---------- LEGS (each leg lifts / bends with the stride)
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MC(p)); const ph = wk + (s > 0 ? Math.PI : 0), lift = Math.max(0, Math.sin(ph)) * 60, fwd = Math.cos(ph) * 8;
+    const LY = (p: P[]): P[] => p.map(([x, y]) => { const k = Math.max(0, Math.min(1, (y - 400) / 500)); return [x + fwd * k, y - lift * k * (0.6 + 0.4 * k)] as P; });
+    const L = (p: P[]) => M(LY(p));
+    mus(L([[250, 385], [290, 392], [345, 440], [352, 470], [348, 540], [335, 580], [300, 600], [262, 590], [245, 540], [240, 460]]), L([[240, 460], [250, 385], [268, 390], [262, 500], [262, 590], [245, 540]]), 14);
+    taper(g, L(curve([290, 400], [300, 480], [296, 570])), 9, CT.ten); taper(g, L(curve([290, 400], [300, 480], [296, 570])), 2, CT.tenS);
+    for (const [a1, c, b1] of [[[262, 520], [274, 560], [270, 586]], [[330, 520], [322, 560], [330, 580]]] as [P, P, P][]) taper(g, L(curve(a1, c, b1)), 2.4, CT.redD);
+    mus(L([[255, 606], [275, 636], [310, 642], [334, 620], [340, 680], [332, 760], [326, 830], [258, 832], [250, 760], [244, 680]]), L([[244, 680], [255, 606], [272, 636], [268, 760], [262, 832], [250, 760]]), 12);
+    ten(L([[296, 640], [312, 640], [316, 720], [310, 820], [300, 820], [298, 720]]));
+    ten(L([[266, 566], [304, 572], [332, 580], [336, 618], [312, 646], [278, 638], [264, 606]]), L([[304, 572], [332, 580], [336, 618], [312, 646], [316, 600]]));
+    ten(L([[254, 816], [330, 816], [334, 848], [250, 848]]), L([[300, 816], [330, 816], [334, 848], [300, 848]]));
+    mus(L([[250, 846], [332, 846], [338, 878], [332, 900], [244, 900], [238, 878]]), L([[300, 846], [332, 846], [338, 878], [332, 900], [300, 900]]), 6);
+    for (let k = 1; k < 5; k++) line(g, L([[246 + k * 18, 870], [246 + k * 18, 899]]), 1.8, CT.redD); }
+  // ---------- TORSO
+  mus([[258, 200], [300, 214], [322, 210], [322, 342], [300, 382], [255, 382], [246, 300]], [[246, 300], [258, 200], [276, 210], [270, 382], [255, 382]], 0);
+  mus(MC([[258, 200], [300, 214], [322, 210], [322, 342], [300, 382], [255, 382], [246, 300]]), MC([[300, 214], [322, 210], [322, 342], [300, 382], [290, 300]]), 0);
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MC(p)); for (let k = 0; k < 6; k++) taper(g, M(curve([252, 226 + k * 24], [280, 236 + k * 24], [316, 228 + k * 24])), 2.2, CT.redD); } // serratus / oblique ribs
+  mus([[322, 340], [398, 340], [394, 410], [372, 442], [348, 442], [326, 410]], [[360, 340], [398, 340], [394, 410], [372, 442], [360, 442]], 10);
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MC(p)); for (let r = 0; r < 4; r++) { const y0 = 206 + r * 33; mus(M([[318, y0], [356, y0 + 2], [356, y0 + 30], [320, y0 + 30], [314, y0 + 14]]), M([[318, y0 + 18], [356, y0 + 20], [356, y0 + 30], [320, y0 + 30]]), 3, 2); } }
+  ten([[356, 140], [364, 140], [364, 440], [356, 440]]);                                                                    // linea alba
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MC(p)); ten(M([[252, 376], [290, 384], [340, 430], [360, 446], [360, 456], [332, 440], [282, 398], [248, 390]])); } // inguinal V
+  // pecs + sternum diamond
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MC(p)); mus(M([[262, 128], [358, 138], [358, 206], [300, 216], [264, 202], [252, 166]]), M([[262, 186], [300, 200], [358, 196], [358, 206], [300, 216], [264, 202]]), 12, 2.4);
+    taper(g, M(curve([270, 170], [310, 186], [350, 180])), 2.4, CT.redD); }
+  ten([[360, 120], [384, 132], [376, 146], [360, 156], [344, 146], [336, 132]]);
+  // ---------- ARMS (deltoid, upper arm, forearm, wrist band, hand) — swing slightly with the stride
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MC(p)); const sw = Math.sin(wk + (s > 0 ? 0 : Math.PI)) * 8;
+    const A = (p: P[]) => M(p.map(([x, y]) => [x + sw * Math.max(0, (y - 140) / 440), y] as P));
+    mus(A([[210, 210], [202, 280], [204, 350], [214, 382], [240, 376], [248, 300], [250, 236], [228, 246]]), A([[210, 210], [202, 280], [204, 350], [214, 382], [222, 380], [218, 280]]), 8);
+    taper(g, A(curve([236, 250], [238, 310], [230, 372])), 7, CT.ten);
+    mus(A([[212, 370], [206, 420], [208, 488], [238, 488], [244, 420], [240, 374]]), A([[212, 370], [206, 420], [208, 488], [218, 488], [218, 420]]), 7);
+    ten(A([[206, 484], [240, 484], [241, 498], [206, 498]]));
+    mus(A([[208, 496], [240, 496], [246, 540], [240, 578], [222, 582], [210, 560], [204, 530]]), A([[222, 496], [240, 496], [246, 540], [240, 578], [228, 580]]), 0);
+    for (let k = 0; k < 3; k++) line(g, A([[214 + k * 8, 548], [214 + k * 8, 576]]), 1.4, CT.redD);
+    mus(M([[262, 118], [236, 120], [214, 136], [203, 174], [206, 222], [226, 252], [250, 232], [262, 184]]), M([[203, 174], [214, 136], [226, 160], [226, 252], [206, 222]]), 10, 2.6); }
+  // ---------- NECK / TRAPEZIUS sloping from the tiny head out to the shoulders
+  mus([[344, 46], [376, 46], [384, 86], [430, 106], [494, 122], [440, 128], [360, 132], [280, 128], [226, 122], [290, 106], [336, 86]], [[376, 46], [384, 86], [430, 106], [494, 122], [440, 128], [380, 128], [372, 80]], 18, 2.4);
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MC(p)); ten(M([[346, 60], [354, 60], [356, 126], [344, 126]])); }   // neck tendons
+  // ---------- HEAD: the Colossal Titan's skull face (AoT video asset) scaled to the reference
+  g.save(); g.translate(CC, 8); g.scale(0.165, 0.165); g.translate(-245, -58); drawColossalRef(g as unknown as CanvasRenderingContext2D, { T: t, jaw: o.jaw ?? 0.1, shoulders: false, glow: 0.3 }); g.restore();
   // steam rising off the hot muscle
-  const st = o.steam ?? 0.5; if (st > 0) for (let i = 0; i < 10; i++) { const u = (t * 0.4 + i / 10) % 1, x = 60 + rnd(i, 1) * 280 + Math.sin(t + i) * 10, y = 300 - u * 380, r = 24 + 50 * u; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = `rgba(236,232,228,${0.32 * st * (1 - u)})`; g.fill(); }
+  const st = o.steam ?? 0.5; if (st > 0) for (let i = 0; i < 10; i++) { const u = (t * 0.4 + i / 10) % 1, x = 230 + rnd(i, 1) * 260 + Math.sin(t + i) * 10, y = 200 - u * 300, r = 20 + 44 * u; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = `rgba(236,232,228,${0.3 * st * (1 - u)})`; g.fill(); }
   g.restore(); };
+/** s keeps the old meaning: 1000 units = the titan's 60 m height (the ref is 900 tall, so scale by 1000/900) */
 export const drawWallTitan = (g: Ctx, x: number, y: number, s: number, o: WTOpt = {}) => {
-  g.save(); g.translate(x, y); g.scale(s, s); g.translate(-TCX, -1000);
+  g.save(); g.translate(x, y); g.scale(s * 1000 / 900, s * 1000 / 900); g.translate(-CC, -900);
   const cr = o.crumble ?? 0;
-  if (cr > 0) { // shattering: drawn into pieces that drift apart and fade into steam
-    g.globalAlpha = Math.max(0, 1 - cr * 0.9); for (let i = 0; i < 6; i++) { g.save(); g.beginPath(); g.rect(-50, i * 170, 500, 170); g.clip(); g.translate((rnd(i, 3) - 0.5) * 160 * cr, cr * cr * 260 * (1 + i * 0.2)); g.rotate((rnd(i, 4) - 0.5) * 0.5 * cr); drawWallTitanRef(g, o); g.restore(); }
-    g.globalAlpha = 1; for (let i = 0; i < 14; i++) { const x0 = rnd(i, 5) * 400, y0 = rnd(i, 6) * 1000 - cr * 300, r = 60 + 160 * cr; g.beginPath(); g.arc(x0, y0, r, 0, Math.PI * 2); g.fillStyle = `rgba(240,236,232,${0.5 * Math.sin(cr * Math.PI)})`; g.fill(); }
+  if (cr > 0) { g.globalAlpha = Math.max(0, 1 - cr * 0.9); for (let i = 0; i < 6; i++) { g.save(); g.beginPath(); g.rect(100, i * 150, 520, 150); g.clip(); g.translate((rnd(i, 3) - 0.5) * 160 * cr, cr * cr * 240 * (1 + i * 0.2)); g.rotate((rnd(i, 4) - 0.5) * 0.5 * cr); drawWallTitanRef(g, o); g.restore(); }
+    g.globalAlpha = 1; for (let i = 0; i < 14; i++) { const x0 = 200 + rnd(i, 5) * 320, y0 = rnd(i, 6) * 900 - cr * 300, r = 60 + 160 * cr; g.beginPath(); g.arc(x0, y0, r, 0, Math.PI * 2); g.fillStyle = `rgba(240,236,232,${0.5 * Math.sin(cr * Math.PI)})`; g.fill(); }
   } else drawWallTitanRef(g, o);
   g.restore(); };
 
