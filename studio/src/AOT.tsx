@@ -439,3 +439,19 @@ export const AOTVideo: React.FC = () => {
   }, [f]);
   return (<AbsoluteFill style={{ background: "#000" }}><canvas ref={ref} width={W} height={H} /></AbsoluteFill>);
 };
+
+// ---------------- thumbnail: the Colossal over the wall, you frozen in the street, big title
+export const AOTThumb: React.FC = () => {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const g = ref.current!.getContext("2d")! as G; const T = 13.6;
+    streetSet(g, W, H, { light: "day", camY: 1.7, pitch: -0.42, camZ: -2, wallZ: 60, gate: 0, t: T, behindWall: (gg, c) => { colossalOverWall(gg, c, 60, T, 1, { jaw: 0.2 }); } });
+    you(g, 250, 1880, 1.15, { t: 0.7, shock: 1, mouth: 0.5, brow: 0.9, look: 0.5 });
+    const vg = g.createLinearGradient(0, 1150, 0, H); vg.addColorStop(0, "rgba(10,5,10,0)"); vg.addColorStop(1, "rgba(10,5,10,0.7)"); g.fillStyle = vg; g.fillRect(0, 1150, W, H - 1150);
+    stamp(g, "CAN YOU", 600, 1400, 1, "#f4ead6", -0.05, 110);
+    stamp(g, "SURVIVE", 600, 1540, 1, "#f4ead6", -0.05, 140);
+    stamp(g, "1 DAY?", 600, 1720, 1, "#d8342e", -0.05, 180);
+    vignette(g, 0.35, "#000000");
+  }, []);
+  return <AbsoluteFill><canvas ref={ref} width={W} height={H} style={{ width: "100%", height: "100%" }} /></AbsoluteFill>;
+};
