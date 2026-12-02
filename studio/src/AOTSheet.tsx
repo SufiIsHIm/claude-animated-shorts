@@ -1,19 +1,16 @@
 import React, { useEffect, useRef } from "react";
 import { AbsoluteFill } from "remotion";
-import { hqScene } from "./marineHQ";
+import { drawAkainu } from "./akainu";
 import { drawObito } from "./obito";
-import { kamuiWarp, kamuiEyeGlow, kamuiDimension } from "./kamui";
 
 export const AOTSheet: React.FC = () => {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const g = ref.current!.getContext("2d")!;
-    // 1: HQ wide  2: Obito phasing in with Kamui in the plaza  3: Kamui dimension
-    const tile = (i: number, fn: (gg: CanvasRenderingContext2D) => void) => { const c = new OffscreenCanvas(1080, 1920), cg = c.getContext("2d")! as unknown as CanvasRenderingContext2D; fn(cg); g.drawImage(c, (i % 2) * 540, Math.floor(i / 2) * 960, 540, 960); };
-    tile(0, (gg) => hqScene(gg, 1080, 1920, { t: 0.5, shot: "wide" }));
-    tile(1, (gg) => { hqScene(gg, 1080, 1920, { t: 0.5, shot: "plaza" }); drawObito(gg, 540, 1800, 1.35, { t: 0.5, arms: "out" }); kamuiWarp(gg, 540, 620, 560, 0.75, 0.5); kamuiEyeGlow(gg, 540, 620, 18, 1); });
-    tile(2, (gg) => kamuiDimension(gg, 1080, 1920, { t: 0.5 }));
-    tile(3, (gg) => kamuiDimension(gg, 1080, 1920, { t: 0.5, camY: 6, pitch: 0.22, camZ: -4, yaw: 0.3 }));
+    const g = ref.current!.getContext("2d")!; g.fillStyle = "#3a3a48"; g.fillRect(0, 0, 1080, 1920);
+    drawAkainu(g, 300, 940, 0.85, { t: 0.4, punch: 0.5, punchSide: -1, magma: 1 });
+    drawAkainu(g, 800, 940, 0.85, { t: 0.4, punch: 1, punchSide: -1, magma: 1 });
+    drawObito(g, 300, 1900, 0.9, { t: 0.4, arms: "sign" });
+    drawObito(g, 800, 1900, 0.9, { t: 0.4, arms: "out" });
   }, []);
   return <AbsoluteFill><canvas ref={ref} width={1080} height={1920} style={{ width: "100%", height: "100%" }} /></AbsoluteFill>;
 };

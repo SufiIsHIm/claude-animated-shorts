@@ -16,7 +16,7 @@ const CX = 300;
 const M = (pts: P[]) => mirX(pts, CX);
 export const OBITO_CM = 182, AKAINU_CM = 306;
 
-export type ObOpt = { t?: number; masked?: boolean; crack?: number; arms?: "down" | "out" | "point"; wind?: number; mouth?: number; blink?: number; gunbai?: boolean };
+export type ObOpt = { t?: number; masked?: boolean; crack?: number; arms?: "down" | "out" | "point" | "sign"; wind?: number; mouth?: number; blink?: number; gunbai?: boolean };
 
 /** Sharingan (3 tomoe) or Rinnegan (ripple rings) iris at (x, y), radius r */
 export const eye = (g: Ctx, x: number, y: number, r: number, kind: "sharingan" | "rinnegan", t = 0) => {
@@ -81,6 +81,12 @@ export const drawObitoRef = (g: Ctx, o: ObOpt = {}) => {
       fillShape(g, MM(sm([[10, 470], [60, 420], [98, 404], [76, 480], [30, 560]], 3)), O.lining, 2, [[MM([[30, 470], [98, 404], [98, 560], [30, 560]]), O.liningS]]);
       const hand: P[] = MM(sm([[96, 404], [84, 370], [70, 330], [80, 324], [92, 356], [96, 320], [106, 318], [106, 352], [114, 322], [124, 324], [118, 360], [132, 340], [140, 348], [124, 392], [112, 412]], 3));
       fillShape(g, hand, O.glove, 2, [[MM([[112, 330], [140, 330], [140, 414], [112, 414]]), "#0c0a12"]]);
+    } else if (arms === "sign") {
+      // hands brought together in front of the chest (tiger seal), sleeves folding inward
+      const slv: P[] = MM(sm([[220, 212], [246, 232], [262, 290], [286, 330], [292, 360], [262, 372], [230, 350], [196, 300], [184, 260]], 4));
+      fillShape(g, slv, O.robe, 2.6, [[MM(sm([[196, 300], [230, 350], [262, 372], [240, 380], [200, 340]], 3)), O.robeS]]);
+      fillShape(g, MM(sm([[248, 352], [292, 344], [296, 372], [256, 380]], 2)), O.lining, 1.6);
+      if (s > 0) { const hs: P[] = sm([[284, 300], [316, 300], [320, 344], [300, 356], [280, 344]], 3); fillShape(g, hs, O.glove, 2); for (const x of [292, 300, 308]) line(g, [[x, 304], [x, 330]], 1.2, O.gloveL); }
     } else {
       const slv: P[] = MM(sm([[206, 216], [240, 230], [226, 330], [210, 440], [204, 520], [122, 540], [112, 500], [134, 380], [166, 270]], 5));
       fillShape(g, slv, O.robe, 2.6, [[MM(sm([[166, 270], [190, 300], [170, 440], [146, 532], [122, 540], [112, 500], [134, 380]], 3)), O.robeS]]);

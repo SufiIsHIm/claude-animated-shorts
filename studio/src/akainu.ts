@@ -19,7 +19,7 @@ const CX = 320;
 const lerpP = (a: number, b: number, t: number) => a + (b - a) * t;
 const M = (pts: P[]) => mirX(pts, CX);
 
-export type AkOpt = { t?: number; magma?: number; wind?: number; scowl?: number; mouth?: number; glow?: number };
+export type AkOpt = { punch?: number; punchSide?: 1 | -1; t?: number; magma?: number; wind?: number; scowl?: number; mouth?: number; glow?: number };
 
 /** Akainu's magma as drawn in the anime: a bright golden-orange glowing mass with a lighter rose-like swirl inside,
  *  soft darker-orange rim and flame-like wisps licking upward; a few heavy drips. */
@@ -79,19 +79,21 @@ export const drawAkainuRef = (g: Ctx, o: AkOpt = {}) => {
   for (const [bx, by] of [[252, 215], [258, 280], [396, 280], [262, 362], [382, 362]] as P[]) { dot(g, bx, by, 6.6, K.gold, 1.4); dot(g, bx - 1.6, by - 1.8, 2.2, K.goldL); g.beginPath(); g.arc(bx, by, 6.6, 0.3, 1.6); g.strokeStyle = K.goldS; g.lineWidth = 1.4; g.stroke(); }
 
   // ================= ARMS: dark-red sleeves, red cuff band, black gloved fists =================
-  for (const s of [-1, 1]) {
+  const pk = o.punch ?? 0, pside = o.punchSide ?? -1;
+  const drawArm = (s: number, magmaK: number) => {
     const MM = (p: P[]) => (s < 0 ? p : M(p));
     const sleeve: P[] = MM(sm([[200, 176], [238, 182], [222, 300], [196, 420], [174, 470], [124, 466], [140, 410], [160, 300], [176, 220]], 4));
-    const isMagma = s > 0 && mg > 0;
+    const isMagma = magmaK > 0;
     fillShape(g, sleeve, K.suit, 2.2, [[MM(sm([[124, 466], [150, 460], [180, 330], [176, 220], [160, 300], [140, 410]], 3)), K.suitS]]);
     for (const [a, c, b] of [[[200, 300], [190, 340], [192, 380]], [[180, 400], [168, 430], [170, 450]]] as [P, P, P][]) taper(g, MM(curve(a, c, b)), 1.4, K.suitS);
     fillShape(g, MM(sm([[122, 456], [176, 462], [174, 476], [120, 472]], 2)), K.cuff, 1.6);
     const fist: P[] = MM(sm([[126, 472], [176, 476], [190, 500], [186, 534], [160, 544], [134, 538], [122, 510]], 4));
-    if (isMagma) { g.save(); g.globalAlpha = 1 - mg; fillShape(g, fist, K.glove, 2); g.restore(); g.save(); g.globalAlpha = mg; magmaBlob(g, MM(sm([[114, 462], [182, 466], [200, 500], [194, 546], [160, 560], [124, 552], [108, 512]], 4)), t, mg); g.restore(); }
+    if (isMagma) { g.save(); g.globalAlpha = 1 - magmaK; fillShape(g, fist, K.glove, 2); g.restore(); g.save(); g.globalAlpha = magmaK; magmaBlob(g, MM(sm([[114, 462], [182, 466], [200, 500], [194, 546], [160, 560], [124, 552], [108, 512]], 4)), t, magmaK); g.restore(); }
     else { fillShape(g, fist, K.glove, 2, [[MM(sm([[156, 476], [190, 500], [186, 534], [160, 544]], 3)), "#0e0c14"]]);
       for (const y of [500, 512, 524]) taper(g, MM(curve([136, y], [150, y + 2], [166, y])), 1.2, K.gloveL);
       taper(g, MM(curve([130, 484], [150, 480], [170, 486])), 1.6, K.gloveL); }
-  }
+  };
+  for (const s of [-1, 1]) { if (pk > 0 && s === pside) continue; drawArm(s, s > 0 ? mg : 0); }
 
   // ================= THE COAT (front): shoulders, cape-like fronts with gold buttons, red cuffs, epaulettes =================
   for (const s of [-1, 1]) {
@@ -117,6 +119,7 @@ export const drawAkainuRef = (g: Ctx, o: AkOpt = {}) => {
       taper(g, cord, 6.2, INK); taper(g, cord, 4.4, k % 3 ? K.fringe : K.fringeS); }
     fillShape(g, plate, K.gold, 2, [[MM(sm([[94, 236], [154, 204], [236, 164], [236, 172], [108, 248]], 2)), K.goldS], [MM(sm([[130, 196], [200, 156], [206, 160], [136, 202]], 2)), K.goldL]]);
   }
+  if (pk > 0) { const sx = pside < 0 ? 214 : 426, sy = 190; g.save(); g.translate(sx, sy); g.rotate(pside * (-1.45 * pk)); g.translate(-sx, -sy); drawArm(pside, Math.max(mg, pk)); g.restore(); }
   // tall stand-up coat collar rising beside the face (white outside, grey shaded inside)
   for (const s2 of [-1, 1]) { const MM = (p: P[]) => (s2 < 0 ? p : M(p));
     const col: P[] = MM(sm([[232, 172], [236, 104], [246, 74], [264, 64], [282, 74], [288, 104], [286, 150], [270, 168]], 4));
