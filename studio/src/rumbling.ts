@@ -7,6 +7,7 @@
 //  • drawDragon: the Azure Dragon (Uo Uo no Mi, Model: Seiryu) along any path: blue-scaled serpent body, golden belly plates,
 //    black flame-like mane along the back, clawed legs, horned head with whiskers, open jaws (+ Bolo Breath glow).
 import { P, Ctx, INK, sm, fillShape, taper, curve, line, mirX, dot, rnd } from "./ink";
+import { drawColossalRef } from "./colossal";
 
 const TT = { mus: "#b4503a", musS: "#7a2a1e", musD: "#4e160e", musL: "#e0866a", fib: "rgba(80,20,12,0.55)", bone: "#efe2c8", boneS: "#b8a888", teeth: "#f4eedc", eye: "#f2e6c8" };
 const TCX = 200; const MT = (p: P[]) => mirX(p, TCX);
@@ -28,7 +29,7 @@ export const drawWallTitanRef = (g: Ctx, o: WTOpt = {}) => {
     const foot: P[] = M(sm([[116, 950 - lift], [180, 950 - lift], [190, 990 - lift], [176, 1000 - lift], [104, 1000 - lift], [100, 984 - lift]], 3)); fillShape(g, foot, TT.mus, 2.2, [[M([[100, 990 - lift], [190, 990 - lift], [176, 1000 - lift], [104, 1000 - lift]]), TT.musS]]);
     for (let k = 0; k < 4; k++) line(g, M([[118 + k * 16, 970 - lift], [116 + k * 16, 998 - lift]]), 1.6, TT.musD); }
   // torso: massive chest, ribs showing at the sides, abs
-  const torso: P[] = sm([[70, 230], [330, 230], [352, 320], [330, 430], [300, 520], [256, 580], [144, 580], [100, 520], [70, 430], [48, 320]], 5);
+  const torso: P[] = sm([[64, 236], [200, 224], [336, 236], [358, 300], [346, 380], [312, 460], [286, 530], [262, 586], [138, 586], [114, 530], [88, 460], [54, 380], [42, 300]], 5);
   fillShape(g, torso, TT.mus, 2.6, [[sm([[260, 240], [330, 230], [352, 320], [330, 430], [300, 520], [256, 580], [270, 400]], 4), TT.musS]]);
   fibres(g, torso, 26, "rgba(80,20,12,0.35)", 1.1);
   for (const [a, c, b, w] of [[[90, 330], [150, 362], [196, 340], 3], [[204, 340], [250, 362], [310, 330], 3], [[200, 360], [200, 460], [200, 570], 2.4], [[150, 400], [174, 410], [196, 404], 2], [[204, 404], [226, 410], [250, 400], 2], [[156, 450], [176, 460], [196, 454], 2], [[204, 454], [224, 460], [244, 450], 2], [[160, 500], [178, 508], [196, 502], 1.8], [[204, 502], [222, 508], [240, 500], 1.8]] as [P, P, P, number][]) taper(g, curve(a, c, b), w, TT.musD);
@@ -41,16 +42,8 @@ export const drawWallTitanRef = (g: Ctx, o: WTOpt = {}) => {
   // the huge trapezius / neck sloping up to a small skull head
   fillShape(g, sm([[60, 236], [140, 170], [170, 110], [230, 110], [260, 170], [340, 236], [200, 250]], 4), TT.mus, 2.6, [[sm([[230, 110], [260, 170], [340, 236], [250, 240]], 3), TT.musS]]);
   fibres(g, sm([[60, 236], [140, 170], [170, 110], [230, 110], [260, 170], [340, 236], [200, 250]], 4), 16, "rgba(80,20,12,0.45)", 1.2);
-  const head: P[] = sm([[164, 20], [236, 20], [250, 60], [244, 110], [222, 140], [178, 140], [156, 110], [150, 60]], 5);
-  fillShape(g, head, TT.mus, 2.4, [[sm([[216, 22], [236, 20], [250, 60], [244, 110], [222, 140], [214, 80]], 3), TT.musS]]);
-  fibres(g, sm([[150, 60], [164, 20], [236, 20], [250, 60], [244, 110], [222, 140], [178, 140], [156, 110]], 4), 10, "rgba(80,20,12,0.35)", 1);
-  // skull face: deep sockets with small pale eyes, nasal cavity, lipless jaws of teeth
-  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MT(p)); fillShape(g, M(sm([[166, 62], [194, 60], [196, 82], [168, 84]], 3)), TT.musD, 1.6); g.beginPath(); const [[ex, ey]] = M([[182, 72]]); g.arc(ex, ey, 5, 0, Math.PI * 2); g.fillStyle = TT.eye; g.fill(); dot(g, ex, ey, 2, INK); }
-  fillShape(g, [[194, 92], [206, 92], [204, 104], [196, 104]], TT.musD, 1.2);
-  const jw = (o.jaw ?? 0.1) * 14;
-  fillShape(g, sm([[172, 110], [228, 110], [226, 130 + jw], [174, 130 + jw]], 2), "#2a0a06", 1.6);
-  for (let k = 0; k < 9; k++) { const x = 174 + k * 6; fillShape(g, [[x, 110], [x + 6, 110], [x + 5, 119], [x + 1, 119]], TT.teeth, 0.8); fillShape(g, [[x, 130 + jw], [x + 6, 130 + jw], [x + 5, 121 + jw], [x + 1, 121 + jw]], TT.teeth, 0.8); }
-  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MT(p)); for (let k = 0; k < 4; k++) taper(g, M(curve([158 + k * 3, 90 + k * 8], [166 + k * 3, 104 + k * 8], [172, 116 + k * 6])), 1.4, TT.musD); }
+  // head: the Colossal Titan's skull face from the AoT video (crown plate, brow ridge, cheek strips, lipless teeth)
+  g.save(); g.translate(TCX, 14); g.scale(0.31, 0.31); g.translate(-245, -58); drawColossalRef(g as unknown as CanvasRenderingContext2D, { T: t, jaw: o.jaw ?? 0.1, shoulders: false, glow: 0.3 }); g.restore();
   // steam rising off the hot muscle
   const st = o.steam ?? 0.5; if (st > 0) for (let i = 0; i < 10; i++) { const u = (t * 0.4 + i / 10) % 1, x = 60 + rnd(i, 1) * 280 + Math.sin(t + i) * 10, y = 300 - u * 380, r = 24 + 50 * u; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = `rgba(236,232,228,${0.32 * st * (1 - u)})`; g.fill(); }
   g.restore(); };
@@ -63,70 +56,142 @@ export const drawWallTitan = (g: Ctx, x: number, y: number, s: number, o: WTOpt 
   } else drawWallTitanRef(g, o);
   g.restore(); };
 
-// ------------------------------------------------------------------ the Founding Titan (Rumbling form)
+// ------------------------------------------------------------------ the Founding Titan (Rumbling form), from founding_cage.png (825×413 → 825×700)
+// A colossal ribcage seen from below: a bowl of horizontal rib bands either side of a central spine, long skeletal arms reaching
+// out from the top corners, and — hanging beneath the cage — the head: a long curtain of straight black hair, two glowing green eyes.
+const FB = { bone: "#d8cbb4", boneS: "#9a8a78", boneD: "#5a4c44", boneL: "#f2e8d6", hair: "#221c22", hairS: "#120e12", hairL: "#4a4048", arm: "#c8a27a", armS: "#8a6a4a" };
 export const drawFoundingRef = (g: Ctx, o: { t?: number; crack?: number; eyes?: number } = {}) => {
   const t = o.t ?? 0, ck = o.crack ?? 0; g.save(); g.lineJoin = "round"; g.lineCap = "round";
-  // thin skeletal legs (columns) down to the ground
-  for (const x of [250, 750]) { line(g, [[x, 380], [x - 20, 540], [x + 10, 700]], 26, INK); line(g, [[x, 380], [x - 20, 540], [x + 10, 700]], 20, TT.bone); dot(g, x - 20, 540, 18, TT.bone, 2); }
-  // the giant ribcage dome: ribs arching from the spine down and out, back ribs darker
-  const spineY = 40;
-  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 26; i++) { const u = i / 25, sx = 120 + u * 760, back = pass === 0;
-    const sp = (back ? 0.75 : 1) * (240 + 60 * Math.sin(u * Math.PI)), ey = 420 + 60 * Math.sin(u * Math.PI);
-    for (const s of [-1, 1]) { if (back && s > 0) continue; const rib = curve([sx, spineY + 10], [sx + s * sp * 0.15 + (u - 0.5) * 120, spineY - 20 + (back ? 30 : 0)], [sx + (u - 0.5) * 300 + s * 10, ey - (back ? 60 : 0)], 16);
-      taper(g, rib, back ? 9 : 13, INK); taper(g, rib, back ? 6 : 9, back ? TT.boneS : TT.bone); } }
-  // the spine running along the top
-  for (let i = 0; i < 30; i++) { const x = 100 + i * 28; dot(g, x, spineY + Math.sin(i * 0.4) * 2, 13, TT.bone, 2); line(g, [[x, spineY - 14], [x + 4, spineY - 26]], 6, TT.boneS); }
-  // the long dark hanging head: hair falling in sheets, green eyes glowing
-  const hx = 500, hy0 = 120, hy1 = 560;
-  fillShape(g, sm([[440, hy0], [560, hy0], [576, 260], [568, 440], [556, hy1], [444, hy1], [432, 440], [424, 260]], 4), "#2a2228", 2.6, [[sm([[500, hy0], [560, hy0], [576, 260], [568, 440], [556, hy1], [500, hy1]], 3), "#1a1418"]]);
-  for (let k = 0; k < 9; k++) taper(g, curve([444 + k * 14, hy0 + 20], [440 + k * 15 + Math.sin(t + k) * 3, 340], [446 + k * 14, hy1 - 10]), 2, "#4a4048");
-  fillShape(g, sm([[464, 240], [536, 240], [540, 300], [500, 330], [460, 300]], 3), "#3a3036", 2);
-  const ey = o.eyes ?? 1; for (const s of [-1, 1]) { const ex = hx + s * 22; const gl = g.createRadialGradient(ex, 270, 0, ex, 270, 26); gl.addColorStop(0, `rgba(120,255,180,${0.8 * ey})`); gl.addColorStop(1, "rgba(60,255,140,0)"); g.fillStyle = gl; g.beginPath(); g.arc(ex, 270, 26, 0, Math.PI * 2); g.fill(); dot(g, ex, 270, 6, "#9affc8"); }
+  // long skeletal arms out of the top corners (humerus → forearm bones), tan, reaching off frame
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : mirX(p, 415)); const a = M([[190, 70], [90, 40], [-60, 10]]), b = M([[180, 96], [80, 72], [-60, 50]]);
+    fillShape(g, [...a, ...b.reverse()], FB.arm, 3, [[M([[180, 90], [80, 66], [-60, 44], [-60, 50], [80, 72], [180, 96]]), FB.armS]]);
+    const k = M([[90, 56]])[0]; dot(g, k[0], k[1], 16, FB.arm, 3); taper(g, M(curve([170, 80], [120, 66], [70, 56])), 2.4, FB.armS); }
+  // the bowl of the cage (back half, dark through the gaps)
+  const bowl: P[] = sm([[150, 40], [240, 0], [590, 0], [680, 40], [700, 110], [660, 190], [560, 248], [415, 262], [270, 248], [170, 190], [130, 110]], 6);
+  fillShape(g, bowl, "rgba(70,56,72,0.55)", 0);
+  // back ribs (seen through the cage): thin dark bands
+  for (let k = 0; k < 8; k++) { const y = 18 + k * 30, w = 240 - Math.pow(k / 7, 2) * 120; for (const s of [-1, 1]) { const rib = curve([415, y - 8], [415 + s * w * 0.7, y - 22], [415 + s * w, y + 26], 14); taper(g, rib, 8, FB.boneD); } }
+  // the spine down the middle: stacked vertebrae with spurs
+  for (let k = 0; k < 9; k++) { const y = 4 + k * 17; fillShape(g, sm([[400, y], [430, y], [436, y + 8], [430, y + 15], [400, y + 15], [394, y + 8]], 2), FB.bone, 2, [[[[415, y], [430, y], [436, y + 8], [430, y + 15], [415, y + 15]], FB.boneS]], FB.boneD); line(g, [[395, y + 8], [384, y + 4]], 3, FB.boneS); line(g, [[435, y + 8], [446, y + 4]], 3, FB.boneS); }
+  // front rib bands: each a thick curved band sweeping from the spine out and round the bowl, lit on top, shaded below
+  for (let k = 0; k < 8; k++) { const y = 26 + k * 28, w = 262 - Math.pow(k / 7, 1.6) * 110, drop = 30 + k * 8;
+    for (const s of [-1, 1]) { const rib = curve([415 + s * 22, y], [415 + s * w * 0.75, y - 16], [415 + s * w, y + drop], 16);
+      taper(g, rib, 17, FB.boneD); taper(g, rib, 13, FB.bone); taper(g, curve([415 + s * 26, y - 3], [415 + s * w * 0.74, y - 19], [415 + s * w * 0.98, y + drop - 6], 12), 4, FB.boneL); } }
+  // the lower rim of the bowl: heavy curved bones closing the cage
+  for (const s of [-1, 1]) { const rim = curve([415, 258], [415 + s * 250, 250], [415 + s * 286, 80], 18); taper(g, rim, 22, FB.boneD); taper(g, rim, 16, FB.bone); taper(g, curve([415, 252], [415 + s * 240, 244], [415 + s * 278, 84], 14), 4, FB.boneL); }
+  // the head hanging beneath: rounded crown, a long curtain of straight black hair, green eyes
+  const hy = 120; fillShape(g, sm([[348, hy + 70], [356, hy + 26], [384, hy + 2], [415, hy - 6], [446, hy + 2], [474, hy + 26], [482, hy + 70], [486, 700], [346, 700]], 5), FB.hair, 3, [[[[415, hy - 6], [460, hy + 6], [482, hy + 40], [486, 700], [430, 700]], FB.hairS]]);
+  for (let k = 0; k < 12; k++) { const x = 356 + k * 11; taper(g, curve([x, hy + 20], [x + Math.sin(t + k) * 3, 400], [x + Math.sin(t * 0.7 + k) * 4, 700]), 1.6, FB.hairL); }
+  // the face just visible between the strands: dark sockets, teeth at the cheeks
+  fillShape(g, sm([[388, 220], [442, 220], [452, 300], [436, 330], [394, 330], [378, 300]], 3), "#4a4048", 0);
+  for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const x = 415 + s * (18 + k * 3), y = 286 + k * 7; fillShape(g, [[x - 3, y], [x + 3, y], [x + 2, y + 6], [x - 2, y + 6]], "#d8d0c0", 0.8); }
+  const ey = o.eyes ?? 1; for (const s of [-1, 1]) { const ex = 415 + s * 28, eyy = 236; const gl = g.createRadialGradient(ex, eyy, 0, ex, eyy, 26); gl.addColorStop(0, `rgba(140,255,190,${0.9 * ey})`); gl.addColorStop(1, "rgba(60,255,140,0)"); g.fillStyle = gl; g.beginPath(); g.arc(ex, eyy, 26, 0, Math.PI * 2); g.fill(); dot(g, ex, eyy, 5, "#b8ffd8"); }
+  for (let k = 0; k < 6; k++) { const x = 392 + k * 9; taper(g, curve([x, 200], [x + 2, 260], [x - 1, 340]), 3, FB.hair); }
   // cracks spreading down the spine when struck
-  if (ck > 0) { g.strokeStyle = "#140c0a"; g.lineWidth = 7; for (let i = 0; i < 9; i++) { let x = 500 + (rnd(i, 1) - 0.5) * 60, y = spineY; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 8 * ck; j++) { x += (rnd(i * 9 + j, 2) - 0.5) * 70; y += 40 + 20 * rnd(j, i); g.lineTo(x, y); } g.stroke(); } }
+  if (ck > 0) { g.strokeStyle = "#140c0a"; g.lineWidth = 5; for (let i = 0; i < 7; i++) { let x = 415 + (rnd(i, 1) - 0.5) * 30, y = 0; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 10 * ck; j++) { x += (rnd(i * 9 + j, 2) - 0.5) * 60; y += 22 + 10 * rnd(j, i); g.lineTo(x, y); } g.stroke(); } }
   g.restore(); };
-export const drawFounding = (g: Ctx, x: number, y: number, s: number, o: { t?: number; crack?: number; eyes?: number } = {}) => { g.save(); g.translate(x, y); g.scale(s, s); g.translate(-500, -700); drawFoundingRef(g, o); g.restore(); };
+/** Founding Titan at (x, y) = the centre of its hanging head's eyes; s = scale of the 825-wide reference */
+export const drawFounding = (g: Ctx, x: number, y: number, s: number, o: { t?: number; crack?: number; eyes?: number } = {}) => { g.save(); g.translate(x, y); g.scale(s, s); g.translate(-415, -236); drawFoundingRef(g, o); g.restore(); };
+
+/** close-up of the Founding Titan's face (founding_head1.png, 600×375): pointed ears, a curtain of black hair parted in the
+ *  middle, glowing green eyes in dark sockets, a long pale nose, torn cheeks baring rows of teeth, open dark mouth */
+export const drawFoundingFaceRef = (g: Ctx, o: { t?: number; eyes?: number; mouth?: number } = {}) => {
+  const t = o.t ?? 0, ey = o.eyes ?? 1, mo = o.mouth ?? 0.5; g.save(); g.lineJoin = "round"; g.lineCap = "round";
+  const sk = "#bcb2a4", skS = "#857a6e", skD = "#4e463e";
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : mirX(p, 300)); fillShape(g, M(sm([[150, 70], [86, 4], [104, 10], [170, 40]], 2)), sk, 2.6, [[M([[150, 70], [86, 4], [120, 30]]), skS]]); }
+  fillShape(g, sm([[140, 30], [300, 0], [460, 30], [480, 375], [120, 375]], 4), FB.hair, 2.6); // hair mass behind
+  const face: P[] = sm([[232, 40], [368, 40], [384, 120], [380, 230], [350, 330], [300, 362], [250, 330], [220, 230], [216, 120]], 5);
+  fillShape(g, face, sk, 2.6, [[sm([[300, 40], [368, 40], [384, 120], [380, 230], [350, 330], [300, 362], [320, 200]], 4), skS]]);
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : mirX(p, 300));
+    fillShape(g, M(sm([[222, 96], [286, 92], [282, 140], [232, 142]], 3)), skD, 2); // socket
+    const ex = s < 0 ? 252 : 348; const gl = g.createRadialGradient(ex, 117, 0, ex, 117, 60); gl.addColorStop(0, `rgba(160,255,200,${ey})`); gl.addColorStop(0.3, `rgba(60,240,150,${0.7 * ey})`); gl.addColorStop(1, "rgba(40,220,120,0)"); g.fillStyle = gl; g.beginPath(); g.arc(ex, 117, 60, 0, Math.PI * 2); g.fill(); dot(g, ex, 117, 9, "#e8fff0");
+    // torn cheek with rows of teeth
+    fillShape(g, M(sm([[222, 170], [262, 168], [266, 250], [240, 262], [222, 240]], 3)), "#3a1a1a", 2);
+    for (let k = 0; k < 6; k++) { const [[tx, ty]] = M([[228 + (k % 2) * 16, 178 + Math.floor(k / 2) * 26]]); fillShape(g, [[tx, ty], [tx + 14, ty], [tx + 12, ty + 22], [tx + 2, ty + 22]], "#ece4d2", 1.4); } }
+  fillShape(g, sm([[292, 60], [308, 60], [314, 180], [300, 200], [286, 180]], 3), "#d4ccbe", 2, [[[[300, 60], [308, 60], [314, 180], [300, 200]], skS]]);
+  fillShape(g, sm([[268, 230], [332, 230], [336, 250 + 50 * mo], [300, 270 + 60 * mo], [264, 250 + 50 * mo]], 3), "#5a0e10", 2.4, [[[[272, 250], [330, 250], [328, 262 + 50 * mo], [272, 262 + 50 * mo]], "#8a2020"]]);
+  // the hair falls over the face in long straight strands (in front), parted in the middle
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : mirX(p, 300)); fillShape(g, M(sm([[300, 4], [230, 20], [176, 80], [150, 375], [214, 375], [226, 200], [262, 60]], 4)), FB.hair, 2, [[M([[300, 4], [262, 60], [226, 200], [214, 375], [200, 375], [210, 120]]), FB.hairL]]);
+    for (let k = 0; k < 9; k++) { const x0 = 290 - k * 9; taper(g, M(curve([x0, 10], [x0 - 30 - k * 4 + Math.sin(t + k) * 2, 120], [x0 - 50 - k * 6, 375])), 2.2, k % 2 ? FB.hairS : FB.hairL); } }
+  for (let k = 0; k < 5; k++) { const x = 262 + k * 19 + Math.sin(t * 0.8 + k) * 2; taper(g, curve([x, 60], [x + 2, 220], [x - 2, 375]), 3.2, FB.hair); } // loose strands across the face
+  g.restore(); };
+export const drawFoundingFace = (g: Ctx, x: number, y: number, s: number, o: { t?: number; eyes?: number; mouth?: number } = {}) => { g.save(); g.translate(x, y); g.scale(s, s); g.translate(-300, -187); drawFoundingFaceRef(g, o); g.restore(); };
 
 // ------------------------------------------------------------------ Kaido's Azure Dragon
-const DR = { scale: "#2f7fb8", scaleS: "#1c5684", scaleL: "#7cc4e8", belly: "#e6c46a", bellyS: "#b8923a", mane: "#141016", horn: "#d8c49a", hornS: "#a08a5e" };
+const DR = { scale: "#24608e", scaleS: "#143c5e", scaleL: "#8ad2ee", belly: "#d8b46a", bellyS: "#8a6a30", mane: "#0e0c12", horn: "#d2b27a", hornS: "#8a6a3e", ruff: "#9ad8ea", ruffS: "#4a9ab8", face: "#2c6c98", faceL: "#6ab4d8" };
 /** the dragon along path (head first), body width w at the neck. t animates; mouth 0..1 opens the jaws; breath 0..1 charges Bolo Breath */
 export const drawDragon = (g: Ctx, path: P[], w: number, t: number, o: { mouth?: number; breath?: number } = {}) => {
-  const pts = sm(path, 8), n = pts.length; if (n < 3) return; g.save(); g.lineJoin = "round"; g.lineCap = "round";
+  const raw = sm(path, 8); if (raw.length < 3) return;
+  // resample by arc length into evenly spaced points
+  const cum = [0]; for (let i = 1; i < raw.length; i++) cum.push(cum[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+  const TOT = cum[cum.length - 1], n = 90, pts: P[] = []; let j = 0; for (let i = 0; i < n; i++) { const d = (i / (n - 1)) * TOT; while (j < cum.length - 2 && cum[j + 1] < d) j++; const f = (d - cum[j]) / (cum[j + 1] - cum[j] || 1); pts.push([raw[j][0] + (raw[j + 1][0] - raw[j][0]) * f, raw[j][1] + (raw[j + 1][1] - raw[j][1]) * f]); } g.save(); g.lineJoin = "round"; g.lineCap = "round";
   const W = (i: number) => w * (i < n * 0.08 ? 0.75 + 3 * (i / n) : Math.max(0.15, 1 - Math.pow((i - n * 0.08) / (n * 0.92), 1.4) * 0.85));
-  const nrm = (i: number): P => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
+  const nrm = (i: number): P => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; const nx = -dy / l, ny = dx / l; return ny > 0 ? [-nx, -ny] : [nx, ny]; };
   const top: P[] = [], bot: P[] = []; for (let i = 0; i < n; i++) { const [nx, ny] = nrm(i), h = W(i) / 2; top.push([pts[i][0] + nx * h, pts[i][1] + ny * h]); bot.push([pts[i][0] - nx * h, pts[i][1] - ny * h]); }
   // black flame-like mane / dorsal fin along the top
-  for (let i = 6; i < n - 2; i += 2) { const [nx, ny] = nrm(i), h = W(i) * (0.5 + 0.3 * Math.sin(t * 6 + i * 0.7)); g.beginPath(); g.moveTo(top[i][0], top[i][1]); g.quadraticCurveTo(top[i][0] + nx * h * 0.6 - ny * h * 0.3, top[i][1] + ny * h * 0.6 + nx * h * 0.3, top[i + 2][0] + nx * h, top[i + 2][1] + ny * h); g.lineTo(top[Math.min(n - 1, i + 2)][0], top[Math.min(n - 1, i + 2)][1]); g.closePath(); g.fillStyle = DR.mane; g.fill(); }
+  for (let i = 6; i < n - 4; i += 4) { const [nx, ny] = nrm(i), h = W(i) * (0.5 + 0.3 * Math.sin(t * 6 + i * 0.7)); g.beginPath(); g.moveTo(top[i][0], top[i][1]); g.quadraticCurveTo(top[i][0] + nx * h * 0.6 - ny * h * 0.3, top[i][1] + ny * h * 0.6 + nx * h * 0.3, top[i + 4][0] + nx * h, top[i + 4][1] + ny * h); g.lineTo(top[Math.min(n - 1, i + 4)][0], top[Math.min(n - 1, i + 4)][1]); g.closePath(); g.fillStyle = DR.mane; g.fill(); }
   // body: blue scaled back, golden ridged belly
   const body: P[] = [...top, ...bot.reverse()]; bot.reverse();
   fillShape(g, body, DR.scale, Math.max(2, w * 0.03), [], INK);
   g.save(); g.beginPath(); body.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.clip();
   for (let i = 3; i < n - 1; i++) { const [nx, ny] = nrm(i), h = W(i) / 2; // belly band on the lower side
-    const a: P = [pts[i][0] - nx * h * 0.45, pts[i][1] - ny * h * 0.45], b: P = [pts[i][0] - nx * h, pts[i][1] - ny * h];
-    line(g, [a, b], Math.max(3, Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) * 1.2), DR.belly); if (i % 2) line(g, [a, b], Math.max(1, w * 0.02), DR.bellyS); }
-  for (let i = 3; i < n - 1; i++) for (let k = 0; k < 3; k++) { const [nx, ny] = nrm(i), h = W(i) / 2, u = 0.2 + k * 0.28, cx = pts[i][0] + nx * h * u, cy = pts[i][1] + ny * h * u, r = Math.max(2, W(i) * 0.09);
+    const [mx, my] = nrm(i + 1), h2 = W(i + 1) / 2;
+    const q: P[] = [[pts[i][0] - nx * h * 0.4, pts[i][1] - ny * h * 0.4], [pts[i][0] - nx * h * 1.05, pts[i][1] - ny * h * 1.05], [pts[i + 1][0] - mx * h2 * 1.05, pts[i + 1][1] - my * h2 * 1.05], [pts[i + 1][0] - mx * h2 * 0.4, pts[i + 1][1] - my * h2 * 0.4]];
+    g.beginPath(); q.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fillStyle = DR.belly; g.fill(); g.strokeStyle = DR.belly; g.lineWidth = 1; g.stroke();
+    if (i % 3 === 0) line(g, [q[0], q[1]], Math.max(1, w * 0.025), DR.bellyS); }
+  for (let i = 3; i < n - 1; i += 2) for (let k = 0; k < 3; k++) { const [nx, ny] = nrm(i), h = W(i) / 2, u = 0.2 + k * 0.28, cx = pts[i][0] + nx * h * u, cy = pts[i][1] + ny * h * u, r = Math.max(2, W(i) * 0.09);
     g.beginPath(); g.arc(cx, cy, r, Math.atan2(ny, nx) + 0.3, Math.atan2(ny, nx) + Math.PI - 0.3); g.lineWidth = Math.max(1, r * 0.3); g.strokeStyle = DR.scaleS; g.stroke(); g.beginPath(); g.arc(cx, cy, r * 0.55, Math.atan2(ny, nx) + 0.6, Math.atan2(ny, nx) + Math.PI - 0.6); g.lineWidth = Math.max(0.8, r * 0.2); g.strokeStyle = DR.scaleL; g.stroke(); }
   g.restore();
   // four clawed legs
   for (const f of [0.16, 0.24, 0.55, 0.63]) { const i = Math.floor(f * n), [nx, ny] = nrm(i), h = W(i) / 2, base: P = [pts[i][0] - nx * h * 0.8, pts[i][1] - ny * h * 0.8], sw = Math.sin(t * 4 + f * 20) * w * 0.15, knee: P = [base[0] - nx * w * 0.45 + sw, base[1] - ny * w * 0.45 + w * 0.1], paw: P = [knee[0] - nx * w * 0.25 + w * 0.12, knee[1] - ny * w * 0.25 + w * 0.15];
     line(g, [base, knee, paw], w * 0.24, INK); line(g, [base, knee, paw], w * 0.18, DR.scale); for (let k = 0; k < 3; k++) taper(g, curve(paw, [paw[0] + (k - 1) * w * 0.08, paw[1] + w * 0.08], [paw[0] + (k - 1) * w * 0.14, paw[1] + w * 0.16]), w * 0.05, DR.horn); }
-  // head at pts[0], facing away from the body
-  const [hx, hy] = pts[0], dir = Math.atan2(pts[0][1] - pts[3][1], pts[0][0] - pts[3][0]), hw = w * 1.15, mo = o.mouth ?? 0.3;
-  g.save(); g.translate(hx, hy); g.rotate(dir); g.scale(hw / 100, hw / 100);
-  // horns (branching, swept back), long whiskers, mane tufts
-  for (const s of [-1, 1]) { taper(g, curve([-10, s * 26], [-70, s * 50], [-130, s * 40]), 12, INK); taper(g, curve([-10, s * 26], [-70, s * 50], [-130, s * 40]), 8, DR.horn); taper(g, curve([-60, s * 46], [-80, s * 70], [-90, s * 80]), 6, DR.hornS);
-    taper(g, curve([60, s * 14], [20 + Math.sin(t * 3) * 10, s * 90], [-60 + Math.sin(t * 2 + s) * 20, s * 130]), 3, INK); }
-  for (let k = 0; k < 6; k++) { const a = Math.PI * (0.7 + k * 0.12); g.beginPath(); g.moveTo(-20, 0); g.lineTo(-20 + Math.cos(a) * 80, Math.sin(a) * 70 * (k % 2 ? 1 : -1)); g.lineTo(-40, 0); g.fillStyle = DR.mane; g.fill(); }
-  // upper head + snout
-  fillShape(g, sm([[-30, -34], [20, -40], [70, -26], [96, -12], [100, -2], [60, 0], [0, 6], [-34, 10]], 3), DR.scale, 3, [[sm([[-30, -34], [20, -40], [70, -26], [96, -12], [60, -14], [0, -24]], 2), DR.scaleL]]);
-  // lower jaw (opens), teeth, tongue glow
-  g.save(); g.translate(-20, 6); g.rotate(mo * 0.5); fillShape(g, sm([[-14, 0], [40, 0], [96, 8], [90, 22], [40, 26], [-14, 22]], 3), DR.scale, 3, [[[[-14, 14], [90, 14], [90, 22], [-14, 22]], DR.belly]]); for (let k = 0; k < 6; k++) { g.beginPath(); g.moveTo(20 + k * 12, 2); g.lineTo(26 + k * 12, -8); g.lineTo(32 + k * 12, 2); g.fillStyle = "#f8f4e8"; g.fill(); } g.restore();
-  for (let k = 0; k < 6; k++) { g.beginPath(); g.moveTo(20 + k * 12, 0); g.lineTo(26 + k * 12, 10); g.lineTo(32 + k * 12, 0); g.fillStyle = "#f8f4e8"; g.fill(); }
-  // eye: fierce, glowing
-  fillShape(g, sm([[24, -26], [44, -28], [48, -20], [28, -18]], 2), "#fff2a0", 2); dot(g, 38, -23, 3, INK); taper(g, curve([18, -34], [36, -38], [54, -30]), 4, INK);
-  dot(g, 92, -10, 3, INK);
-  const br = o.breath ?? 0; if (br > 0) { const gl = g.createRadialGradient(100, 10, 0, 100, 10, 80); gl.addColorStop(0, `rgba(255,250,220,${br})`); gl.addColorStop(0.4, `rgba(255,170,60,${0.8 * br})`); gl.addColorStop(1, "rgba(255,90,20,0)"); g.fillStyle = gl; g.beginPath(); g.arc(100, 10, 80, 0, Math.PI * 2); g.fill(); }
-  g.restore(); g.restore(); };
+  // head at pts[0], facing along the direction of travel (profile)
+  const [hx, hy] = pts[0], dir = Math.atan2(pts[0][1] - pts[3][1], pts[0][0] - pts[3][0]), hw = w * 1.2, mo = o.mouth ?? 0.3;
+  g.save(); g.translate(hx, hy); g.rotate(dir); if (Math.cos(dir) < 0) g.scale(1, -1); g.scale(hw / 100, hw / 100);
+  dragonHeadSide(g, t, mo, o.breath ?? 0); g.restore(); g.restore(); };
+
+/** profile head (snout toward +x, origin at the back of the skull), 100 units ≈ body width */
+const dragonHeadSide = (g: Ctx, t: number, mo: number, br: number) => {
+  // horns: long, tan, swept back, with a forward branch near the base
+  for (const [dy, k] of [[-30, 1], [-22, 0.8]] as [number, number][]) { const h = curve([4, dy], [-60, dy - 34 * k], [-150 * k, dy - 30 * k], 14); taper(g, h, 15 * k, INK); taper(g, h, 11 * k, DR.horn); taper(g, curve([-2, dy - 4], [-50, dy - 34 * k], [-140 * k, dy - 30 * k]), 3 * k, "#f4e2b4"); const br2 = curve([-56 * k, dy - 30 * k], [-50 * k, dy - 60 * k], [-36 * k, dy - 78 * k], 8); taper(g, br2, 8 * k, INK); taper(g, br2, 5 * k, DR.horn); }
+  // mane: black flame tufts behind the head + pale teal ruff round the jaw
+  for (let k = 0; k < 7; k++) { const a = Math.PI * (0.55 + k * 0.13), r = 70 + 20 * Math.sin(t * 5 + k); g.beginPath(); g.moveTo(-6, 0); g.quadraticCurveTo(-6 + Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.7, -6 + Math.cos(a) * r, Math.sin(a) * r); g.lineTo(-26, 0); g.fillStyle = DR.mane; g.fill(); }
+  for (let k = 0; k < 9; k++) { const a = Math.PI * (0.25 + k * 0.1); fillShape(g, [[0, 6], [Math.cos(a) * 46, 10 + Math.sin(a) * 40], [10, 14]], k % 2 ? DR.ruff : DR.ruffS, 1.2); }
+  // whiskers: long, sweeping back and down, waving
+  for (const s of [-1, 1]) { const wk = curve([82, 2], [40 + Math.sin(t * 3 + s) * 10, s * 60 + 20], [-90 + Math.sin(t * 2 + s) * 26, s * 90 + 50], 18); taper(g, wk, 4, INK); taper(g, wk, 2.4, DR.horn); }
+  // upper head: brow ridge, long snout, nostril; scaled, lit on top
+  fillShape(g, sm([[-14, -30], [20, -42], [52, -36], [80, -24], [104, -14], [112, -4], [100, 2], [60, 2], [10, 6], [-16, 8]], 3), DR.face, 3, [[sm([[-14, -30], [20, -42], [52, -36], [80, -24], [104, -14], [70, -16], [30, -24]], 2), DR.faceL]], INK);
+  for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(10 + k * 16, -18, 6, 0.2, Math.PI - 0.2); g.lineWidth = 1.6; g.strokeStyle = DR.scaleS; g.stroke(); }
+  taper(g, curve([16, -40], [40, -50], [64, -34]), 6, INK); fillShape(g, sm([[96, -14], [104, -12], [100, -6]], 2), INK, 0);
+  // the eye: fierce, glowing red-orange under the brow
+  fillShape(g, sm([[34, -32], [54, -34], [58, -26], [38, -24]], 2), "#ffcf4a", 2); dot(g, 48, -29, 3.2, "#8a0a0a");
+  // jaws: lower jaw hinges open; ivory fangs top and bottom; glowing throat when charging
+  g.save(); g.translate(-6, 8); g.rotate(mo * 0.55); fillShape(g, sm([[0, -2], [50, 0], [100, 6], [94, 20], [44, 24], [0, 20]], 3), DR.face, 3, [[[[0, 12], [94, 12], [94, 20], [0, 20]], DR.belly]], INK);
+  for (let k = 0; k < 7; k++) { g.beginPath(); g.moveTo(22 + k * 11, 0); g.lineTo(27 + k * 11, -11); g.lineTo(32 + k * 11, 0); g.fillStyle = "#f8f2de"; g.fill(); g.lineWidth = 1; g.strokeStyle = INK; g.stroke(); } g.restore();
+  for (let k = 0; k < 7; k++) { g.beginPath(); g.moveTo(18 + k * 12, 2); g.lineTo(24 + k * 12, 14); g.lineTo(30 + k * 12, 2); g.fillStyle = "#f8f2de"; g.fill(); g.lineWidth = 1; g.strokeStyle = INK; g.stroke(); }
+  if (mo > 0.2) { const gl = g.createRadialGradient(40, 14, 0, 40, 14, 40); gl.addColorStop(0, `rgba(255,${br > 0 ? 220 : 90},${br > 0 ? 120 : 60},${0.5 + 0.5 * br})`); gl.addColorStop(1, "rgba(120,20,20,0)"); g.fillStyle = gl; g.beginPath(); g.arc(40, 14, 40, 0, Math.PI * 2); g.fill(); }
+  if (br > 0) { const fb = g.createRadialGradient(110, 12, 0, 110, 12, 70 * br); fb.addColorStop(0, "rgba(255,255,230,1)"); fb.addColorStop(0.35, "rgba(255,200,60,0.95)"); fb.addColorStop(1, "rgba(255,90,20,0)"); g.fillStyle = fb; g.beginPath(); g.arc(110, 12, 70 * br, 0, Math.PI * 2); g.fill(); }
+};
+
+/** front view of the dragon's head (kaido_dragon.png / Bolo Breath ref): tall branching horns, whiskers sweeping out sideways,
+ *  a spiky pale-teal ruff framing the face, open jaws with a fireball charging in the mouth. Origin = centre of the face, size ≈ 200 */
+export const dragonHeadFront = (g: Ctx, x: number, y: number, s: number, t: number, o: { mouth?: number; breath?: number } = {}) => {
+  const mo = o.mouth ?? 0.6, br = o.breath ?? 0; g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = "round"; g.lineCap = "round";
+  for (const sd of [-1, 1]) { // horns
+    const h = curve([sd * 26, -60], [sd * 40, -150], [sd * 24, -250], 14); taper(g, h, 22, INK); taper(g, h, 16, DR.horn); taper(g, curve([sd * 22, -64], [sd * 34, -150], [sd * 20, -246]), 4, "#f4e2b4");
+    for (const [y0, L] of [[-120, 46], [-170, 40], [-210, 30]] as [number, number][]) { const b = curve([sd * 36, y0], [sd * (36 + L * 0.6), y0 - 10], [sd * (36 + L), y0 - 34], 8); taper(g, b, 10, INK); taper(g, b, 7, DR.horn); }
+    const wk = curve([sd * 40, 20], [sd * 140, -10 + Math.sin(t * 3) * 8], [sd * 220, 40 + Math.sin(t * 2 + sd) * 16], 18); taper(g, wk, 6, INK); taper(g, wk, 4, DR.horn); }
+  // ruff: spiky pale-teal fringe all round the face
+  for (let k = 0; k < 22; k++) { const a = (k / 22) * Math.PI * 2, r0 = 70, r1 = 112 + 10 * Math.sin(t * 6 + k); fillShape(g, [[Math.cos(a - 0.12) * r0, Math.sin(a - 0.12) * r0 * 1.1], [Math.cos(a) * r1, Math.sin(a) * r1 * 1.1], [Math.cos(a + 0.12) * r0, Math.sin(a + 0.12) * r0 * 1.1]], k % 2 ? DR.ruff : DR.ruffS, 1.4); }
+  // face: brow, snout, nostrils
+  fillShape(g, sm([[-62, -50], [0, -70], [62, -50], [70, 0], [44, 50], [0, 66], [-44, 50], [-70, 0]], 4), DR.face, 3, [[sm([[0, -70], [62, -50], [70, 0], [44, 50], [0, 66], [20, 0]], 3), DR.scale], [sm([[-40, -54], [0, -66], [20, -40], [-30, -30]], 2), DR.faceL]], INK);
+  for (const sd of [-1, 1]) { taper(g, curve([sd * 60, -32], [sd * 30, -48], [sd * 8, -30]), 8, INK); fillShape(g, sm([[sd * 24, -26], [sd * 46, -28], [sd * 50, -18], [sd * 28, -16]], 2), "#ffcf4a", 2); dot(g, sd * 38, -22, 4, "#8a0a0a"); dot(g, sd * 12, 12, 5, INK); }
+  // open jaws with fangs; the Bolo Breath fireball forming inside
+  fillShape(g, sm([[-40, 24], [40, 24], [34, 60 + 50 * mo], [0, 74 + 60 * mo], [-34, 60 + 50 * mo]], 3), "#5a0a0e", 3, [[[[-30, 40], [30, 40], [26, 60 + 50 * mo], [-26, 60 + 50 * mo]], "#a82018"]], INK);
+  for (let k = 0; k < 6; k++) { const xx = -34 + k * 13.6; g.beginPath(); g.moveTo(xx, 26); g.lineTo(xx + 6, 42); g.lineTo(xx + 12, 26); g.fillStyle = "#f8f2de"; g.fill(); g.beginPath(); g.moveTo(xx + 2, 60 + 48 * mo); g.lineTo(xx + 7, 46 + 48 * mo); g.lineTo(xx + 12, 60 + 48 * mo); g.fill(); }
+  if (br > 0) { const cy = 50 + 30 * mo, fb = g.createRadialGradient(0, cy, 0, 0, cy, 90 * br); fb.addColorStop(0, "rgba(255,255,236,1)"); fb.addColorStop(0.3, "rgba(255,214,70,1)"); fb.addColorStop(0.7, "rgba(255,110,20,0.6)"); fb.addColorStop(1, "rgba(255,60,10,0)"); g.fillStyle = fb; g.beginPath(); g.arc(0, cy, 90 * br, 0, Math.PI * 2); g.fill();
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + t; line(g, [[Math.cos(a) * 40 * br, cy + Math.sin(a) * 40 * br], [Math.cos(a) * 130 * br, cy + Math.sin(a) * 130 * br]], 3, "rgba(255,230,140,0.7)"); } }
+  g.restore(); };
 /** Bolo Breath: a thick beam of fire-heat from (x0, y0) along angle a, length L, width w */
 export const boloBreath = (g: Ctx, x0: number, y0: number, a: number, L: number, w: number, k: number, t: number) => {
   if (k <= 0) return; g.save(); g.translate(x0, y0); g.rotate(a); g.globalAlpha = Math.min(1, k);

@@ -115,9 +115,10 @@ export const drawWBRef = (g: Ctx, o: WBOpt = {}) => {
   // the crescent moustache: blond, sweeping up past both cheeks
   const mo = o.mouth ?? 0;
   if (mo > 0) fillShape(g, sm([[286, 146], [314, 146], [310, 158 + 10 * mo], [290, 158 + 10 * mo]], 2), "#5a1a18", 1.6);
-  const must: P[] = sm([[300, 132], [330, 136], [352, 124], [372, 98], [380, 80], [368, 102], [348, 140], [320, 150], [300, 146], [280, 150], [252, 140], [232, 102], [220, 80], [228, 98], [248, 124], [270, 136]], 4);
-  fillShape(g, must, WB.hair, 2.4, [[sm([[300, 140], [320, 148], [348, 138], [368, 102], [380, 80], [372, 98], [350, 130], [320, 142]], 3), WB.hairS]]);
-  taper(g, curve([268, 140], [244, 122], [230, 94]), 2, WB.hairL); taper(g, curve([332, 140], [356, 122], [370, 94]), 2, WB.hairS);
+  // the crescent moustache: his signature — a thick crescent under the nose whose tips sweep UP past the cheeks to the temples
+  const must: P[] = sm([[300, 128], [332, 132], [362, 118], [386, 92], [404, 58], [412, 34], [404, 70], [388, 110], [360, 142], [326, 156], [300, 152], [274, 156], [240, 142], [212, 110], [196, 70], [188, 34], [196, 58], [214, 92], [238, 118], [268, 132]], 4);
+  fillShape(g, must, WB.hair, 2.6, [[sm([[300, 144], [326, 150], [358, 136], [386, 104], [404, 66], [412, 34], [404, 70], [388, 110], [360, 142], [326, 156], [300, 152]], 3), WB.hairS]]);
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MW(p)); taper(g, M(curve([280, 142], [232, 126], [204, 70])), 2.4, WB.hairL); taper(g, M(curve([290, 148], [244, 140], [214, 96])), 1.4, WB.hairS); }
   // hat: white crown, red under-band, gold bead chain, jolly roger, crescent brim curling up both sides
   if (!o.hatOff) {
     fillShape(g, sm([[252, 76], [260, 30], [300, 12], [340, 30], [348, 76]], 4), WB.hat, 2.4, [[sm([[316, 14], [340, 30], [348, 76], [322, 76]], 3), WB.hatS]]);
