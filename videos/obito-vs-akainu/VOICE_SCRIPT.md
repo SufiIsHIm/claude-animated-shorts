@@ -1,55 +1,25 @@
-# Voice script: Obito vs Akainu (for ElevenLabs)
+# Obito vs Akainu: voice script (final picture, v4)
 
-## Settings
-- Same narrator as before (Mark – Natural Conversations), Eleven v3.
-- Stability ~40% · Similarity 75% · Style 35% · Speed 1.08 (a little faster: fight hype).
-- Export WAV if possible. Target ~60 s. I'll trim pauses and time every shot to the words.
+Record in one take, or as one file per line. A calm, low, serious narrator voice, building up in the fight. The pauses marked … are part of the timing.
+The target time is where each line lands in the current cut. After you send the recording, the video is retimed to your real words, so you don't need to hit these exactly.
 
-## Version B — Eleven v3 (audio tags)
----
-[intense] Obito Uchiha warps straight into Marine Headquarters… and Fleet Admiral Akainu is waiting. Only one walks away.
+| # | Target | Line | Delivery |
+|---|---|---|---|
+| 1 | 0.0–4.6 | Obito Uchiha warps straight into Marine Headquarters… and Fleet Admiral Akainu is waiting. Only one walks away. | Slow, ominous. Small pause after "Headquarters". |
+| — | 4.6–6.0 | *(VS card: silence or music hit)* | |
+| 2 | 6.0–14.0 | Obito declared the Fourth Shinobi World War. His Sharingan can warp things into another dimension… and most attacks pass right through him. | Steady. Lean on "right through him" as the bullets pass. |
+| 3 | 14.0–21.5 | Akainu is made of magma. He killed Fire Fist Ace with one punch… melted half of Whitebeard's face… and fought Aokiji for ten straight days. | Heavier, colder. A beat after each feat. |
+| 4 | 21.5–22.6 | Fight! | Sharp, loud. |
+| 5 | 22.6–27.6 | Akainu opens with Great Eruption, a fist of magma… straight through nothing. Obito phases right through it. | Fast on the attack name, then dry on "straight through nothing". |
+| 6 | 27.6–32.6 | Obito fires back with a massive fire jutsu. But magma ranks above fire. Akainu wipes it away with one hand… and walks through. | Build on "massive fire jutsu". Quiet and cold on "and walks through". |
+| 7 | 32.6–38.2 | Meteor Volcano. Magma rains from the sky. Obito warps some away… but there are too many. | Urgent, faster. |
+| 8 | 38.2–44.0 | But Akainu finds the same weakness Minato found. Obito has to turn solid to attack… and in that moment, a magma fist hits him clean. | Slow down for "turn solid". Hit hard on "clean". |
+| 9 | 44.0–47.0 | Obito hits the wall. His mask shatters. | Short, heavy. |
+| 10 | 47.0–51.0 | Then he stands up… with the Ten-Tails inside him. | Quiet first half, rising to a hype peak. |
+| 11 | 51.0–54.0 | Six Paths Obito. And now he warps Akainu… into his dimension. | Confident and slow. |
+| 12 | 54.0–58.0 | Akainu falls from the sky of the Kamui dimension… | Eerie, drawn out. |
+| 13 | 58.0–62.5 | He looks up… and sees the sky filling with giant shuriken. Thousands of them. And for the first time… Akainu gives up. | Awe, then soft and final on "gives up". |
+| 14 | 62.5–66.0 | Obito wins. | Flat, quiet, final. |
 
-[serious] Obito declared the Fourth Shinobi World War. His Sharingan can warp things into another dimension, and most attacks pass right through him.
-
-[serious] Akainu is made of magma. He killed Fire Fist Ace with one punch, melted half of Whitebeard's face, and fought Aokiji for ten straight days.
-
-[shouting] Fight!
-
-[fast] Akainu opens with Great Eruption, a fist of magma… straight through nothing. Obito phases right through it.
-
-[fast] Obito fires back: Great Fireball Technique. [smug] But magma ranks above fire. Akainu walks straight through the flames.
-
-[intense] Meteor Volcano. Magma rains from the sky. Obito warps the meteors into his dimension… and sends them right back.
-
-[tense] But Akainu finds the same weakness Minato found. Obito has to turn solid to attack… and in that moment, a magma fist hits him clean.
-
-[quietly] Obito hits the ground.
-
-[slow, dramatic] Then he stands up… with the Ten-Tails inside him.
-
-[epic] Six Paths Obito. Truth-Seeking Balls that cancel out any ninjutsu.
-
-[fast] Akainu throws everything. Hound Blaze. Great Eruption. A flood of magma. [calm] The orb shield blocks all of it.
-
-[quietly] One orb becomes a staff. [dramatic] It's over.
-
-[deadpan] Obito doesn't even look back. [epic] Winner… Obito.
----
-
-## Version A — Multilingual v2 (break tags)
----
-Obito Uchiha warps straight into Marine Headquarters… and Fleet Admiral Akainu is waiting. Only one walks away. <break time="0.5s" />
-Obito declared the Fourth Shinobi World War. His Sharingan can warp things into another dimension, and most attacks pass right through him. <break time="0.4s" />
-Akainu is made of magma. He killed Fire Fist Ace with one punch, melted half of Whitebeard's face, and fought Aokiji for ten straight days. <break time="0.5s" />
-Fight! <break time="0.4s" />
-Akainu opens with Great Eruption, a fist of magma… straight through nothing. Obito phases right through it. <break time="0.3s" />
-Obito fires back: Great Fireball Technique. But magma ranks above fire. Akainu walks straight through the flames. <break time="0.3s" />
-Meteor Volcano. Magma rains from the sky. Obito warps the meteors into his dimension… <break time="0.2s" /> and sends them right back. <break time="0.3s" />
-But Akainu finds the same weakness Minato found. Obito has to turn solid to attack… <break time="0.2s" /> and in that moment, a magma fist hits him clean. <break time="0.5s" />
-Obito hits the ground. <break time="0.8s" />
-Then he stands up… <break time="0.4s" /> with the Ten-Tails inside him. <break time="0.5s" />
-Six Paths Obito. Truth-Seeking Balls that cancel out any ninjutsu. <break time="0.4s" />
-Akainu throws everything. Hound Blaze. Great Eruption. A flood of magma. <break time="0.3s" /> The orb shield blocks all of it. <break time="0.5s" />
-One orb becomes a staff. <break time="0.3s" /> It's over. <break time="0.8s" />
-Obito doesn't even look back. <break time="0.4s" /> Winner… <break time="0.3s" /> Obito.
----
+**Pronunciation:** Obito (OH-bee-toh), Akainu (ah-kai-noo), Kamui (kah-moo-ee), Aokiji (ah-oh-kee-jee), Minato (mee-nah-toh).
+**Length:** about 55 seconds of speech inside the 66-second cut. Speaking a little fast is fine; the picture gets retimed to fit you.
