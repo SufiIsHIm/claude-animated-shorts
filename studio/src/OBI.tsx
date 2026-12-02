@@ -2,6 +2,7 @@
 // Voice comes last: BEATS holds each beat's narration + window; when the WAV arrives, replace the windows with real word timings.
 import React, { useEffect, useRef } from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
+import TIMING from "./obi_timing.json";
 import { G, W, H, clamp, lerp, ease, back, rnd, layer, grain, glow, vignette } from "./paint";
 import { hqScene } from "./marineHQ";
 import { drawObito, drawObitoBack, obitoScaleFor, eye } from "./obito";
@@ -15,7 +16,9 @@ import { kamuiWarp, kamuiEyeGlow, kamuiDimension, kamuiProj } from "./kamui";
 import { steam, debris, speedLines } from "./aotExtra";
 
 const FPS = 30;
-export const OBI_END = 66.0;
+export const OBI_END = TIMING.end;
+/** the voice-locked timeline → the animation's original timeline (piecewise linear between scene anchors) */
+const toAnim = (t: number) => { const R = TIMING.remap as number[][]; for (let i = 1; i < R.length; i++) if (t <= R[i][0]) { const u = (t - R[i - 1][0]) / (R[i][0] - R[i - 1][0]); return R[i - 1][1] + u * (R[i][1] - R[i - 1][1]); } return R[R.length - 1][1]; };
 type Beat = { a: number; b: number; text: string };
 const BEATS: Beat[] = [
   { a: 0.0, b: 4.6, text: "Obito Uchiha warps straight into Marine Headquarters… and Fleet Admiral Akainu is waiting. Only one walks away." },
@@ -33,8 +36,9 @@ const BEATS: Beat[] = [
   { a: 58.0, b: 62.5, text: "He looks up… and sees the sky filling with giant shuriken. Thousands of them. And for the first time… Akainu gives up." },
   { a: 62.5, b: 66.0, text: "Obito wins." },
 ];
-// estimated per-word timings (evenly spread inside each beat) until the real voice replaces them
-const WORDS: { w: string; s: number; e: number }[] = BEATS.flatMap((b) => { const ws = b.text.split(" "); const d = (b.b - b.a - 0.3) / ws.length; return ws.map((w, i) => ({ w, s: b.a + i * d, e: b.a + (i + 1) * d })); });
+// real word timings from the recorded voice (tightened + sped up), in the final timeline
+const WORDS: { w: string; s: number; e: number }[] = TIMING.words;
+void BEATS;
 
 // ---------------- helpers
 type Pt = [number, number];
@@ -520,10 +524,10 @@ export const OBI_FRAMES = Math.ceil(OBI_END * FPS);
 export const OBIVideo: React.FC = () => {
   const f = useCurrentFrame(), ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const g = ref.current!.getContext("2d", { willReadFrequently: true })! as G, T = f / FPS;
+    const g = ref.current!.getContext("2d", { willReadFrequently: true })! as G, TV = f / FPS, T = Math.min(65.99, toAnim(TV));
     const s = SH.find((x) => T >= x.a && T < x.b) ?? SH[SH.length - 1];
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#000"; g.fillRect(0, 0, W, H); s.draw(g, T - s.a, T, f); g.restore();
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); caption(g, T); grain(g, f, 0.025); g.restore();
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); caption(g, TV); grain(g, f, 0.025); g.restore();
     void eye;
   }, [f]);
   return (<AbsoluteFill style={{ background: "#000" }}><canvas ref={ref} width={W} height={H} /></AbsoluteFill>);
