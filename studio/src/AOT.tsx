@@ -184,7 +184,6 @@ const SH: Shot[] = [
     for (const w of order) titan3D(g, cam, w.k, w.x + Math.sin(T * 0.7 + w.x) * 0.6, w.z, T * 0.8 + w.x, 1, { reach: w.k === "smile" ? 0.3 : 0 });
     g.restore();
     if (kick && kt < 0.1) flashOver(g, "#ffffff", 0.85 * (1 - kt / 0.1));
-    stamp(g, "BOOM", 540, 560, back(kt / 0.18, 2.6) * clamp((15.4 - T) / 0.3), "#f2a030", -0.1, 160);
   } },
   // 5 9:00 AM — you run, a titan reaches… cut to behind it: Levi swings in on his wires, spins, and slices the NAPE; it falls forward
   { id: "chase", a: 17.21, b: 22.79, draw: (g, t, T, f) => {
@@ -220,7 +219,6 @@ const SH: Shot[] = [
     if (T > hitT && fk < 0.15) gush(g, nx, ny, T, clamp((T - hitT) / 0.1)); else if (T > hitT) steam(g, TX - 500, TY - 200, 700, T, 0.5 * clamp((2.5 - fk) / 1.5), "#ffffff", 10);
     g.restore();
     if (T > hitT && T < hitT + 0.07) impactFrame(g);
-    stamp(g, "NAPE!", 540, 520, back((T - hitT) / 0.2, 2.6) * clamp((22.2 - T) / 0.3), "#ff3a3a", -0.08, 140);
     stamp(g, "LEVI", 840, 360, back((T - 21.7) / 0.25, 2.4), "#2f5c3c", 0.06, 110);
   } },
   // 6 NOON — the gear assembles on you; two blades, two gas tanks, aim for the nape
@@ -242,8 +240,8 @@ const SH: Shot[] = [
     // AIM FOR THE NAPE: zoom to a titan's nape with a target ring
     const nk = ease((T - 27.0) / 0.35);
     if (nk > 0) { g.save(); g.globalAlpha = nk; vgrad(g, [[0, "#1a0e10"], [1, "#3a1a1a"]]); g.restore();
-      g.save(); g.globalAlpha = nk; drawPure(g, "bearded", 540, 2900, 2.6, { T, grin: 0 }); g.restore();
-      const ny = 2900 - 900 * 0.95 * 2.6 * 0.84 + 70; g.save(); g.globalAlpha = nk; g.strokeStyle = "#ff3a3a"; g.lineWidth = 10; const r = 120 + 20 * Math.sin(T * 8); g.beginPath(); g.arc(540, ny, r, 0, Math.PI * 2); g.stroke(); g.lineWidth = 6; for (const [a, b2] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { g.beginPath(); g.moveTo(540 + a * (r - 40), ny + b2 * (r - 40)); g.lineTo(540 + a * (r + 40), ny + b2 * (r + 40)); g.stroke(); } g.restore();
+      g.save(); g.globalAlpha = nk; drawPure(g, "tall", 540, 2900, 2.3, { T, back: true }); g.restore();
+      const ny = napeOf("tall", 540, 2900, 2.3)[1]; g.save(); g.globalAlpha = nk; g.strokeStyle = "#ff3a3a"; g.lineWidth = 10; const r = 120 + 20 * Math.sin(T * 8); g.beginPath(); g.arc(540, ny, r, 0, Math.PI * 2); g.stroke(); g.lineWidth = 6; for (const [a, b2] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { g.beginPath(); g.moveTo(540 + a * (r - 40), ny + b2 * (r - 40)); g.lineTo(540 + a * (r + 40), ny + b2 * (r + 40)); g.stroke(); } g.restore();
       stamp(g, "AIM FOR", 540, 620, back((T - 27.05) / 0.2, 2.4), "#f4ead6", -0.06, 100); stamp(g, "THE NAPE", 540, 760, back((T - 28.65) / 0.2, 2.4), "#ff3a3a", -0.06, 120); }
   } },
   // 7 3:00 PM — outside the walls; the Smiling Titan leans out from behind a giant tree
@@ -251,7 +249,7 @@ const SH: Shot[] = [
     const lean = ease((T - 31.7) / 0.9), push = 1 + 0.25 * ease((T - 31.6) / 2);
     g.save(); g.translate(540, 1000); g.scale(push, push); g.translate(-540, -1000);
     blurred(g, 1.6, (lg) => fieldSet(lg, W, H, { light: "day", t: T, px: t * 40, trees: true, horizon: 820, details: true }));
-    if (lean > 0) drawPure(g, "bearded", lerp(1250, 760, lean), 2700, 2.15, { T, grin: 0.3 + 0.7 * lean, lookUp: 0 });
+    if (lean > 0) drawPure(g, "tall", lerp(1250, 740, lean), 2650, 1.75, { T, grin: 0.3 + 0.7 * lean, lookUp: 0 });
     // you on your horse? keep it simple: you standing in the grass, back to us, small
     you(g, 330, 1880, 0.9, { t: T, shock: rmp(T, 32.0, 0.3), look: 0.8, brow: 0.8 * rmp(T, 31.8, 0.3) });
     g.restore();
@@ -262,10 +260,10 @@ const SH: Shot[] = [
     const hitT = 35.98, fall = 0, fk = (T - 36.1) / 0.55;
     g.save(); if (T > hitT && T < hitT + 0.3) shake(g, 14, f);
     blurred(g, 3, (lg) => fieldSet(lg, W, H, { light: "day", t: T, px: 300 + t * 500, trees: true, horizon: 1150 }));
-    const TX = 520, TY = 1900, TS = 1.3;
+    const TX = 520, TY = 1900, TS = 1.08;
     if (fk > 1 && fk < 1.5) shake(g, 24 * (1 - (fk - 1) / 0.5), f);
-    topple(g, TX, TY, 900 * TS * heightOf("bearded"), Math.max(0, fk), 1, T, () => drawPure(g, "bearded", TX, TY, TS, { T, walk: T < hitT ? 0.6 : 0, back: true, wound: clamp((T - hitT) / 0.15), slump: clamp(fk * 2) * 0.4, reach: 0.2 }));
-    const [nx, ny] = napeOf("bearded", TX, TY, TS);
+    topple(g, TX, TY, 900 * TS * heightOf("tall"), Math.max(0, fk), 1, T, () => drawPure(g, "tall", TX, TY, TS, { T, walk: T < hitT ? 0.6 : 0, back: true, wound: clamp((T - hitT) / 0.15), slump: clamp(fk * 2) * 0.4, reach: 0.2 }));
+    const [nx, ny] = napeOf("tall", TX, TY, TS);
     // hooks bite into the upper back on both sides of the nape
     const h1: [number, number] = [nx - 150, ny + 120], h2: [number, number] = [nx + 150, ny + 110];
     const path: [number, number][] = [[150, 1750], [260, 1500], [380, 1200], [nx - 200, ny + 60], [nx - 60, ny - 60], [nx + 160, ny - 40], [nx + 260, ny - 240], [nx + 200, ny - 480]];
@@ -279,7 +277,6 @@ const SH: Shot[] = [
     speedLines(g, W, H, px, py, 0.45, Math.floor(T * 20));
     g.restore();
     if (T > hitT && T < hitT + 0.07) impactFrame(g);
-    stamp(g, "CUT!", 540, 420, back((T - hitT) / 0.2, 2.6), "#ff3a3a", -0.1, 150);
   } },
   // 9 6:00 PM — sunset over the rooftops; you sit on a roof ridge and breathe out
   { id: "sunset", a: 36.86, b: 40.35, draw: (g, t, T) => {
@@ -388,8 +385,6 @@ const SH: Shot[] = [
     }
     g.restore();
     if (TT >= 52.93 && TT < 53.02) impactFrame(g);
-    stamp(g, "DOOM!", 540, 360, back((TT - 52.95) / 0.2, 2.6) * clamp((53.9 - TT) / 0.3), "#f2a030", -0.1, 150);
-    stamp(g, "CRASH!", 760, 360, back((TT - 54.52) / 0.2, 2.6) * clamp((55.4 - TT) / 0.3), "#ff6a3a", 0.08, 140);
     if (freeze) { const u = T - C.freeze; const { c, g: lg } = layer("frz"); lg.drawImage(g.canvas, 0, 0); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = "sepia(0.7) contrast(1.1)"; g.drawImage(c, 0, 0); g.restore(); g.fillStyle = "rgba(20,10,10,0.2)"; g.fillRect(0, 0, W, H);
       const k = ease(u / 0.35); g.save(); g.translate(lerp(-700, 0, k), 1500); g.fillStyle = "#e8d8a8"; g.strokeStyle = "#1e1412"; g.lineWidth = 8; g.beginPath(); g.moveTo(80, -70); g.lineTo(820, -70); g.lineTo(960, 0); g.lineTo(820, 70); g.lineTo(80, 70); g.closePath(); g.fill(); g.stroke();
       g.font = "italic 900 70px Georgia, serif"; g.fillStyle = "#2a1a10"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("TO BE CONTINUED", 470, 4); g.restore(); }
