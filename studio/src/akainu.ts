@@ -21,23 +21,28 @@ const M = (pts: P[]) => mirX(pts, CX);
 
 export type AkOpt = { t?: number; magma?: number; wind?: number; scowl?: number; mouth?: number; glow?: number };
 
-/** a fist / arm of molten magma: dark crust plates over glowing cracks, drips and rising embers */
+/** Akainu's magma as drawn in the anime: a bright golden-orange glowing mass with a lighter rose-like swirl inside,
+ *  soft darker-orange rim and flame-like wisps licking upward; a few heavy drips. */
 export const magmaBlob = (g: Ctx, pts: P[], t: number, k = 1) => {
-  path(g, pts); const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const gr = g.createRadialGradient((x0 + x1) / 2, (y0 + y1) / 2, 2, (x0 + x1) / 2, (y0 + y1) / 2, Math.max(x1 - x0, y1 - y0) * 0.7);
-  gr.addColorStop(0, K.magmaL); gr.addColorStop(0.45, K.magma); gr.addColorStop(1, K.magmaD); g.fillStyle = gr; g.fill();
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = Math.max(x1 - x0, y1 - y0) / 2;
+  // outer glow
+  const gl = g.createRadialGradient(cx, cy, R * 0.3, cx, cy, R * 2.2); gl.addColorStop(0, `rgba(255,190,60,${0.5 * k})`); gl.addColorStop(1, "rgba(255,120,20,0)"); g.fillStyle = gl; g.fillRect(cx - R * 2.4, cy - R * 2.4, R * 4.8, R * 4.8);
+  // flame wisps rising off the top
+  for (let i = 0; i < 5; i++) { const u = (i + 0.5) / 5, bx = x0 + (x1 - x0) * u, h = R * (0.7 + 0.6 * rnd(i, 3)) * (0.85 + 0.15 * Math.sin(t * 6 + i)), sway = Math.sin(t * 4 + i * 1.7) * R * 0.15;
+    const w: P[] = [[bx - R * 0.22, y0 + R * 0.3], [bx - R * 0.1 + sway * 0.5, y0 - h * 0.5], [bx + sway, y0 - h], [bx + R * 0.12 + sway * 0.4, y0 - h * 0.45], [bx + R * 0.22, y0 + R * 0.3]];
+    path(g, sm(w, 4)); const wg = g.createLinearGradient(0, y0 - h, 0, y0 + R * 0.3); wg.addColorStop(0, "rgba(255,236,140,0.9)"); wg.addColorStop(1, "#ffb43a"); g.fillStyle = wg; g.fill(); }
+  // body
+  path(g, pts); const gr = g.createRadialGradient(cx - R * 0.2, cy - R * 0.2, R * 0.1, cx, cy, R * 1.1); gr.addColorStop(0, "#fff2a0"); gr.addColorStop(0.45, "#ffc848"); gr.addColorStop(1, "#f08a1e"); g.fillStyle = gr; g.fill();
   g.save(); path(g, pts); g.clip();
-  // crust plates (dark) separated by glowing seams
-  for (let i = 0; i < 26; i++) { const cx = x0 + rnd(i, 1) * (x1 - x0), cy = y0 + rnd(i, 2) * (y1 - y0), r = 5 + 9 * rnd(i, 3);
-    g.beginPath(); for (let j = 0; j < 6; j++) { const a = (j / 6) * Math.PI * 2 + rnd(i, 4), rr = r * (0.7 + 0.5 * rnd(i, j + 5)); const X = cx + Math.cos(a) * rr, Y = cy + Math.sin(a) * rr; if (j) g.lineTo(X, Y); else g.moveTo(X, Y); } g.closePath();
-    g.fillStyle = `rgba(58,10,4,${0.55 * k})`; g.fill(); }
-  // pulsing hot spots
-  for (let i = 0; i < 8; i++) { const cx = x0 + rnd(i, 9) * (x1 - x0), cy = y0 + rnd(i, 10) * (y1 - y0), r = 4 + 6 * Math.abs(Math.sin(t * 3 + i)); dot(g, cx, cy, r, "rgba(255,240,150,0.6)"); }
+  // the rose swirl: two or three nested spiral strokes, lighter than the body
+  g.translate(cx + R * 0.05, cy + R * 0.1); g.rotate(t * 0.8);
+  for (let r2 = 0; r2 < 3; r2++) { g.beginPath(); for (let i = 0; i <= 40; i++) { const a = (i / 40) * Math.PI * 1.6 + r2 * 2.1, rr = R * (0.15 + 0.45 * (i / 40)); const X = Math.cos(a) * rr, Y = Math.sin(a) * rr * 0.85; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }
+    g.lineWidth = R * 0.12; g.strokeStyle = "rgba(255,248,200,0.8)"; g.stroke(); g.lineWidth = R * 0.04; g.strokeStyle = "rgba(230,120,30,0.7)"; g.stroke(); }
   g.restore();
-  path(g, pts); g.lineWidth = 1.8; g.strokeStyle = K.magmaC; g.stroke();
-  // drips + embers
-  for (let i = 0; i < 5; i++) { const x = x0 + rnd(i, 11) * (x1 - x0), y = y1 - 4, len = 8 + 22 * ((t * 0.7 + rnd(i, 12)) % 1); line(g, [[x, y], [x + 1, y + len]], 3.4 - len * 0.06, K.magma); dot(g, x + 1, y + len + 2, 2.2, K.magma); }
-  for (let i = 0; i < 9; i++) { const u = (t * 0.5 + rnd(i, 13)) % 1, x = x0 + rnd(i, 14) * (x1 - x0) + Math.sin(t * 2 + i) * 6, y = y0 - u * 80; dot(g, x, y, 1.6 * (1 - u) + 0.6, `rgba(255,200,80,${1 - u})`); }
+  path(g, pts); g.lineWidth = 2; g.strokeStyle = "#c8601a"; g.stroke();
+  // heavy drips
+  for (let i = 0; i < 3; i++) { const x = x0 + (0.25 + 0.25 * i) * (x1 - x0), len = 10 + 26 * ((t * 0.6 + rnd(i, 12)) % 1); line(g, [[x, y1 - 6], [x + 1, y1 + len]], 5 - len * 0.08, "#ffb43a"); dot(g, x + 1, y1 + len + 3, 3, "#ff9a2a"); }
+  void k;
 };
 
 export const drawAkainuRef = (g: Ctx, o: AkOpt = {}) => {
