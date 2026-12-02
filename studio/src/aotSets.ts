@@ -30,7 +30,7 @@ const PAL: Record<Light, { sky: [number, string][]; haze: string; sun: P; sunCol
 };
 
 // ------------------------------------------------------------------ sky + clouds
-const sky = (g: CanvasRenderingContext2D, W: number, H: number, hy: number, L: Light, t: number) => {
+export const sky = (g: CanvasRenderingContext2D, W: number, H: number, hy: number, L: Light, t: number) => {
   const pal = PAL[L]; const gr = g.createLinearGradient(0, 0, 0, hy); pal.sky.forEach(([o, c]) => gr.addColorStop(o, c)); g.fillStyle = gr; g.fillRect(0, 0, W, hy + 2);
   const sx = pal.sun[0] * W, sy = hy * pal.sun[1];
   const sg = g.createRadialGradient(sx, sy, 0, sx, sy, W * 0.6); sg.addColorStop(0, pal.sunCol); sg.addColorStop(0.15, pal.sunCol + "aa"); sg.addColorStop(1, "rgba(255,240,200,0)"); g.fillStyle = sg; g.fillRect(0, 0, W, hy);
