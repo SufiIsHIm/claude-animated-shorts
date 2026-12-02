@@ -7,7 +7,7 @@
 
 ## Version B — Eleven v3 (audio tags)
 ---
-[intense] Obito Uchiha versus Fleet Admiral Akainu. Only one walks away.
+[intense] Obito Uchiha warps straight into Marine Headquarters… and Fleet Admiral Akainu is waiting. Only one walks away.
 
 [serious] Obito declared the Fourth Shinobi World War. His Sharingan can warp things into another dimension, and most attacks pass right through him.
 
@@ -38,7 +38,7 @@
 
 ## Version A — Multilingual v2 (break tags)
 ---
-Obito Uchiha versus Fleet Admiral Akainu. Only one walks away. <break time="0.5s" />
+Obito Uchiha warps straight into Marine Headquarters… and Fleet Admiral Akainu is waiting. Only one walks away. <break time="0.5s" />
 Obito declared the Fourth Shinobi World War. His Sharingan can warp things into another dimension, and most attacks pass right through him. <break time="0.4s" />
 Akainu is made of magma. He killed Fire Fist Ace with one punch, melted half of Whitebeard's face, and fought Aokiji for ten straight days. <break time="0.5s" />
 Fight! <break time="0.4s" />

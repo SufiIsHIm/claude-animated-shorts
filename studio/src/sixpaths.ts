@@ -10,7 +10,7 @@ const S = { skin: "#c6cfbd", skinS: "#97a28f", skinD: "#6a7464", hair: "#e6ebe0"
 const CX = 300;
 const M = (pts: P[]) => mirX(pts, CX);
 
-export type SPOpt = { t?: number; staff?: boolean; orbs?: number; orbSpin?: number; glow?: number; blink?: number; look?: number; float?: number; aura?: number };
+export type SPOpt = { orbPos?: P[]; t?: number; staff?: boolean; orbs?: number; orbSpin?: number; glow?: number; blink?: number; look?: number; float?: number; aura?: number };
 
 /** one Truth-Seeking Ball: matte black sphere with a faint rim and a dim purple sheen */
 export const tsb = (g: Ctx, x: number, y: number, r: number) => {
@@ -37,10 +37,10 @@ export const drawSixPathsRef = (g: Ctx, o: SPOpt = {}) => {
   g.save(); g.lineJoin = "round"; g.lineCap = "round"; g.translate(0, -fl);
 
   // ================= Truth-Seeking Balls (behind, a slowly turning halo) =================
-  // exactly six, placed as in the reference (measured), each bobbing gently; `orbs` can show fewer (e.g. while forming)
-  const ORB6: P[] = [[290, -48], [150, 18], [406, 42], [90, 134], [430, 178], [470, 548]];
-  const nOrbs = Math.min(6, o.orbs ?? 6), spin = o.orbSpin ?? 0;
-  for (let k = 0; k < nOrbs; k++) { const [ox, oy] = ORB6[k]; const a = spin * t, dx = ox - CX, dy = oy - 330; const x = CX + dx * Math.cos(a) - dy * Math.sin(a), y = 330 + dx * Math.sin(a) + dy * Math.cos(a) + Math.sin(t * 2 + k * 1.3) * 6; tsb(g, x, y, 36); }
+  // exactly six, symmetric arc behind his back (3 per side), perfectly still — they only move when a shot passes orbPos
+  const ORB6: P[] = [[230, 96], [370, 96], [132, 180], [468, 180], [92, 300], [508, 300]];
+  const nOrbs = Math.min(6, o.orbs ?? 6);
+  for (let k = 0; k < nOrbs; k++) { const [x, y] = o.orbPos?.[k] ?? ORB6[k]; tsb(g, x, y, 36); }
   if ((o.aura ?? 0) > 0) { const gr = g.createRadialGradient(CX, 400, 40, CX, 400, 520); gr.addColorStop(0, `rgba(190,160,255,${0.35 * o.aura!})`); gr.addColorStop(1, "rgba(120,80,200,0)"); g.fillStyle = gr; g.fillRect(-300, -200, 1200, 1300); }
 
   // ================= curved blades fanning behind the shoulders =================

@@ -5,10 +5,10 @@ Ending: Obito is knocked down, awakens Six Paths (Ten-Tails jinchūriki) form, w
 
 | # | Beat | Narration | Visual |
 |---|------|-----------|--------|
-| 1 | HOOK | Obito Uchiha versus Fleet Admiral Akainu. Only one walks away. | Split-screen VS card: Obito's Sharingan eye (left) vs Akainu's magma fist (right), lightning crack down the middle. |
+| 1 | HOOK | Obito Uchiha warps straight into Marine Headquarters… and Fleet Admiral Akainu is waiting. Only one walks away. | A Kamui swirl opens in the plaza of New Marine HQ (two great arches, 海軍 / MARINE, snow); masked Obito steps out. Akainu stands at the gate. Split-screen VS card: Sharingan eye vs magma fist. |
 | 2 | Obito card | Obito declared the Fourth Shinobi World War. His Sharingan can warp things into another dimension, and most attacks pass right through him. | Obito in mask + cloak; Kamui swirl absorbing a boulder; a sword passing through his body; stat bars (Speed, Power, Hax) fill. |
 | 3 | Akainu card | Akainu is made of magma. He killed Fire Fist Ace with one punch, melted half of Whitebeard's face, and fought Aokiji for ten straight days. | Akainu, coat on shoulders, arm turning to magma; flashback silhouette of the Whitebeard punch; stat bars fill. |
-| 4 | FIGHT | Fight. | Both on a rocky battlefield; camera spins between them; "FIGHT" ribbon. |
+| 4 | FIGHT | Fight. | Both in the HQ plaza; camera spins between them; "FIGHT" ribbon. |
 | 5 | Great Eruption | Akainu opens with Great Eruption, a fist of magma… straight through nothing. Obito phases right through it. | Huge magma fist roars across the field, passes through a see-through Obito (Kamui ripple). |
 | 6 | Fire vs magma | Obito fires back: Great Fireball Technique. But magma ranks above fire. Akainu walks straight through the flames. | A sea of fire from Obito; Akainu strolls through it untouched, glowing. |
 | 7 | Meteor Volcano | Meteor Volcano. Magma rains from the sky. Obito warps the meteors into his dimension… and sends them right back. | Dozens of magma fists falling; Kamui swirls absorb them and release them back at Akainu, who melts them with his body. |
@@ -29,3 +29,8 @@ Ending: Obito is knocked down, awakens Six Paths (Ten-Tails jinchūriki) form, w
 - Killed Ace with one punch — ch. 574; "my magma is of a higher rank than your fire" — ch. 574; melted part of Whitebeard's face — ch. 576.
 - Fought Aokiji for ten days on Punk Hazard — revealed post-timeskip (ch. 593 / Punk Hazard arc).
 - Fleet Admiral after the timeskip — ch. 594+.
+
+- Setting: New Marine Headquarters (post-timeskip, formerly G-1) — the crossover premise is a what-if; every power and feat used stays canon.
+- Truth-Seeking Balls: drawn as six, symmetric behind his back, matching the owner's reference; they move only when a shot calls for it.
+- Kamui showcase shot: push-in on Obito's Sharingan, the frame flickers through the pupil (red/black strobe), cut into the Kamui dimension (endless grey blocks under a black void), then back out.
+- Eyes: his right eye is the Sharingan, his left eye the Rinnegan (as in the anime); the mask's single eye-hole shows the Sharingan.
