@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 videos/*/refs/
 videos/*/*_wip.png
+videos/*/*_preview.jpg
