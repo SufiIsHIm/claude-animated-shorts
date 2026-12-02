@@ -8,6 +8,7 @@
 //    black flame-like mane along the back, clawed legs, horned head with whiskers, open jaws (+ Bolo Breath glow).
 import { P, Ctx, INK, sm, fillShape, taper, curve, line, mirX, dot, rnd } from "./ink";
 import { drawColossalRef } from "./colossal";
+import { flameTongue } from "./flashback";
 
 const TT = { mus: "#b4503a", musS: "#7a2a1e", musD: "#4e160e", musL: "#e0866a", fib: "rgba(80,20,12,0.55)", bone: "#efe2c8", boneS: "#b8a888", teeth: "#f4eedc", eye: "#f2e6c8" };
 const TCX = 200; const MT = (p: P[]) => mirX(p, TCX);
@@ -40,10 +41,10 @@ export const drawWallTitanRef = (g: Ctx, o: WTOpt = {}) => {
     fillShape(g, arm, TT.mus, 2.4, [[M(sm([[20, 260], [6, 360], [10, 480], [14, 600], [24, 660], [34, 660], [30, 480], [28, 360]], 3)), TT.musS]]); fibres(g, arm, 7);
     fillShape(g, M(sm([[16 + sw, 650], [64 + sw, 650], [70 + sw, 700], [56 + sw, 730], [24 + sw, 730], [12 + sw, 700]], 3)), TT.mus, 2.2, [[M([[16 + sw, 690], [70 + sw, 690], [56 + sw, 730], [24 + sw, 730]]), TT.musS]]); }
   // the huge trapezius / neck sloping up to a small skull head
-  fillShape(g, sm([[60, 236], [140, 170], [170, 110], [230, 110], [260, 170], [340, 236], [200, 250]], 4), TT.mus, 2.6, [[sm([[230, 110], [260, 170], [340, 236], [250, 240]], 3), TT.musS]]);
-  fibres(g, sm([[60, 236], [140, 170], [170, 110], [230, 110], [260, 170], [340, 236], [200, 250]], 4), 16, "rgba(80,20,12,0.45)", 1.2);
+  const trap: P[] = sm([[50, 246], [120, 200], [168, 150], [178, 120], [222, 120], [232, 150], [280, 200], [350, 246], [200, 262]], 4); fillShape(g, trap, TT.mus, 2.6, [[sm([[222, 120], [232, 150], [280, 200], [350, 246], [250, 250]], 3), TT.musS]]);
+  fibres(g, trap, 18, "rgba(80,20,12,0.45)", 1.2); for (const sd of [-1, 1]) taper(g, MT.length ? (sd < 0 ? curve([180, 130], [150, 190], [90, 236]) : mirX(curve([180, 130], [150, 190], [90, 236]), TCX)) : [], 3, TT.musD);
   // head: the Colossal Titan's skull face from the AoT video (crown plate, brow ridge, cheek strips, lipless teeth)
-  g.save(); g.translate(TCX, 14); g.scale(0.31, 0.31); g.translate(-245, -58); drawColossalRef(g as unknown as CanvasRenderingContext2D, { T: t, jaw: o.jaw ?? 0.1, shoulders: false, glow: 0.3 }); g.restore();
+  g.save(); g.translate(TCX, 36); g.scale(0.3, 0.3); g.translate(-245, -58); drawColossalRef(g as unknown as CanvasRenderingContext2D, { T: t, jaw: o.jaw ?? 0.1, shoulders: false, glow: 0.3 }); g.restore();
   // steam rising off the hot muscle
   const st = o.steam ?? 0.5; if (st > 0) for (let i = 0; i < 10; i++) { const u = (t * 0.4 + i / 10) % 1, x = 60 + rnd(i, 1) * 280 + Math.sin(t + i) * 10, y = 300 - u * 380, r = 24 + 50 * u; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = `rgba(236,232,228,${0.32 * st * (1 - u)})`; g.fill(); }
   g.restore(); };
@@ -106,8 +107,9 @@ export const drawFoundingFaceRef = (g: Ctx, o: { t?: number; eyes?: number; mout
     fillShape(g, M(sm([[222, 96], [286, 92], [282, 140], [232, 142]], 3)), skD, 2); // socket
     const ex = s < 0 ? 252 : 348; const gl = g.createRadialGradient(ex, 117, 0, ex, 117, 60); gl.addColorStop(0, `rgba(160,255,200,${ey})`); gl.addColorStop(0.3, `rgba(60,240,150,${0.7 * ey})`); gl.addColorStop(1, "rgba(40,220,120,0)"); g.fillStyle = gl; g.beginPath(); g.arc(ex, 117, 60, 0, Math.PI * 2); g.fill(); dot(g, ex, 117, 9, "#e8fff0");
     // torn cheek with rows of teeth
-    fillShape(g, M(sm([[222, 170], [262, 168], [266, 250], [240, 262], [222, 240]], 3)), "#3a1a1a", 2);
-    for (let k = 0; k < 6; k++) { const [[tx, ty]] = M([[228 + (k % 2) * 16, 178 + Math.floor(k / 2) * 26]]); fillShape(g, [[tx, ty], [tx + 14, ty], [tx + 12, ty + 22], [tx + 2, ty + 22]], "#ece4d2", 1.4); } }
+    fillShape(g, M(sm([[220, 166], [264, 164], [268, 252], [242, 266], [220, 242]], 3)), "#4a1416", 2);
+    for (let k = 0; k < 5; k++) taper(g, M(curve([220 + k * 10, 168], [224 + k * 10, 210], [222 + k * 9, 260])), 1.6, "#8a2a26");          // torn cheek muscle strands
+    for (let r = 0; r < 2; r++) for (let k = 0; k < 6; k++) { const [[tx, ty]] = M([[230 + k * 5.6, 184 + r * 38]]); fillShape(g, [[tx, ty], [tx + 5, ty], [tx + 4.4, ty + 30], [tx + 0.6, ty + 30]], "#ede6d4", 0.9); } }
   fillShape(g, sm([[292, 60], [308, 60], [314, 180], [300, 200], [286, 180]], 3), "#d4ccbe", 2, [[[[300, 60], [308, 60], [314, 180], [300, 200]], skS]]);
   fillShape(g, sm([[268, 230], [332, 230], [336, 250 + 50 * mo], [300, 270 + 60 * mo], [264, 250 + 50 * mo]], 3), "#5a0e10", 2.4, [[[[272, 250], [330, 250], [328, 262 + 50 * mo], [272, 262 + 50 * mo]], "#8a2020"]]);
   // the hair falls over the face in long straight strands (in front), parted in the middle
@@ -120,7 +122,7 @@ export const drawFoundingFace = (g: Ctx, x: number, y: number, s: number, o: { t
 // ------------------------------------------------------------------ Kaido's Azure Dragon
 const DR = { scale: "#24608e", scaleS: "#143c5e", scaleL: "#8ad2ee", belly: "#d8b46a", bellyS: "#8a6a30", mane: "#0e0c12", horn: "#d2b27a", hornS: "#8a6a3e", ruff: "#9ad8ea", ruffS: "#4a9ab8", face: "#2c6c98", faceL: "#6ab4d8" };
 /** the dragon along path (head first), body width w at the neck. t animates; mouth 0..1 opens the jaws; breath 0..1 charges Bolo Breath */
-export const drawDragon = (g: Ctx, path: P[], w: number, t: number, o: { mouth?: number; breath?: number } = {}) => {
+export const drawDragon = (g: Ctx, path: P[], w: number, t: number, o: { mouth?: number; breath?: number; fire?: number } = {}) => {
   const raw = sm(path, 8); if (raw.length < 3) return;
   // resample by arc length into evenly spaced points
   const cum = [0]; for (let i = 1; i < raw.length; i++) cum.push(cum[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
@@ -141,7 +143,12 @@ export const drawDragon = (g: Ctx, path: P[], w: number, t: number, o: { mouth?:
     if (i % 3 === 0) line(g, [q[0], q[1]], Math.max(1, w * 0.025), DR.bellyS); }
   for (let i = 3; i < n - 1; i += 2) for (let k = 0; k < 3; k++) { const [nx, ny] = nrm(i), h = W(i) / 2, u = 0.2 + k * 0.28, cx = pts[i][0] + nx * h * u, cy = pts[i][1] + ny * h * u, r = Math.max(2, W(i) * 0.09);
     g.beginPath(); g.arc(cx, cy, r, Math.atan2(ny, nx) + 0.3, Math.atan2(ny, nx) + Math.PI - 0.3); g.lineWidth = Math.max(1, r * 0.3); g.strokeStyle = DR.scaleS; g.stroke(); g.beginPath(); g.arc(cx, cy, r * 0.55, Math.atan2(ny, nx) + 0.6, Math.atan2(ny, nx) + Math.PI - 0.6); g.lineWidth = Math.max(0.8, r * 0.2); g.strokeStyle = DR.scaleL; g.stroke(); }
+  const fire = o.fire ?? 0;
+  if (fire > 0) { g.globalAlpha = 0.5 * fire; g.fillStyle = "#ff5a14"; g.globalCompositeOperation = "source-atop"; g.fillRect(-1e4, -1e4, 2e4, 2e4); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; }
   g.restore();
+  if (fire > 0) { g.save(); g.globalAlpha = Math.min(1, fire); for (let i = 2; i < n - 2; i += 3) { const [nx, ny] = nrm(i), h = W(i) * (0.7 + 0.5 * Math.abs(Math.sin(t * 7 + i))); const bx = top[i][0], by = top[i][1];
+      g.save(); g.translate(bx, by); g.rotate(Math.atan2(-nx, ny) + Math.PI); flameTongue(g, 0, 0, h * 1.4, W(i) * 0.3, Math.sin(t * 3 + i) * 0.15, t, i, ["#5a0e06", "#ff6a1a", "#ffc23a", "#fff4c0"]); g.restore();
+      if (i % 2) { const ux = bot[i][0], uy = bot[i][1]; flameTongue(g, ux, uy, h * 0.8, W(i) * 0.22, -0.2, t, i + 40, ["#5a0e06", "#ff5a14", "#ffb030", "#fff0b0"]); } } g.restore(); }
   // four clawed legs
   for (const f of [0.16, 0.24, 0.55, 0.63]) { const i = Math.floor(f * n), [nx, ny] = nrm(i), h = W(i) / 2, base: P = [pts[i][0] - nx * h * 0.8, pts[i][1] - ny * h * 0.8], sw = Math.sin(t * 4 + f * 20) * w * 0.15, knee: P = [base[0] - nx * w * 0.45 + sw, base[1] - ny * w * 0.45 + w * 0.1], paw: P = [knee[0] - nx * w * 0.25 + w * 0.12, knee[1] - ny * w * 0.25 + w * 0.15];
     line(g, [base, knee, paw], w * 0.24, INK); line(g, [base, knee, paw], w * 0.18, DR.scale); for (let k = 0; k < 3; k++) taper(g, curve(paw, [paw[0] + (k - 1) * w * 0.08, paw[1] + w * 0.08], [paw[0] + (k - 1) * w * 0.14, paw[1] + w * 0.16]), w * 0.05, DR.horn); }
@@ -160,7 +167,8 @@ const dragonHeadSide = (g: Ctx, t: number, mo: number, br: number) => {
   // whiskers: long, sweeping back and down, waving
   for (const s of [-1, 1]) { const wk = curve([82, 2], [40 + Math.sin(t * 3 + s) * 10, s * 60 + 20], [-90 + Math.sin(t * 2 + s) * 26, s * 90 + 50], 18); taper(g, wk, 4, INK); taper(g, wk, 2.4, DR.horn); }
   // upper head: brow ridge, long snout, nostril; scaled, lit on top
-  fillShape(g, sm([[-14, -30], [20, -42], [52, -36], [80, -24], [104, -14], [112, -4], [100, 2], [60, 2], [10, 6], [-16, 8]], 3), DR.face, 3, [[sm([[-14, -30], [20, -42], [52, -36], [80, -24], [104, -14], [70, -16], [30, -24]], 2), DR.faceL]], INK);
+  fillShape(g, sm([[-18, -40], [14, -56], [46, -50], [72, -34], [92, -22], [100, -8], [94, 4], [60, 6], [10, 12], [-20, 14]], 3), DR.face, 3, [[sm([[-18, -40], [14, -56], [46, -50], [72, -34], [92, -22], [64, -26], [24, -36]], 2), DR.faceL]], INK);
+  for (let k = 0; k < 4; k++) taper(g, curve([60 + k * 8, -30], [64 + k * 8, -20], [60 + k * 8, -10]), 1.6, DR.scaleS);
   for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(10 + k * 16, -18, 6, 0.2, Math.PI - 0.2); g.lineWidth = 1.6; g.strokeStyle = DR.scaleS; g.stroke(); }
   taper(g, curve([16, -40], [40, -50], [64, -34]), 6, INK); fillShape(g, sm([[96, -14], [104, -12], [100, -6]], 2), INK, 0);
   // the eye: fierce, glowing red-orange under the brow

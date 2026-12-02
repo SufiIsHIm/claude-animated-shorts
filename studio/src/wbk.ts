@@ -109,25 +109,30 @@ export const drawWBRef = (g: Ctx, o: WBOpt = {}) => {
   const face: P[] = sm([[258, 70], [342, 70], [348, 110], [344, 150], [326, 170], [300, 176], [274, 170], [256, 150], [252, 110]], 5);
   fillShape(g, face, WB.skin, 2.4, [[sm([[318, 70], [342, 70], [348, 110], [344, 150], [326, 170], [312, 174], [330, 120]], 4), WB.skinS], [sm([[258, 70], [342, 70], [340, 94], [260, 94]], 2), WB.skinS]]);
   // stern brow + eyes in the hat's shadow, nose, jaw
-  taper(g, curve([266, 100], [282, 94], [296, 100]), 3.2, INK); taper(g, curve([304, 100], [318, 94], [334, 100]), 3.2, INK);
-  line(g, [[272, 106], [292, 106]], 2.4, INK); line(g, [[308, 106], [328, 106]], 2.4, INK); dot(g, 284, 106, 1.6, "#f4f0e8"); dot(g, 316, 106, 1.6, "#f4f0e8");
+  for (const sd of [-1, 1]) { const M = (p: P[]) => (sd < 0 ? p : MW(p));
+    fillShape(g, M(sm([[266, 96], [284, 90], [298, 94], [296, 98], [282, 96], [268, 100]], 2)), "#b8902e", 1.6);                 // thick blond brow, angled down to the centre
+    fillShape(g, M(sm([[270, 104], [282, 100], [294, 103], [292, 109], [280, 111], [270, 108]], 2)), "#fbf8f0", 1.8);            // narrow eye
+    dot(g, M([[284, 105]])[0][0], 105, 3, "#3a2a1a"); dot(g, M([[284, 105]])[0][0], 105, 1.4, INK); dot(g, M([[283, 104]])[0][0], 104, 0.8, "#ffffff");
+    taper(g, M(curve([268, 102], [282, 98], [296, 102])), 2.4, INK);                                                                // heavy upper lid
+    taper(g, M(curve([262, 116], [266, 132], [272, 146])), 1.2, WB.skinD); }                                                         // cheekbone line
+  for (let k = 0; k < 2; k++) taper(g, curve([296 + k * 8, 92], [298 + k * 8, 98], [296 + k * 8, 102]), 1, WB.skinD);              // frown creases
   taper(g, curve([300, 104], [296, 122], [302, 130]), 1.8, WB.skinD); taper(g, curve([270, 150], [286, 166], [300, 168]), 1.4, WB.skinD);
   // the crescent moustache: blond, sweeping up past both cheeks
   const mo = o.mouth ?? 0;
   if (mo > 0) fillShape(g, sm([[286, 146], [314, 146], [310, 158 + 10 * mo], [290, 158 + 10 * mo]], 2), "#5a1a18", 1.6);
   // the crescent moustache: his signature — a thick crescent under the nose whose tips sweep UP past the cheeks to the temples
-  const must: P[] = sm([[300, 128], [332, 132], [362, 118], [386, 92], [404, 58], [412, 34], [404, 70], [388, 110], [360, 142], [326, 156], [300, 152], [274, 156], [240, 142], [212, 110], [196, 70], [188, 34], [196, 58], [214, 92], [238, 118], [268, 132]], 4);
-  fillShape(g, must, WB.hair, 2.6, [[sm([[300, 144], [326, 150], [358, 136], [386, 104], [404, 66], [412, 34], [404, 70], [388, 110], [360, 142], [326, 156], [300, 152]], 3), WB.hairS]]);
-  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MW(p)); taper(g, M(curve([280, 142], [232, 126], [204, 70])), 2.4, WB.hairL); taper(g, M(curve([290, 148], [244, 140], [214, 96])), 1.4, WB.hairS); }
+  const must: P[] = sm([[300, 126], [328, 128], [352, 120], [372, 104], [386, 84], [392, 70], [390, 92], [376, 124], [350, 146], [322, 154], [300, 150], [278, 154], [250, 146], [224, 124], [210, 92], [208, 70], [214, 84], [228, 104], [248, 120], [272, 128]], 4);
+  fillShape(g, must, WB.hair, 2.6, [[sm([[300, 142], [324, 146], [350, 136], [372, 116], [386, 90], [392, 70], [390, 92], [376, 124], [350, 146], [322, 154], [300, 150]], 3), WB.hairS]]);
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MW(p)); taper(g, M(curve([282, 136], [240, 124], [214, 82])), 2.2, WB.hairL); taper(g, M(curve([292, 146], [250, 140], [224, 110])), 1.3, WB.hairS); }
   // hat: white crown, red under-band, gold bead chain, jolly roger, crescent brim curling up both sides
-  if (!o.hatOff) {
+  if (!o.hatOff) { g.save(); g.translate(0, -20);
     fillShape(g, sm([[252, 76], [260, 30], [300, 12], [340, 30], [348, 76]], 4), WB.hat, 2.4, [[sm([[316, 14], [340, 30], [348, 76], [322, 76]], 3), WB.hatS]]);
     fillShape(g, [[254, 64], [346, 64], [348, 78], [252, 78]], "#b8283a", 1.8);
     for (let k = 0; k < 13; k++) { const u = k / 12, x = 258 + 84 * u, y = 52 + Math.sin(u * Math.PI) * 12; dot(g, x, y, 4.2, WB.gold, 1.2); dot(g, x - 1, y - 1.2, 1.4, WB.goldL); }
     dot(g, 300, 40, 9, "#f6f2ea", 1.4); dot(g, 297, 38, 1.6, INK); dot(g, 303, 38, 1.6, INK); taper(g, curve([288, 46], [300, 52], [312, 46]), 2.4, "#c8283a"); line(g, [[286, 50], [314, 50]], 0, INK);
     const brim: P[] = sm([[176, 36], [196, 66], [240, 86], [300, 96], [360, 86], [404, 66], [424, 36], [416, 70], [384, 98], [330, 112], [300, 114], [270, 112], [216, 98], [184, 70]], 5);
     fillShape(g, brim, WB.hat, 2.6, [[sm([[300, 104], [360, 94], [404, 66], [424, 36], [416, 70], [384, 98], [330, 112], [300, 114]], 4), WB.hatS]]);
-    taper(g, curve([200, 70], [250, 96], [300, 102]), 1.4, WB.hatS); }
+    taper(g, curve([200, 70], [250, 96], [300, 102]), 1.4, WB.hatS); g.restore(); }
   g.restore();
 };
 export const drawWB = (g: Ctx, x: number, y: number, s: number, o: WBOpt = {}) => { g.save(); g.translate(x, y); g.scale(s, s); g.translate(-WCX, -1000); drawWBRef(g, o); g.restore(); };
@@ -161,7 +166,7 @@ export const drawKaidoRef = (g: Ctx, o: KDOpt = {}) => {
     line(g, [L, [120, 66]], 12, INK); line(g, [L, [120, 66]], 8, KD.club); g.beginPath(); g.arc(L[0], L[1], 11, 0, Math.PI * 2); g.lineWidth = 7; g.strokeStyle = KD.club; g.stroke();
     const body: P[] = sm([[120, 62], [300, 30], [396, 14], [402, 34], [396, 50], [300, 56], [120, 78]], 3); fillShape(g, body, KD.club, 2.2, [[sm([[120, 64], [300, 32], [396, 16], [300, 40], [120, 70]], 2), KD.clubL]]);
     for (let k = 0; k < 14; k++) { const u = k / 13, x = 170 + u * 225, y = 58 - u * 30 + (k % 2 ? -12 : 12) * (0.6 + 0.4 * u), dir = k % 2 ? -1 : 1; g.beginPath(); g.moveTo(x - 6, y - dir * 2); g.lineTo(x, y + dir * (12 + 6 * u)); g.lineTo(x + 6, y - dir * 2); g.closePath(); g.fillStyle = KD.club; g.fill(); g.lineWidth = 1.4; g.strokeStyle = INK; g.stroke(); }
-    if ((o.thunder ?? 0) > 0) haoLightning(g, 320, 36, 160, o.thunder!, t); };
+    if ((o.thunder ?? 0) > 0) { const th = o.thunder!; g.save(); g.globalAlpha = 0.55 * th; const au = g.createRadialGradient(300, 36, 10, 300, 36, 170); au.addColorStop(0, "rgba(120,20,60,0.9)"); au.addColorStop(1, "rgba(40,0,30,0)"); g.fillStyle = au; g.beginPath(); g.arc(300, 36, 170, 0, Math.PI * 2); g.fill(); g.restore(); haoLightning(g, 320, 36, 160, th, t); haoLightning(g, 220, 50, 120, th, t + 0.3, 5); } };
   if (club <= 0) drawClub();
   // ---------- LEGS: baggy olive trousers gathered below the knee, black boots
   for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MK(p));
@@ -206,23 +211,37 @@ export const drawKaidoRef = (g: Ctx, o: KDOpt = {}) => {
   for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MK(p)); for (let k = 0; k < 4; k++) { const y = 254 + k * 14, x = 186 + (k % 2) * 6; fillShape(g, M([[x - 6, y], [x, y - 6], [x + 6, y], [x, y + 6]]), "#fbfaf6", 1.2); } }
   for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MK(p)); for (let k = 0; k < 9; k++) { const u = k / 8, x = 172 - 60 * u, y = 288 + Math.sin(u * Math.PI) * 30 + sw * 0.2 * Math.sin(u * Math.PI);
     const [[cx, cy]] = M([[x, y]]); g.beginPath(); g.ellipse(cx, cy, 6, 4, k % 2 ? 0.4 : 1.2, 0, Math.PI * 2); g.lineWidth = 4; g.strokeStyle = KD.chainS; g.stroke(); g.lineWidth = 2.2; g.strokeStyle = KD.chain; g.stroke(); } }
-  // ---------- HEAD: long wild black hair, the two great horns, beard, scowling roaring face
-  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MK(p)); const hs = Math.sin(t * 1.3 + s) * 5 * wind;
-    const hair: P[] = []; for (let i = 0; i <= 10; i++) { const u = i / 10; hair.push([200 - u * 90 + hs * u, 40 + u * 60 + (i % 2 ? -10 : 8)]); } hair.push([140 + hs, 120]); hair.push([196, 90]);
-    fillShape(g, M(hair), KD.hair, 1.6);
-    for (let k = 0; k < 6; k++) { const x0 = 196 - k * 16, y0 = 30 + k * 8; const curl = M(curve([x0, y0], [x0 - 14 + hs, y0 - 12], [x0 - 22 + hs, y0 - 2])); taper(g, curl, 4, KD.hair); } }
-  const face: P[] = sm([[210, 38], [250, 38], [256, 62], [252, 86], [230, 96], [208, 86], [204, 62]], 4);
-  fillShape(g, face, KD.skin, 2.2, [[sm([[236, 38], [250, 38], [256, 62], [252, 86], [236, 94]], 3), KD.skinS]]);
-  taper(g, curve([212, 54], [220, 48], [228, 54]), 2.6, INK); taper(g, curve([232, 54], [240, 48], [248, 54]), 2.6, INK); dot(g, 220, 58, 1.6, INK); dot(g, 240, 58, 1.6, INK);
-  taper(g, curve([230, 56], [228, 66], [232, 70]), 1.4, KD.skinD);
-  const roar = o.roar ?? o.mouth ?? 0.4; fillShape(g, sm([[218, 74], [242, 74], [240, 80 + 8 * roar], [220, 80 + 8 * roar]], 2), "#4a0e12", 1.4); line(g, [[220, 75], [240, 75]], 2.4, "#f8f4ec");
-  // beard + long moustache whiskers hanging down to the chest (the black cords in the art)
-  fillShape(g, sm([[214, 84], [246, 84], [244, 100], [230, 112], [216, 100]], 2), KD.hair, 1.4);
-  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MK(p)); taper(g, M(curve([222, 76], [190 + sw * 0.4, 150], [170 + sw * 0.6, 260])), 4, KD.hair); }
-  // horns: thick white, sweeping out and up
+  // ---------- HEAD (kaido_human.png, measured): a wide black mane with curling tendrils, two thick bull horns sweeping out
+  // low then up to sharp tips, furrowed brow, roaring mouth with both rows of teeth, star-shaped beard, long thin whisker cords
+  const hs = Math.sin(t * 1.3) * 4 * wind;
+  const mane: P[] = sm([[132, 70], [150, 40], [186, 22], [230, 16], [276, 22], [312, 40], [334, 72], [300, 90], [260, 84], [230, 94], [200, 84], [160, 90]], 5);
+  fillShape(g, mane, KD.hair, 2);
+  for (let k = 0; k < 11; k++) { const x0 = 150 + k * 17, y0 = 34 - Math.sin((k / 10) * Math.PI) * 14, dir = k % 2 ? 1 : -1, c = curve([x0, y0 + 8], [x0 + dir * 4 + hs, y0 - 14], [x0 + dir * 14 + hs, y0 - 12]); taper(g, c, 6, KD.hair); taper(g, curve([x0 + dir * 14 + hs, y0 - 12], [x0 + dir * 20 + hs, y0 - 6], [x0 + dir * 16 + hs, y0 + 2]), 4, KD.hair); }
+  for (let k = 0; k < 6; k++) { const x0 = 140 + k * 36; taper(g, curve([x0, 66], [x0 + 8 + hs, 80], [x0 - 2 + hs, 92]), 5, KD.hair); }
+  for (let k = 0; k < 8; k++) taper(g, curve([150 + k * 22, 44], [156 + k * 22, 56], [150 + k * 22, 70]), 1.2, KD.hairL);
+  // horns
   for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MK(p));
-    fillShape(g, M(sm([[210, 44], [188, 50], [166, 40], [156, 18], [162, 0], [170, 16], [178, 30], [196, 34], [212, 34]], 4)), KD.horn, 2.2, [[M(sm([[210, 44], [188, 50], [166, 40], [156, 18], [162, 0], [166, 22], [184, 40]], 3)), KD.hornS]]);
-    for (let k = 0; k < 4; k++) taper(g, M(curve([196 - k * 8, 36 + k * 2], [194 - k * 8, 42 + k * 2], [196 - k * 8, 46 + k * 2])), 1, KD.hornS); }
+    const horn: P[] = M(sm([[214, 50], [196, 62], [172, 66], [152, 56], [144, 36], [150, 12], [158, 2], [160, 22], [164, 40], [178, 48], [198, 44], [214, 38]], 4));
+    fillShape(g, horn, KD.horn, 2.4, [[M(sm([[214, 50], [196, 62], [172, 66], [152, 56], [144, 36], [150, 12], [152, 34], [166, 54], [196, 54]], 3)), KD.hornS]]);
+    for (let k = 0; k < 6; k++) taper(g, M(curve([204 - k * 9, 44 + Math.min(k, 3) * 3], [202 - k * 9, 52 + Math.min(k, 3) * 3], [204 - k * 9, 60 + Math.min(k, 3) * 2])), 1, KD.hornS);
+    taper(g, M(curve([196, 46], [168, 50], [154, 30])), 2, "#ffffff"); }
+  // face
+  const face: P[] = sm([[208, 36], [252, 36], [258, 60], [254, 84], [244, 96], [230, 100], [216, 96], [206, 84], [202, 60]], 5);
+  fillShape(g, face, KD.skin, 2.2, [[sm([[236, 36], [252, 36], [258, 60], [254, 84], [244, 96], [236, 98], [242, 66]], 3), KD.skinS], [sm([[208, 36], [252, 36], [250, 46], [210, 46]], 2), KD.skinS]]);
+  // brow: deep V-furrow, heavy angled brows, small fierce eyes
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MK(p)); taper(g, M(curve([210, 46], [218, 48], [228, 54])), 3.4, INK); fillShape(g, M(sm([[214, 54], [224, 56], [226, 60], [216, 60]], 2)), "#fbf6ec", 1.2); dot(g, M([[221, 57]])[0][0], 57, 1.4, INK);
+    taper(g, M(curve([212, 64], [216, 68], [222, 70])), 1.2, KD.skinD); taper(g, M(curve([206, 70], [210, 80], [214, 88])), 1.2, KD.skinD); }
+  for (let k = 0; k < 3; k++) taper(g, curve([226 + k * 4, 40], [228 + k * 4, 46], [226 + k * 4, 52]), 1, KD.skinD);
+  fillShape(g, sm([[226, 58], [234, 58], [238, 68], [230, 70], [222, 68]], 2), KD.skin, 1.4, [[[[230, 58], [234, 58], [238, 68], [230, 70]], KD.skinS]]);
+  const roar = o.roar ?? o.mouth ?? 0.5;
+  fillShape(g, sm([[216, 72], [244, 72], [242, 78 + 10 * roar], [230, 82 + 12 * roar], [218, 78 + 10 * roar]], 3), "#4a0e12", 1.8);
+  fillShape(g, [[218, 72], [242, 72], [241, 77], [219, 77]], "#f8f4ec", 1); for (let k = 0; k < 5; k++) line(g, [[221 + k * 4.5, 72], [221 + k * 4.5, 77]], 0.6, "#8a8478");
+  fillShape(g, [[219, 76 + 10 * roar], [241, 76 + 10 * roar], [240, 80 + 11 * roar], [220, 80 + 11 * roar]], "#f8f4ec", 1);
+  // moustache: short black over the lip, then two long thin cords hanging down past the chest
+  fillShape(g, sm([[214, 70], [230, 66], [246, 70], [242, 74], [230, 72], [218, 74]], 2), KD.hair, 1);
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MK(p)); const c1 = M(curve([214, 72], [194 + sw * 0.3, 120], [200 + sw * 0.5, 170])), c2 = M(curve([200 + sw * 0.5, 170], [214 + sw * 0.6, 220], [204 + sw * 0.7, 270])); taper(g, c1, 3.4, KD.hair); taper(g, c2, 3.4, KD.hair); }
+  // beard: spiky star at the chin
+  const bd: P[] = []; for (let k = 0; k < 14; k++) { const a = (k / 14) * Math.PI * 2, r = k % 2 ? 6 : 13; bd.push([230 + Math.cos(a) * r, 94 + Math.sin(a) * r * 0.9]); } fillShape(g, bd, KD.hair, 1.2);
   // ---------- raised club for a swing (drawn in front)
   if (club > 0) { g.save(); g.translate(110, 80); g.rotate(-club * 1.2); g.translate(-110, -80); drawClub(); g.restore(); }
   g.restore();
