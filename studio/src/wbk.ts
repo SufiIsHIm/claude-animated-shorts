@@ -32,6 +32,12 @@ export const drawWBRef = (g: Ctx, o: WBOpt = {}) => {
   const t = o.t ?? 0, wind = o.wind ?? 0.4, sw = Math.sin(t * 1.6) * 10 * wind, arm = o.arm ?? 0;
   g.save(); g.lineJoin = "round"; g.lineCap = "round";
   g.save(); g.translate(WCX, 0); g.scale(1.45, 1); g.translate(-WCX, 0);
+  // ---------- HAIR (back layer): long wavy blond hair from all round the head, falling behind the shoulders to mid-back
+  { const hs = Math.sin(t * 1.3) * 6 * wind; const back: P[] = [[300, 40]]; for (let i = 0; i <= 24; i++) { const u = i / 24, a = Math.PI * (1.05 + 0.9 * u), r = 108 + 12 * Math.sin(u * Math.PI * 9) ; back.push([300 + Math.cos(a) * r * 1.05, 130 + Math.sin(a) * 90 + (u > 0.15 && u < 0.85 ? 0 : 0)]); }
+    const mane: P[] = sm([[300, 30], [366, 46], [404, 96], [418, 170], [424, 250 + hs], [410, 330 + hs], [380, 300 + hs], [360, 340 + hs], [330, 300], [300, 330], [270, 300], [240, 340 - hs], [220, 300 - hs], [190, 330 - hs], [176, 250 - hs], [182, 170], [196, 96], [234, 46]], 6);
+    fillShape(g, mane, WB.hairS, 2.4, [[sm([[300, 30], [366, 46], [404, 96], [418, 170], [424, 250], [410, 330], [380, 300], [360, 200], [330, 120]], 4), "#a8822a"]]);
+    for (let k = 0; k < 14; k++) { const x0 = 196 + k * 16, wv = Math.sin(t * 1.2 + k) * 4; taper(g, curve([x0, 80], [x0 + (k % 2 ? 14 : -14) + wv, 200], [x0 + wv, 320 + (k % 3) * 10]), 2, k % 2 ? WB.hair : "#8a6a20"); }
+    void back; }
   // ---------- COAT behind: white outside showing at the edges, maroon cloud-pattern lining, hanging empty sleeves
   const coat: P[] = sm([[150, 210], [450, 210], [520, 300], [560, 560], [580 + sw, 900], [600 + sw, 960], [520, 950], [440, 960], [300, 940], [160, 960], [80, 950], [0 - sw, 960], [20 - sw, 900], [40, 560], [80, 300]], 6);
   fillShape(g, coat, WB.coat, 2.6, [[sm([[440, 220], [520, 300], [560, 560], [580, 900], [600, 960], [520, 950], [470, 600]], 4), WB.coatS]]);
@@ -102,10 +108,12 @@ export const drawWBRef = (g: Ctx, o: WBOpt = {}) => {
   // ---------- HEAD: neck, long wavy blond hair, face, crescent moustache, hat
   fillShape(g, sm([[270, 150], [330, 150], [336, 206], [264, 206]], 3), WB.skin, 2.2, [[[[306, 150], [330, 150], [336, 206], [306, 206]], WB.skinS]]);
   for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : MW(p)); const hs = Math.sin(t * 1.4 + s) * 6 * wind;
-    const hair: P[] = M(sm([[262, 70], [230, 90], [214, 140], [206 + hs, 200], [196 + hs, 250], [226 + hs, 240], [236 + hs, 210], [250, 160], [262, 120]], 4));
-    fillShape(g, hair, WB.hair, 2.2, [[M(sm([[214, 140], [206, 200], [196, 250], [212, 246], [226, 190], [236, 140]], 3)), WB.hairS]]);
-    for (const [a, c, b] of [[[240, 100], [226, 160], [214, 230]], [[252, 120], [240, 170], [230, 220]], [[232, 120], [218, 180], [204, 240]]] as [P, P, P][]) taper(g, M(curve(a, c, b)), 1.8, WB.hairS);
-    taper(g, M(curve([246, 110], [238, 150], [228, 190])), 2.4, WB.hairL); }
+    // three overlapping wavy locks per side, from under the hat down over the shoulders, each with highlight + shadow strands
+    for (const [x0, w0, len, k] of [[250, 46, 250, 0], [236, 40, 230, 1], [262, 30, 190, 2]] as [number, number, number, number][]) {
+      const pts: P[] = []; for (let i = 0; i <= 10; i++) { const u = i / 10, y = 70 + u * len, wv = Math.sin(u * Math.PI * 3 + k) * 8; pts.push([x0 - w0 * (0.5 + 0.3 * u) + wv + hs * u, y]); }
+      const rt: P[] = []; for (let i = 10; i >= 0; i--) { const u = i / 10, y = 70 + u * len, wv = Math.sin(u * Math.PI * 3 + k + 0.6) * 8; rt.push([x0 + w0 * (0.4 - 0.3 * u) + wv + hs * u, y]); }
+      fillShape(g, M(sm([...pts, ...rt], 3)), k === 1 ? WB.hairS : WB.hair, 2, [[M(sm([...pts.slice(0, 11), [x0 - w0 * 0.1, 70 + len]], 2)), WB.hairS]]);
+      for (let q = 0; q < 3; q++) { const xq = x0 - w0 * 0.3 + q * w0 * 0.25; taper(g, M(curve([xq, 90], [xq - 10 + Math.sin(k + q) * 8, 70 + len * 0.5], [xq - 4 + hs, 70 + len * 0.92])), q === 1 ? 2.4 : 1.4, q === 1 ? WB.hairL : "#9a7420"); } } }
   const face: P[] = sm([[258, 70], [342, 70], [348, 110], [344, 150], [326, 170], [300, 176], [274, 170], [256, 150], [252, 110]], 5);
   fillShape(g, face, WB.skin, 2.4, [[sm([[318, 70], [342, 70], [348, 110], [344, 150], [326, 170], [312, 174], [330, 120]], 4), WB.skinS], [sm([[258, 70], [342, 70], [340, 94], [260, 94]], 2), WB.skinS]]);
   // stern brow + eyes in the hat's shadow, nose, jaw

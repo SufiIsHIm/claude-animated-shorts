@@ -94,28 +94,64 @@ export const drawFoundingRef = (g: Ctx, o: { t?: number; crack?: number; eyes?: 
 /** Founding Titan at (x, y) = the centre of its hanging head's eyes; s = scale of the 825-wide reference */
 export const drawFounding = (g: Ctx, x: number, y: number, s: number, o: { t?: number; crack?: number; eyes?: number } = {}) => { g.save(); g.translate(x, y); g.scale(s, s); g.translate(-415, -236); drawFoundingRef(g, o); g.restore(); };
 
-/** close-up of the Founding Titan's face (founding_head1.png, 600×375): pointed ears, a curtain of black hair parted in the
- *  middle, glowing green eyes in dark sockets, a long pale nose, torn cheeks baring rows of teeth, open dark mouth */
+/** close-up of the Founding Titan's face (founding_head1.png, 600×375, measured): pointed ears; long black hair falling in a few
+ *  giant clumped strands, mostly framing the face; the face clearly visible — heavy furrowed brow, glowing green eyes, long thin
+ *  nose, hollow cheeks, torn cheeks baring upper and lower teeth, open mouth with a red throat, cleft chin. */
 export const drawFoundingFaceRef = (g: Ctx, o: { t?: number; eyes?: number; mouth?: number } = {}) => {
   const t = o.t ?? 0, ey = o.eyes ?? 1, mo = o.mouth ?? 0.5; g.save(); g.lineJoin = "round"; g.lineCap = "round";
-  const sk = "#bcb2a4", skS = "#857a6e", skD = "#4e463e";
-  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : mirX(p, 300)); fillShape(g, M(sm([[150, 70], [86, 4], [104, 10], [170, 40]], 2)), sk, 2.6, [[M([[150, 70], [86, 4], [120, 30]]), skS]]); }
-  fillShape(g, sm([[140, 30], [300, 0], [460, 30], [480, 375], [120, 375]], 4), FB.hair, 2.6); // hair mass behind
-  const face: P[] = sm([[232, 40], [368, 40], [384, 120], [380, 230], [350, 330], [300, 362], [250, 330], [220, 230], [216, 120]], 5);
-  fillShape(g, face, sk, 2.6, [[sm([[300, 40], [368, 40], [384, 120], [380, 230], [350, 330], [300, 362], [320, 200]], 4), skS]]);
+  const sk = "#c4bcae", skS = "#8a8072", skD = "#4a423a", skL = "#e4ddd0";
+  /** one giant clumped hair strand: a long ribbon from (x0, y0) to (x1, y1), width w, with a sheen line and split tip */
+  const strand = (x0: number, y0: number, x1: number, y1: number, w: number, sway: number, k: number) => {
+    const c: P = [(x0 + x1) / 2 + sway, (y0 + y1) / 2], L = curve([x0, y0], c, [x1, y1], 18), Lp: P[] = [], Rp: P[] = [];
+    L.forEach(([x, y], i) => { const u = i / (L.length - 1), ww = w * (0.6 + 0.4 * Math.sin(Math.PI * Math.min(1, u * 1.3))) * (u > 0.9 ? (1 - u) * 8 : 1); Lp.push([x - ww / 2, y]); Rp.push([x + ww / 2, y]); });
+    fillShape(g, [...Lp, ...Rp.reverse()], k % 3 ? FB.hair : "#2c242c", 1.6, [], "#060406");
+    taper(g, curve([x0 - w * 0.15, y0 + 10], [c[0] - w * 0.15, c[1]], [x1 - w * 0.1, y1 - 20]), Math.max(1.5, w * 0.12), "rgba(150,140,160,0.5)");
+    taper(g, curve([x0 + w * 0.2, y0 + 20], [c[0] + w * 0.2, c[1]], [x1 + w * 0.2, y1 - 30]), Math.max(1, w * 0.06), "#0a080a"); };
+  // pointed ears with inner shading
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : mirX(p, 300)); fillShape(g, M(sm([[152, 92], [118, 50], [86, 6], [110, 16], [156, 46]], 3)), sk, 2.6, [[M([[150, 88], [116, 48], [96, 14], [130, 40], [152, 60]]), skS]]); taper(g, M(curve([146, 74], [120, 44], [100, 16])), 3, skD); }
+  // the hair mass behind the head (dark, under everything)
+  fillShape(g, sm([[228, 4], [300, -10], [372, 4], [430, 120], [470, 375], [130, 375], [170, 120]], 4), "#141014", 0);
+  // the face: long, gaunt, pale; lit from the front with shadowed temples and jaw
+  const face: P[] = sm([[250, 0], [350, 0], [374, 80], [378, 170], [372, 240], [350, 300], [326, 350], [300, 362], [274, 350], [250, 300], [228, 240], [222, 170], [226, 80]], 6);
+  const fg = g.createLinearGradient(220, 0, 380, 0); fg.addColorStop(0, "#7a7266"); fg.addColorStop(0.3, sk); fg.addColorStop(0.5, skL); fg.addColorStop(0.7, sk); fg.addColorStop(1, "#7a7266");
+  fillShape(g, face, fg as unknown as string, 2.6);
+  g.save(); g.beginPath(); face.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.clip();
+  // hollow cheeks + brow shadow + eye sockets
   for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : mirX(p, 300));
-    fillShape(g, M(sm([[222, 96], [286, 92], [282, 140], [232, 142]], 3)), skD, 2); // socket
-    const ex = s < 0 ? 252 : 348; const gl = g.createRadialGradient(ex, 117, 0, ex, 117, 60); gl.addColorStop(0, `rgba(160,255,200,${ey})`); gl.addColorStop(0.3, `rgba(60,240,150,${0.7 * ey})`); gl.addColorStop(1, "rgba(40,220,120,0)"); g.fillStyle = gl; g.beginPath(); g.arc(ex, 117, 60, 0, Math.PI * 2); g.fill(); dot(g, ex, 117, 9, "#e8fff0");
-    // torn cheek with rows of teeth
-    fillShape(g, M(sm([[220, 166], [264, 164], [268, 252], [242, 266], [220, 242]], 3)), "#4a1416", 2);
-    for (let k = 0; k < 5; k++) taper(g, M(curve([220 + k * 10, 168], [224 + k * 10, 210], [222 + k * 9, 260])), 1.6, "#8a2a26");          // torn cheek muscle strands
-    for (let r = 0; r < 2; r++) for (let k = 0; k < 6; k++) { const [[tx, ty]] = M([[230 + k * 5.6, 184 + r * 38]]); fillShape(g, [[tx, ty], [tx + 5, ty], [tx + 4.4, ty + 30], [tx + 0.6, ty + 30]], "#ede6d4", 0.9); } }
-  fillShape(g, sm([[292, 60], [308, 60], [314, 180], [300, 200], [286, 180]], 3), "#d4ccbe", 2, [[[[300, 60], [308, 60], [314, 180], [300, 200]], skS]]);
-  fillShape(g, sm([[268, 230], [332, 230], [336, 250 + 50 * mo], [300, 270 + 60 * mo], [264, 250 + 50 * mo]], 3), "#5a0e10", 2.4, [[[[272, 250], [330, 250], [328, 262 + 50 * mo], [272, 262 + 50 * mo]], "#8a2020"]]);
-  // the hair falls over the face in long straight strands (in front), parted in the middle
-  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : mirX(p, 300)); fillShape(g, M(sm([[300, 4], [230, 20], [176, 80], [150, 375], [214, 375], [226, 200], [262, 60]], 4)), FB.hair, 2, [[M([[300, 4], [262, 60], [226, 200], [214, 375], [200, 375], [210, 120]]), FB.hairL]]);
-    for (let k = 0; k < 9; k++) { const x0 = 290 - k * 9; taper(g, M(curve([x0, 10], [x0 - 30 - k * 4 + Math.sin(t + k) * 2, 120], [x0 - 50 - k * 6, 375])), 2.2, k % 2 ? FB.hairS : FB.hairL); } }
-  for (let k = 0; k < 5; k++) { const x = 262 + k * 19 + Math.sin(t * 0.8 + k) * 2; taper(g, curve([x, 60], [x + 2, 220], [x - 2, 375]), 3.2, FB.hair); } // loose strands across the face
+    const ch = g.createRadialGradient(M([[262, 170]])[0][0], 170, 2, M([[262, 170]])[0][0], 170, 40); ch.addColorStop(0, "rgba(50,44,38,0.6)"); ch.addColorStop(1, "rgba(50,44,38,0)"); g.fillStyle = ch; g.fillRect(200, 120, 200, 120);
+    fillShape(g, M(sm([[224, 92], [256, 86], [288, 98], [284, 136], [256, 144], [226, 134]], 3)), "#2e2822", 0); }
+  g.restore();
+  // heavy furrowed brow: a ridge angling down to a deep crease between the eyes
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : mirX(p, 300)); fillShape(g, M(sm([[226, 86], [262, 80], [294, 96], [296, 104], [262, 94], [228, 98]], 3)), "#3a332c", 1.4); }
+  for (let k = 0; k < 3; k++) taper(g, curve([292 + k * 8, 70], [294 + k * 8, 90], [292 + k * 8, 106]), 2, skD);
+  // glowing green eyes
+  for (const s of [-1, 1]) { const ex = s < 0 ? 252 : 348; const gl = g.createRadialGradient(ex, 117, 0, ex, 117, 70); gl.addColorStop(0, `rgba(190,255,220,${ey})`); gl.addColorStop(0.25, `rgba(70,240,160,${0.8 * ey})`); gl.addColorStop(1, "rgba(30,200,110,0)");
+    g.save(); g.globalCompositeOperation = "lighter"; g.fillStyle = gl; g.beginPath(); g.arc(ex, 117, 70, 0, Math.PI * 2); g.fill(); g.restore();
+    fillShape(g, sm([[ex - 18, 117], [ex, 108], [ex + 18, 116], [ex, 124]], 2), "#d8fff0", 1.4); dot(g, ex, 116, 5, "#ffffff"); }
+  // long thin nose: bridge highlight, rounded tip, nostrils, the furrows down to the mouth
+  fillShape(g, sm([[294, 70], [306, 70], [310, 170], [318, 200], [312, 214], [300, 218], [288, 214], [282, 200], [290, 170]], 3), skL, 2, [[sm([[300, 70], [306, 70], [310, 170], [318, 200], [312, 214], [300, 218]], 2), sk]]);
+  dot(g, 290, 208, 3.4, skD); dot(g, 310, 208, 3.4, skD);
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : mirX(p, 300)); taper(g, M(curve([280, 214], [268, 228], [262, 248])), 2.4, skD); taper(g, M(curve([264, 140], [258, 170], [262, 196])), 2, skS); }
+  // torn cheeks: the skin is gone at the jaw hinge, baring upper and lower molars; muscle strands around the tear
+  for (const s of [-1, 1]) { const M = (p: P[]) => (s < 0 ? p : mirX(p, 300));
+    fillShape(g, M(sm([[226, 182], [258, 178], [262, 214], [258, 248], [234, 252], [224, 220]], 3)), "#3a1012", 2.2);
+    for (let r = 0; r < 2; r++) for (let k = 0; k < 4; k++) { const [[tx, ty]] = M([[232 + k * 6.6, r ? 220 : 186]]); fillShape(g, [[tx, ty], [tx + 6, ty], [tx + 5.4, ty + 26], [tx + 0.6, ty + 26]], "#efe8d6", 1, [[[[tx + 3, ty], [tx + 6, ty], [tx + 5.4, ty + 26], [tx + 3, ty + 26]], "#c8bea6"]]); }
+    for (let k = 0; k < 3; k++) taper(g, M(curve([222 + k * 4, 178], [218 + k * 5, 214], [226 + k * 4, 256])), 1.8, "#7a2420"); }
+  // open mouth: thin upper lip, dark cavity, red throat and tongue
+  fillShape(g, sm([[270, 232], [300, 228], [330, 232], [334, 250 + 40 * mo], [318, 290 + 30 * mo], [300, 296 + 30 * mo], [282, 290 + 30 * mo], [266, 250 + 40 * mo]], 3), "#2a0608", 2.4,
+    [[sm([[278, 256 + 30 * mo], [322, 256 + 30 * mo], [316, 290 + 26 * mo], [284, 290 + 26 * mo]], 2), "#9a1c1c"]]);
+  taper(g, curve([268, 232], [300, 226], [332, 232]), 3, skD);
+  // chin with a cleft
+  taper(g, curve([284, 330], [300, 340], [316, 330]), 2, skS); taper(g, curve([300, 322], [300, 340], [300, 356]), 1.6, skD);
+  // the hair: a few giant clumped strands — thick curtains at the sides, two narrower ones across the eyes, parted in the middle
+  const sw = (k: number) => Math.sin(t * 0.8 + k) * 6;
+  // strands leave the centre parting, curve out over the top of the forehead, then fall straight down the sides of the face
+  const strand2 = (x0: number, cx: number, x1: number, w: number, k: number) => { const L = curve([x0, -6], [cx, 10], [x1, 375], 18), Lp: P[] = [], Rp: P[] = [];
+    L.forEach(([x, y], i) => { const u = i / (L.length - 1), ww = w * (0.35 + 0.65 * Math.min(1, u * 4)) * (u > 0.92 ? (1 - u) * 12 : 1), wv = Math.sin(t * 0.8 + k + u * 3) * 3 * u; Lp.push([x - ww / 2 + wv, y]); Rp.push([x + ww / 2 + wv, y]); });
+    fillShape(g, [...Lp, ...Rp.reverse()], k % 3 ? FB.hair : "#2c242c", 1.6, [], "#060406");
+    taper(g, curve([x0, 0], [cx, 16], [x1 - w * 0.15, 360]), Math.max(1.5, w * 0.1), "rgba(150,140,160,0.5)"); taper(g, curve([x0 + 4, 4], [cx + w * 0.2, 20], [x1 + w * 0.25, 350]), Math.max(1, w * 0.05), "#0a080a"); };
+  for (const sd of [-1, 1]) { const X = (x: number) => 300 + sd * (300 - x);
+    strand2(X(282), X(150), X(150), 66, 1); strand2(X(288), X(184), X(190), 50, 2); strand2(X(294), X(214), X(220), 18, 3); strand2(X(298), X(244), X(244), 6, 4); }
   g.restore(); };
 export const drawFoundingFace = (g: Ctx, x: number, y: number, s: number, o: { t?: number; eyes?: number; mouth?: number } = {}) => { g.save(); g.translate(x, y); g.scale(s, s); g.translate(-300, -187); drawFoundingFaceRef(g, o); g.restore(); };
 
