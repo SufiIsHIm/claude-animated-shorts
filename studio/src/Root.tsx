@@ -5,6 +5,7 @@ import { Animatic, ANIMATIC_FRAMES } from "./Animatic";
 import { SetPreview } from "./SetPreview";
 import { Thumbnail } from "./Thumbnail";
 import { AOTSheet } from "./AOTSheet";
+import { OBIVideo, OBI_FRAMES } from "./OBI";
 import { AOTVideo, AOT_FRAMES, AOTThumb } from "./AOT";
 import { SBRVideo, SBR_FRAMES, SBRThumb } from "./SBR";
 export const Root: React.FC = () => (
@@ -18,6 +19,7 @@ export const Root: React.FC = () => (
     <Composition id="SBRThumbLandscape" component={SBRThumb as any} width={1080} height={608} fps={30} durationInFrames={1} defaultProps={{ format: "landscape" }} />
     <Composition id="AOTVideo" component={AOTVideo} width={1080} height={1920} fps={30} durationInFrames={AOT_FRAMES} />
     <Composition id="AOTThumb" component={AOTThumb} width={1080} height={1920} fps={30} durationInFrames={1} />
+    <Composition id="OBIVideo" component={OBIVideo} width={1080} height={1920} fps={30} durationInFrames={OBI_FRAMES} />
     <Composition id="AOTSheet" component={AOTSheet} width={1080} height={1920} fps={30} durationInFrames={1} />
     <Composition id="SBRVideo" component={SBRVideo} width={1080} height={1920} fps={30} durationInFrames={SBR_FRAMES} />
   </>
