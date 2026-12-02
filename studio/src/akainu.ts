@@ -2,6 +2,7 @@
 // Every landmark measured from the owner's reference: MARINE cap, shadowed scowl, open floral collar, neck tattoo,
 // double-breasted dark-red suit with five gold buttons and a pink rose, the huge white coat with gold epaulettes,
 // red cuffs, gold buttons and lavender lining, black gloves and shoes. Optional magma right arm.
+import { magmaBillow } from "./magma";
 import { P, Ctx, INK, sm, path, fillShape, taper, curve, line, mirX, dot, rnd } from "./ink";
 
 const K = {
@@ -88,7 +89,7 @@ export const drawAkainuRef = (g: Ctx, o: AkOpt = {}) => {
     for (const [a, c, b] of [[[200, 300], [190, 340], [192, 380]], [[180, 400], [168, 430], [170, 450]]] as [P, P, P][]) taper(g, MM(curve(a, c, b)), 1.4, K.suitS);
     fillShape(g, MM(sm([[122, 456], [176, 462], [174, 476], [120, 472]], 2)), K.cuff, 1.6);
     const fist: P[] = MM(sm([[126, 472], [176, 476], [190, 500], [186, 534], [160, 544], [134, 538], [122, 510]], 4));
-    if (isMagma) { g.save(); g.globalAlpha = 1 - magmaK; fillShape(g, fist, K.glove, 2); g.restore(); g.save(); g.globalAlpha = magmaK; magmaBlob(g, MM(sm([[114, 462], [182, 466], [200, 500], [194, 546], [160, 560], [124, 552], [108, 512]], 4)), t, magmaK); g.restore(); }
+    if (isMagma) { g.save(); g.globalAlpha = 1 - magmaK; fillShape(g, fist, K.glove, 2); g.restore(); g.save(); g.globalAlpha = magmaK; const [mfx, mfy] = MM([[154, 512]])[0]; magmaBillow(g, mfx, mfy, 44, t, { heat: 1, smoke: 0.3, seed: s > 0 ? 3 : 11, ly: -0.8 }); g.restore(); }
     else { fillShape(g, fist, K.glove, 2, [[MM(sm([[156, 476], [190, 500], [186, 534], [160, 544]], 3)), "#0e0c14"]]);
       for (const y of [500, 512, 524]) taper(g, MM(curve([136, y], [150, y + 2], [166, y])), 1.2, K.gloveL);
       taper(g, MM(curve([130, 484], [150, 480], [170, 486])), 1.6, K.gloveL); }
@@ -191,3 +192,30 @@ export const drawAkainuRef = (g: Ctx, o: AkOpt = {}) => {
 
 /** Akainu with his feet at (x, y); s = 1 → ~1030 px tall */
 export const drawAkainu = (g: Ctx, x: number, y: number, s: number, o: AkOpt = {}) => { g.save(); g.translate(x, y); g.scale(s, s); g.translate(-CX, -1030); drawAkainuRef(g, o); g.restore(); };
+
+/** Akainu from behind (same space): the coat's broad back with 正義, epaulettes, cap from behind, trouser legs and shoes; optional punching arm */
+export const drawAkainuBackRef = (g: Ctx, o: AkOpt = {}) => {
+  const t = o.t ?? 0, sw = Math.sin(t * 1.7) * 8 * (o.wind ?? 0.3);
+  g.save(); g.lineJoin = "round"; g.lineCap = "round";
+  // trousers + shoes under the coat hem
+  for (const s of [-1, 1]) { const MM = (p: P[]) => (s < 0 ? p : M(p)); fillShape(g, MM(sm([[236, 900], [298, 900], [296, 992], [234, 992]], 2)), K.suit, 2); fillShape(g, MM(sm([[232, 984], [300, 984], [302, 1030], [228, 1030]], 2)), K.shoe, 2); }
+  // punching arm (drawn first so the coat shoulder overlaps its root)
+  if ((o.punch ?? 0) > 0) { const pk = o.punch!, side = o.punchSide ?? -1, sx = side < 0 ? 200 : 440; g.save(); g.translate(sx, 200); g.rotate(-side * 1.45 * pk);
+    fillShape(g, sm([[-26, 0], [26, 0], [24, 220], [-24, 220]], 3), K.suit, 2.2); fillShape(g, [[-26, 214], [26, 214], [26, 232], [-26, 232]], K.cuff, 1.6); g.restore(); }
+  // the coat: broad white back, shoulders, hem waving
+  const coat: P[] = sm([[230, 150], [410, 150], [470, 200], [520, 330], [560, 600], [590 + sw, 955], [500, 945], [420, 960], [320, 950], [220, 960], [140, 945], [50 - sw, 955], [80, 600], [120, 330], [170, 200]], 6);
+  fillShape(g, coat, K.coat, 2.8, [[sm([[400, 160], [470, 200], [520, 330], [560, 600], [590, 955], [470, 950], [430, 600], [420, 330]], 4), K.coatS]]);
+  for (const [a2, c2, b2] of [[[220, 300], [200, 620], [180, 940]], [[420, 300], [440, 620], [460, 940]], [[320, 600], [322, 780], [320, 948]]] as [P, P, P][]) taper(g, curve(a2, c2, b2), 2, K.coatD);
+  // 正義 (Justice) on the back
+  g.save(); g.font = "900 132px 'Noto Serif JP', 'Hiragino Mincho ProN', serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#1a1418"; g.fillText("正", 320, 330); g.fillText("義", 320, 480); g.restore();
+  // epaulettes from behind + fringe
+  for (const s of [-1, 1]) { const MM = (p: P[]) => (s < 0 ? p : M(p)); for (let k = 0; k < 18; k++) { const x0 = 130 + k * 6, y0 = 196 + k * 0.6; const cord = MM(curve([x0, y0], [x0 - 4, y0 + 30], [x0 - 10, y0 + 66], 5)); taper(g, cord, 6, INK); taper(g, cord, 4.2, k % 3 ? K.fringe : K.fringeS); }
+    fillShape(g, MM(sm([[232, 156], [180, 160], [128, 190], [118, 204], [180, 186], [236, 172]], 3)), K.gold, 2, [[MM([[118, 198], [236, 168], [236, 176], [118, 206]]), K.goldS]]); }
+  // collar + back of the head + cap
+  fillShape(g, sm([[262, 70], [378, 70], [386, 150], [254, 150]], 3), K.coat, 2.4, [[[[330, 70], [386, 70], [386, 150], [330, 150]], K.coatS]]);
+  fillShape(g, sm([[294, 48], [346, 48], [350, 100], [290, 100]], 3), K.skin, 2, [[[[322, 48], [350, 48], [350, 100], [322, 100]], K.skinS]]);
+  fillShape(g, sm([[288, 44], [290, 12], [320, 0], [350, 12], [352, 44]], 3), K.cap, 2.2, [[[[330, 0], [352, 12], [352, 44], [330, 44]], K.capS]]);
+  fillShape(g, [[289, 24], [351, 24], [352, 40], [288, 40]], K.band, 1.6);
+  g.restore();
+};
+export const drawAkainuBack = (g: Ctx, x: number, y: number, s: number, o: AkOpt = {}) => { g.save(); g.translate(x, y); g.scale(s, s); g.translate(-CX, -1030); drawAkainuBackRef(g, o); g.restore(); };

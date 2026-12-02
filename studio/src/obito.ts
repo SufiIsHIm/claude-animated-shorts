@@ -18,6 +18,18 @@ export const OBITO_CM = 182, AKAINU_CM = 306;
 
 export type ObOpt = { t?: number; masked?: boolean; crack?: number; arms?: "down" | "out" | "point" | "sign"; wind?: number; mouth?: number; blink?: number; gunbai?: boolean };
 
+
+/** Obito's gunbai (owner's reference): pale gourd/peanut-shaped fan with a thick dark rim, a long pole running
+ *  through its whole length, three small dark tomoe dots on the far lobe. Local coords: handle up (-y), far lobe at +y. */
+export const gunbai = (g: Ctx) => {
+  line(g, [[0, -430], [0, 250]], 13, INK); line(g, [[0, -430], [0, 250]], 8, "#d8d4c8"); for (let k = 0; k < 9; k++) line(g, [[-5, -420 + k * 12], [5, -416 + k * 12]], 1.6, "#5a5650");
+  const fan: P[] = sm([[0, -176], [58, -164], [86, -116], [74, -54], [60, -10], [82, 50], [112, 130], [100, 206], [52, 244], [0, 250], [-52, 244], [-100, 206], [-112, 130], [-82, 50], [-60, -10], [-74, -54], [-86, -116], [-58, -164]], 6);
+  fillShape(g, fan, "#34343c", 3);
+  const inner: P[] = sm([[0, -152], [44, -142], [64, -110], [52, -56], [38, -8], [60, 56], [86, 130], [78, 190], [42, 222], [0, 228], [-42, 222], [-78, 190], [-86, 130], [-60, 56], [-38, -8], [-52, -56], [-64, -110], [-44, -142]], 6);
+  fillShape(g, inner, "#d6d8d2", 1.6, [[sm([[0, -152], [44, -142], [64, -110], [52, -56], [38, -8], [60, 56], [86, 130], [78, 190], [42, 222], [0, 228], [14, 40]], 4), "#b4b8b0"]]);
+  line(g, [[0, -176], [0, 250]], 4, "#8a8a84"); line(g, [[-3, -176], [-3, 250]], 1.4, "#f4f4ee");
+  for (const [dx, dy] of [[-46, 120], [-36, 160], [-52, 182]] as P[]) { dot(g, dx, dy, 6, "#5a5a5e"); taper(g, [[dx, dy], [dx + 4, dy + 6], [dx + 9, dy + 8]], 4, "#5a5a5e"); }
+};
 /** Sharingan (3 tomoe) or Rinnegan (ripple rings) iris at (x, y), radius r */
 export const eye = (g: Ctx, x: number, y: number, r: number, kind: "sharingan" | "rinnegan", t = 0) => {
   if (kind === "sharingan") { dot(g, x, y, r, O.sharingan); g.lineWidth = r * 0.12; g.strokeStyle = "#3a0a0a"; g.beginPath(); g.arc(x, y, r * 0.58, 0, Math.PI * 2); g.stroke(); dot(g, x, y, r * 0.2, "#120404");
@@ -40,12 +52,7 @@ export const drawObitoRef = (g: Ctx, o: ObOpt = {}) => {
     dot(g, ch[24][0], ch[24][1] + 10, 6, O.chain);
     // gunbai (war fan): grey-green paddle with a white crescent and three red tomoe, handle behind the right side
     g.save(); g.translate(400, 470); g.rotate(-0.18 + Math.sin(t * 1.2) * 0.01); g.scale(0.92, 0.92);
-    line(g, [[0, -420], [0, -150]], 16, INK); line(g, [[0, -420], [0, -150]], 11, O.wood);
-    const fan: P[] = sm([[0, -170], [82, -120], [112, 0], [96, 140], [40, 210], [0, 226], [-40, 210], [-96, 140], [-112, 0], [-82, -120]], 6);
-    fillShape(g, fan, O.fan, 3.2, [[sm([[0, -170], [82, -120], [112, 0], [96, 140], [40, 210], [0, 226], [20, 40]], 4), O.fanS], [sm([[-60, -110], [-20, -150], [-30, -60], [-80, -20]], 3), O.fanL]]);
-    const cres: P[] = sm([[60, -40], [92, 30], [76, 130], [30, 190], [44, 120], [58, 40]], 4); fillShape(g, cres, O.white, 2.2);
-    for (const [dx, dy] of [[56, 0], [46, 70], [36, 140]] as P[]) { dot(g, dx, dy, 9, O.tomoe, 1.4); taper(g, [[dx, dy], [dx - 6, dy + 8], [dx - 12, dy + 12]], 6, O.tomoe); }
-    line(g, [[-112, 0], [112, 0]], 1.4, O.fanS);
+    gunbai(g);
     g.restore();
   }
 
@@ -112,10 +119,10 @@ export const drawObitoRef = (g: Ctx, o: ObOpt = {}) => {
     fillShape(g, mask, O.mask, 2.6, [[sm([[318, 44], [336, 50], [352, 92], [350, 140], [332, 172], [312, 178], [330, 110]], 4), O.maskS]]);
     g.save(); path(g, mask); g.clip();
     // ripple rings centred on the right-eye hole + three tomoe on the inner ring, lower curved bands
-    const ex = 300, ey = 96;
+    const ex = 284, ey = 100;
     for (const r of [14, 26, 40]) { g.beginPath(); g.arc(ex, ey, r, 0, Math.PI * 2); g.lineWidth = r === 26 ? 3.2 : 2.2; g.strokeStyle = O.maskLine; g.stroke(); }
     for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + (k / 3) * Math.PI * 2, tx = ex + Math.cos(a) * 26, ty = ey + Math.sin(a) * 26; dot(g, tx, ty, 5.4, O.maskLine); taper(g, [[tx, ty], [tx + Math.cos(a + 1.6) * 6, ty + Math.sin(a + 1.6) * 6], [tx + Math.cos(a + 2.1) * 10, ty + Math.sin(a + 2.1) * 10]], 4.4, O.maskLine); }
-    dot(g, ex, ey, 6, "#0a0608"); dot(g, ex, ey, 3.4, O.sharingan);
+    dot(g, ex, ey, 7.6, "#0a0608"); eye(g, ex, ey, 5.8, "sharingan", t); const gl = g.createRadialGradient(ex, ey, 0, ex, ey, 16); gl.addColorStop(0, "rgba(255,60,50,0.35)"); gl.addColorStop(1, "rgba(255,60,50,0)"); g.fillStyle = gl; g.beginPath(); g.arc(ex, ey, 16, 0, Math.PI * 2); g.fill();
     // cracks
     if (ck > 0) { g.strokeStyle = O.maskLine; g.lineWidth = 2.2; for (const [a, b] of [[[300, 40], [292, 70]], [[292, 70], [304, 96]], [[304, 96], [288, 128]], [[288, 128], [298, 160]], [[292, 70], [270, 80]], [[288, 128], [262, 140]]] as [P, P][]) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a[0] + (b[0] - a[0]) * Math.min(1, ck * 1.5), a[1] + (b[1] - a[1]) * Math.min(1, ck * 1.5)); g.stroke(); } }
     g.restore();
@@ -156,3 +163,23 @@ export const drawObitoRef = (g: Ctx, o: ObOpt = {}) => {
 export const drawObito = (g: Ctx, x: number, y: number, s: number, o: ObOpt = {}) => { g.save(); g.translate(x, y); g.scale(s, s); g.translate(-CX, -990); drawObitoRef(g, o); g.restore(); };
 /** scale for Obito so that he stands at his canon height next to an Akainu drawn at scale akS (Akainu: 1030 units = 306 cm, Obito: 990 units = 182 cm) */
 export const obitoScaleFor = (akS: number) => akS * (1030 / AKAINU_CM) * (OBITO_CM / 990);
+
+/** Obito from behind (same space): hood, robe back, gunbai strapped diagonally, chained staff, sleeves; arms optional raised */
+export const drawObitoBackRef = (g: Ctx, o: ObOpt = {}) => {
+  const t = o.t ?? 0, sw = Math.sin(t * 1.9) * 10 * (o.wind ?? 0.3);
+  g.save(); g.lineJoin = "round"; g.lineCap = "round";
+  for (const s of [-1, 1]) { const MM = (p: P[]) => (s < 0 ? p : M(p)); const slv: P[] = MM(sm([[220, 212], [246, 230], [232, 330], [222, 440], [218, 520], [150, 536], [140, 500], [158, 380], [184, 270]], 5)); fillShape(g, slv, O.robe, 2.6, [[MM(sm([[184, 270], [204, 300], [186, 440], [168, 530], [150, 536], [140, 500], [158, 380]], 3)), O.robeS]]); fillShape(g, MM(sm([[166, 538], [194, 534], [198, 566], [190, 594], [172, 598], [162, 574]], 4)), O.glove, 2); }
+  const robe: P[] = sm([[236, 200], [364, 200], [384, 300], [386, 480], [398, 700], [414, 930], [396, 966], [356, 972], [300, 968], [244, 972], [204, 966], [186, 930], [202, 700], [214, 480], [216, 300]], 6);
+  fillShape(g, robe, O.robe, 2.6, [[sm([[320, 210], [384, 300], [386, 480], [398, 700], [414, 930], [356, 972], [330, 700], [340, 480]], 4), O.robeS]]);
+  for (const [a, c, b] of [[[300, 260], [302, 600], [298 + sw * 0.4, 960]], [[250, 540], [240, 760], [232 + sw * 0.4, 950]], [[350, 540], [360, 760], [368 + sw * 0.4, 950]]] as [P, P, P][]) taper(g, curve(a, c, b), 2, O.robeD);
+  fillShape(g, [[212, 470], [388, 470], [390, 526], [210, 526]], O.white, 2.4, [[[[210, 486], [390, 486], [390, 504], [210, 504]], O.robeL]]);
+  // gunbai across the back + staff
+  g.save(); g.translate(300, 420); g.rotate(0.5); g.translate(0, -40); gunbai(g); g.restore();
+  line(g, [[440, 60], [330, 330]], 11, INK); line(g, [[440, 60], [330, 330]], 7, O.wood);
+  // hood from behind + collar
+  fillShape(g, sm([[236, 150], [364, 150], [376, 196], [368, 232], [300, 246], [232, 232], [224, 196]], 4), O.robe, 2.6, [[sm([[320, 150], [364, 150], [376, 196], [368, 232], [330, 246]], 3), O.robeS]]);
+  fillShape(g, sm([[228, 160], [236, 52], [266, 22], [300, 14], [334, 22], [364, 52], [372, 160], [300, 176]], 5), O.robe, 2.4, [[sm([[320, 20], [364, 52], [372, 160], [330, 170], [340, 90]], 4), O.robeS]]);
+  taper(g, curve([300, 20], [304, 90], [300, 170]), 2.2, O.robeD);
+  g.restore();
+};
+export const drawObitoBack = (g: Ctx, x: number, y: number, s: number, o: ObOpt = {}) => { g.save(); g.translate(x, y); g.scale(s, s); g.translate(-CX, -990); drawObitoBackRef(g, o); g.restore(); };
