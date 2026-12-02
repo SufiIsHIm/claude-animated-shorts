@@ -369,7 +369,7 @@ const SH: Shot[] = [
       steam(g, 760, 1700, 1200, TT, 0.8 * (1 - leap), "#e8d0b8", 18);
       // poses blend from rising/crouching into a twisted, full-extension flying punch; bodies tilt toward each other
       const tilted = (x: number, y: number, s: number, tilt: number, draw: () => void) => { const hy = y - 460 * s; g.save(); g.translate(x, hy); g.rotate(tilt); g.translate(-x, -hy);
-        g.save(); g.filter = "brightness(0)"; g.shadowColor = "#ffb040"; g.shadowBlur = 40 * leap; g.globalAlpha = leap; draw(); g.restore(); draw(); g.restore(); };
+        glow(g, x, hy - 120 * s, 520 * s, "#ffb040", 0.55 * leap); draw(); g.restore(); };
       const L = (a: number, b: number) => lerp(a, b, leap);
       const eS = 1.0 + 0.25 * leap, aS = 1.0 + 0.25 * leap;
       tilted(L(1180, 830), L(1950, 1560), aS, L(0, -0.55), () => drawArmored(g, { x: L(1180, 830), y: L(1950, 1560), s: aS, T: TT, face: -1, lean: L(-0.3, -0.35), head: L(-0.15, 0.25), crack: 1, jaw: 0.8, glow: 1, steam: 0.4,
