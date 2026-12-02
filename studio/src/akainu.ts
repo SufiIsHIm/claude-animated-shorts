@@ -20,7 +20,7 @@ const CX = 320;
 const lerpP = (a: number, b: number, t: number) => a + (b - a) * t;
 const M = (pts: P[]) => mirX(pts, CX);
 
-export type AkOpt = { punch?: number; punchSide?: 1 | -1; t?: number; magma?: number; wind?: number; scowl?: number; mouth?: number; glow?: number };
+export type AkOpt = { look?: number; walk?: number; crouch?: number; punch?: number; punchSide?: 1 | -1; t?: number; magma?: number; wind?: number; scowl?: number; mouth?: number; glow?: number };
 
 /** Akainu's magma as drawn in the anime: a bright golden-orange glowing mass with a lighter rose-like swirl inside,
  *  soft darker-orange rim and flame-like wisps licking upward; a few heavy drips. */
@@ -49,6 +49,8 @@ export const magmaBlob = (g: Ctx, pts: P[], t: number, k = 1) => {
 export const drawAkainuRef = (g: Ctx, o: AkOpt = {}) => {
   const t = o.t ?? 0, mg = o.magma ?? 0, wind = o.wind ?? 0.3, sw = Math.sin(t * 1.7) * 8 * wind, sw2 = Math.sin(t * 2.3 + 1) * 6 * wind;
   g.save(); g.lineJoin = "round"; g.lineCap = "round";
+  const wk = o.walk, cr = o.crouch ?? 0, bob = wk !== undefined ? 16 * Math.abs(Math.sin(wk)) : 0, drop = cr * 150 + bob, sway = wk !== undefined ? Math.sin(wk) * 10 : 0, dyn = wk !== undefined || cr > 0;
+  g.translate(sway, drop);
 
   // ================= COAT: back panel + lavender lining (behind the body) =================
   const coatBack: P[] = sm([[200, 210], [440, 210], [540, 260], [575, 520], [590 + sw, 760], [610 + sw, 955], [560, 948], [500, 930], [445, 955], [395, 920], [320, 935], [245, 920], [195, 955], [140, 930], [80, 948], [30 - sw2, 955], [50 - sw2, 760], [66, 520], [100, 260]]);
@@ -56,17 +58,32 @@ export const drawAkainuRef = (g: Ctx, o: AkOpt = {}) => {
   // lining folds
   for (const [a, c, b] of [[[150, 400], [130, 650], [110, 930]], [[480, 400], [510, 650], [540, 930]], [[220, 600], [210, 780], [195, 940]], [[420, 600], [430, 780], [445, 940]]] as [P, P, P][]) taper(g, curve(a, c, b), 2.2, K.liningS);
 
-  // ================= LEGS: dark-red trousers, shoes =================
-  const legL: P[] = sm([[222, 470], [312, 470], [302, 600], [298, 760], [296, 900], [292, 990], [236, 992], [232, 900], [224, 760], [218, 600]]);
-  const legR = M(legL).reverse();
-  fillShape(g, legL, K.suit, 2.2, [[sm([[280, 470], [312, 470], [300, 760], [292, 990], [270, 990], [282, 760]]), K.suitS]]);
-  fillShape(g, legR, K.suit, 2.2, [[sm([[400, 470], [418, 470], [422, 760], [410, 990], [390, 990], [396, 760]]), K.suitS]]);
-  // trouser creases + fly
-  line(g, curve([320, 470], [321, 520], [320, 560]), 1.2, K.suitD);
-  for (const [a, c, b] of [[[262, 520], [258, 700], [262, 980]], [[378, 520], [382, 700], [378, 980]], [[300, 820], [290, 860], [298, 900]], [[340, 820], [350, 860], [342, 900]]] as [P, P, P][]) taper(g, curve(a, c, b), 1.6, K.suitS);
-  for (const s of [-1, 1]) { const sh: P[] = s < 0 ? sm([[236, 980], [296, 980], [300, 1000], [262, 1030], [160, 1030], [156, 1014], [200, 998]], 4) : M(sm([[236, 980], [296, 980], [300, 1000], [262, 1030], [160, 1030], [156, 1014], [200, 998]], 4)).reverse();
-    fillShape(g, sh, K.shoe, 2.2, [[s < 0 ? [[150, 1018], [300, 1018], [300, 1034], [150, 1034]] : M([[150, 1018], [300, 1018], [300, 1034], [150, 1034]]), "#0a080e"]]);
-    const hl: P[] = s < 0 ? curve([170, 1004], [210, 996], [250, 994]) : M(curve([170, 1004], [210, 996], [250, 994])); line(g, hl, 2.2, K.shoeL); }
+  // ================= LEGS: dark-red trousers, shoes (static stance, or bent knees for walking / landing) =================
+  if (!dyn) {
+    const legL: P[] = sm([[222, 470], [312, 470], [302, 600], [298, 760], [296, 900], [292, 990], [236, 992], [232, 900], [224, 760], [218, 600]]);
+    const legR = M(legL).reverse();
+    fillShape(g, legL, K.suit, 2.2, [[sm([[280, 470], [312, 470], [300, 760], [292, 990], [270, 990], [282, 760]]), K.suitS]]);
+    fillShape(g, legR, K.suit, 2.2, [[sm([[400, 470], [418, 470], [422, 760], [410, 990], [390, 990], [396, 760]]), K.suitS]]);
+    // trouser creases + fly
+    line(g, curve([320, 470], [321, 520], [320, 560]), 1.2, K.suitD);
+    for (const [a, c, b] of [[[262, 520], [258, 700], [262, 980]], [[378, 520], [382, 700], [378, 980]], [[300, 820], [290, 860], [298, 900]], [[340, 820], [350, 860], [342, 900]]] as [P, P, P][]) taper(g, curve(a, c, b), 1.6, K.suitS);
+    for (const s of [-1, 1]) { const sh: P[] = s < 0 ? sm([[236, 980], [296, 980], [300, 1000], [262, 1030], [160, 1030], [156, 1014], [200, 998]], 4) : M(sm([[236, 980], [296, 980], [300, 1000], [262, 1030], [160, 1030], [156, 1014], [200, 998]], 4)).reverse();
+      fillShape(g, sh, K.shoe, 2.2, [[s < 0 ? [[150, 1018], [300, 1018], [300, 1034], [150, 1034]] : M([[150, 1018], [300, 1018], [300, 1034], [150, 1034]]), "#0a080e"]]);
+      const hl: P[] = s < 0 ? curve([170, 1004], [210, 996], [250, 994]) : M(curve([170, 1004], [210, 996], [250, 994])); line(g, hl, 2.2, K.shoeL); }
+
+  } else {
+    g.translate(-sway, -drop);
+    for (const s of [-1, 1]) { const ph = (wk ?? 0) + (s > 0 ? Math.PI : 0), lift = wk !== undefined ? Math.max(0, Math.sin(ph)) : 0;
+      const hx = 320 + s * 54 + sway, hy = 470 + drop, ax = 320 + s * (62 + 30 * cr) + sway * 0.3, ay = 990 - 80 * lift;
+      const d = Math.hypot(ax - hx, ay - hy), L = 262, bend = Math.sqrt(Math.max(0, L * L - (d / 2) * (d / 2))), kx = (hx + ax) / 2 + s * bend * 0.55, ky = (hy + ay) / 2;
+      const nx = (p: P, q: P, w: number): P[] => { const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; return [[p[0] - dy / l * w, p[1] + dx / l * w], [p[0] + dy / l * w, p[1] - dx / l * w]]; };
+      const [t1, t2] = nx([hx, hy], [kx, ky], 46), [k1, k2] = nx([kx, ky], [ax, ay], 38), [a1, a2] = nx([ax, ay], [kx, ky], 32);
+      fillShape(g, sm([t1, k1, a2, a1, k2, t2], 2), K.suit, 2.2, [[sm([[hx, hy], [kx + s * 20, ky], [ax + s * 16, ay], [ax + s * 30, ay], [kx + s * 40, ky], [hx + s * 44, hy]], 2), K.suitS]]);
+      taper(g, curve([kx - s * 10, ky - 20], [kx, ky], [kx + s * 6, ky + 24]), 1.8, K.suitD);
+      const sh: P[] = sm([[ax - 34, ay - 14], [ax + 34, ay - 14], [ax + 38, ay + 8], [ax + s * 30, ay + 40 - 10 * lift], [ax - s * 70, ay + 40 - 10 * lift], [ax - s * 74, ay + 24]], 3);
+      fillShape(g, sh, K.shoe, 2.2); line(g, curve([ax - s * 50, ay + 14], [ax - s * 20, ay + 4], [ax + s * 10, ay + 2]), 2.2, K.shoeL); }
+    g.translate(sway, drop);
+  }
 
   // ================= TORSO: double-breasted jacket =================
   const jacket: P[] = sm([[230, 150], [410, 150], [440, 200], [450, 300], [448, 420], [440, 470], [320, 478], [200, 470], [192, 420], [190, 300], [200, 200]]);
@@ -211,11 +228,21 @@ export const drawAkainuBackRef = (g: Ctx, o: AkOpt = {}) => {
   // epaulettes from behind + fringe
   for (const s of [-1, 1]) { const MM = (p: P[]) => (s < 0 ? p : M(p)); for (let k = 0; k < 18; k++) { const x0 = 130 + k * 6, y0 = 196 + k * 0.6; const cord = MM(curve([x0, y0], [x0 - 4, y0 + 30], [x0 - 10, y0 + 66], 5)); taper(g, cord, 6, INK); taper(g, cord, 4.2, k % 3 ? K.fringe : K.fringeS); }
     fillShape(g, MM(sm([[232, 156], [180, 160], [128, 190], [118, 204], [180, 186], [236, 172]], 3)), K.gold, 2, [[MM([[118, 198], [236, 168], [236, 176], [118, 206]]), K.goldS]]); }
-  // collar + back of the head + cap
-  fillShape(g, sm([[262, 70], [378, 70], [386, 150], [254, 150]], 3), K.coat, 2.4, [[[[330, 70], [386, 70], [386, 150], [330, 150]], K.coatS]]);
-  fillShape(g, sm([[294, 48], [346, 48], [350, 100], [290, 100]], 3), K.skin, 2, [[[[322, 48], [350, 48], [350, 100], [322, 100]], K.skinS]]);
-  fillShape(g, sm([[288, 44], [290, 12], [320, 0], [350, 12], [352, 44]], 3), K.cap, 2.2, [[[[330, 0], [352, 12], [352, 44], [330, 44]], K.capS]]);
-  fillShape(g, [[289, 24], [351, 24], [352, 40], [288, 40]], K.band, 1.6);
+  // collar, thick neck (folds), short black hair under the cap, ears; `look` tilts the head back to look up
+  const lk = o.look ?? 0, hy = -26 * lk;
+  fillShape(g, sm([[256, 64], [384, 64], [392, 150], [248, 150]], 3), K.coat, 2.4, [[[[330, 64], [384, 64], [392, 150], [330, 150]], K.coatS]]);
+  taper(g, curve([262, 120], [320, 112], [380, 120]), 1.6, K.coatD);
+  fillShape(g, sm([[298, 40 + hy], [342, 40 + hy], [348, 80], [344, 104], [296, 104], [292, 80]], 3), K.skin, 2.2, [[[[324, 40 + hy], [342, 40 + hy], [348, 80], [344, 104], [326, 104]], K.skinS]]);
+  for (let k = 0; k < 2; k++) taper(g, curve([300, 82 + k * 9 + lk * 4], [320, 86 + k * 9 + lk * 6], [340, 82 + k * 9 + lk * 4]), 1.4 + lk, K.skinS);
+  for (const s of [-1, 1]) { const ex = 320 + s * 44; fillShape(g, sm([[ex, 6 + hy], [ex + s * 10, 12 + hy], [ex + s * 11, 34 + hy], [ex + s * 4, 44 + hy], [ex, 38 + hy]], 2), K.skin, 1.8, [[[[ex, 14 + hy], [ex + s * 8, 14 + hy], [ex + s * 6, 30 + hy], [ex, 30 + hy]], K.skinS]]); }
+  // hair: short dark crop at the back of the head, strands pointing down, a hard fade line at the nape
+  fillShape(g, sm([[276, -22 + hy], [364, -22 + hy], [368, 14 + hy], [358, 50 + hy], [340, 66 + hy], [320, 70 + hy], [300, 66 + hy], [282, 50 + hy], [272, 14 + hy]], 4), "#1a1416", 2.2, [[[[324, -22 + hy], [364, -22 + hy], [368, 14 + hy], [358, 50 + hy], [340, 66 + hy], [330, 68 + hy]], "#0a0808"]]);
+  for (let k = 0; k < 10; k++) { const x = 284 + k * 8; taper(g, curve([x, -8 + hy], [x + 1, 22 + hy], [x - 1, 60 + hy - Math.abs(k - 4.5) * 4]), 1.2, "#3a3438"); }
+  // cap from behind: white crown with seam + fold shadows, blue band, a sliver of brim when he looks up
+  fillShape(g, sm([[272, -18 + hy], [276, -50 + hy], [298, -70 + hy], [320, -74 + hy], [342, -70 + hy], [364, -50 + hy], [368, -18 + hy]], 4), K.cap, 2.2, [[[[330, -74 + hy], [364, -50 + hy], [368, -18 + hy], [334, -18 + hy]], K.capS]]);
+  taper(g, curve([320, -72 + hy], [322, -46 + hy], [320, -20 + hy]), 1.4, K.capS); taper(g, curve([290, -60 + hy], [300, -40 + hy], [296, -22 + hy]), 1.2, K.capS);
+  fillShape(g, [[271, -26 + hy], [369, -26 + hy], [370, -16 + hy], [270, -16 + hy]], K.band, 1.4);
+  if (lk > 0.2) fillShape(g, sm([[262, -74 + hy], [320, -96 + hy - 10 * lk], [378, -74 + hy], [320, -84 + hy]], 2), "#e8eaf0", 1.6);
   g.restore();
 };
 export const drawAkainuBack = (g: Ctx, x: number, y: number, s: number, o: AkOpt = {}) => { g.save(); g.translate(x, y); g.scale(s, s); g.translate(-CX, -1030); drawAkainuBackRef(g, o); g.restore(); };

@@ -119,9 +119,9 @@ export const drawObitoRef = (g: Ctx, o: ObOpt = {}) => {
     fillShape(g, mask, O.mask, 2.6, [[sm([[318, 44], [336, 50], [352, 92], [350, 140], [332, 172], [312, 178], [330, 110]], 4), O.maskS]]);
     g.save(); path(g, mask); g.clip();
     // ripple rings centred on the right-eye hole + three tomoe on the inner ring, lower curved bands
-    const ex = 284, ey = 100;
-    for (const r of [14, 26, 40]) { g.beginPath(); g.arc(ex, ey, r, 0, Math.PI * 2); g.lineWidth = r === 26 ? 3.2 : 2.2; g.strokeStyle = O.maskLine; g.stroke(); }
-    for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + (k / 3) * Math.PI * 2, tx = ex + Math.cos(a) * 26, ty = ey + Math.sin(a) * 26; dot(g, tx, ty, 5.4, O.maskLine); taper(g, [[tx, ty], [tx + Math.cos(a + 1.6) * 6, ty + Math.sin(a + 1.6) * 6], [tx + Math.cos(a + 2.1) * 10, ty + Math.sin(a + 2.1) * 10]], 4.4, O.maskLine); }
+    const ex = 290, ey = 100, rx = 300, ry = 104; // rings sit symmetric in the middle of the mask; the eye-hole is a little off-centre over his right eye
+    for (const r of [17, 30, 46]) { g.beginPath(); g.arc(rx, ry, r, 0, Math.PI * 2); g.lineWidth = r === 30 ? 3.2 : 2.2; g.strokeStyle = O.maskLine; g.stroke(); }
+    for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + (k / 3) * Math.PI * 2, tx = rx + Math.cos(a) * 30, ty = ry + Math.sin(a) * 30; dot(g, tx, ty, 5.4, O.maskLine); taper(g, [[tx, ty], [tx + Math.cos(a + 1.6) * 6, ty + Math.sin(a + 1.6) * 6], [tx + Math.cos(a + 2.1) * 10, ty + Math.sin(a + 2.1) * 10]], 4.4, O.maskLine); }
     dot(g, ex, ey, 7.6, "#0a0608"); eye(g, ex, ey, 5.8, "sharingan", t); const gl = g.createRadialGradient(ex, ey, 0, ex, ey, 16); gl.addColorStop(0, "rgba(255,60,50,0.35)"); gl.addColorStop(1, "rgba(255,60,50,0)"); g.fillStyle = gl; g.beginPath(); g.arc(ex, ey, 16, 0, Math.PI * 2); g.fill();
     // cracks
     if (ck > 0) { g.strokeStyle = O.maskLine; g.lineWidth = 2.2; for (const [a, b] of [[[300, 40], [292, 70]], [[292, 70], [304, 96]], [[304, 96], [288, 128]], [[288, 128], [298, 160]], [[292, 70], [270, 80]], [[288, 128], [262, 140]]] as [P, P][]) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a[0] + (b[0] - a[0]) * Math.min(1, ck * 1.5), a[1] + (b[1] - a[1]) * Math.min(1, ck * 1.5)); g.stroke(); } }
