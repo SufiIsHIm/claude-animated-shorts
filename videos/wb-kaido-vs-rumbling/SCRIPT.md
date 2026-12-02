@@ -7,13 +7,17 @@
 - Canon heights: Whitebeard 666 cm, Kaido 710 cm (human form). Colossal-type Titans are about 60 m, so the scale gap is huge and the video shows it.
 - Only the Founding Titan and the Wall Titans. No other shifters.
 - Outcome: Whitebeard and Kaido win.
+- **Both are at their prime:**
+  - **Whitebeard:** his younger, healthy self from the Rocks / God Valley era, with no illness, IV tubes or old-age scars. Design to be drawn from the owner's prime-Whitebeard reference.
+  - **Kaido:** his Wano-era peak, with human and Azure Dragon forms.
+  - The listed heights are their adult stats (Whitebeard 666 cm is from his later stats; no separate prime height is given).
 
 | # | Narration (draft) | Shot / animation | Camera |
 |---|---|---|---|
 | 1 | The Rumbling has begun. Millions of Colossal Titans march out of the sea… and two Emperors are standing in their way. | The horizon fills with steaming Wall Titans wading out of the ocean. Tiny on the beach: Whitebeard and Kaido. | Extreme wide → low angle on the two of them |
 | 2 | — | **VS card:** Whitebeard + Kaido vs the Founding Titan. | Split screen |
-| 3 | Whitebeard. The strongest man in the world. His Quake-Quake Fruit can shake the sea itself. | Whitebeard grips the air and cracks it like glass; the sea tilts; a tsunami rises behind him (Marineford). | Hero push-in → wide on the tilting sea |
-| 4 | Kaido. The strongest creature alive. Nothing has ever managed to kill him. | Kaido swings his kanabō; then he turns into the Azure Dragon, coiling into the clouds. | Low angle → dragon reveal |
+| 3 | Whitebeard, in his prime. The strongest man in the world. His Quake-Quake Fruit can shake the sea itself. | Whitebeard grips the air and cracks it like glass; the sea tilts; a tsunami rises behind him (Marineford). | Hero push-in → wide on the tilting sea |
+| 4 | Kaido, at his peak. The strongest creature alive. Nothing has ever managed to kill him. | Kaido swings his kanabō; then he turns into the Azure Dragon, coiling into the clouds. | Low angle → dragon reveal |
 | 5 | And the Rumbling. Countless Colossal Titans led by the Founding Titan… it flattened most of the world. | Footsteps crush a city; the Founding Titan, a giant spine and ribcage, towers over the march. | Ground-level crush → wide on the Founding Titan |
 | 6 | Fight! | The front row of titans reaches the beach. | Fast whip between them |
 | 7 | Whitebeard punches the air. The quake shatters the front line. | A quake bubble on his fist; the shockwave rips through the first row of titans, which crack and crumble into steam. | Behind Whitebeard → titans exploding |
