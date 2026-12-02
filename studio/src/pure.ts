@@ -50,7 +50,7 @@ const BUILD: Record<Kind, Build> = {
   tall: { sh: 112, waist: 66, hip: 80, limb: 0.95, height: 1.18, belly: 0, head: 0.85 },
 };
 
-export type PureOpt = { T?: number; walk?: number; reach?: number; grin?: number; lookUp?: number; face?: 1 | -1; hurt?: number };
+export type PureOpt = { T?: number; walk?: number; reach?: number; grin?: number; lookUp?: number; face?: 1 | -1; hurt?: number; back?: boolean; wound?: number; slump?: number };
 /** a pure titan with feet at (x, y), scale s */
 export const drawPure = (g: CanvasRenderingContext2D, kind: Kind, x: number, y: number, s: number, o: PureOpt = {}) => {
   const B = BUILD[kind], T = o.T ?? 0, w = o.walk ?? 0, ph = T * 3.2, reach = o.reach ?? 0;
@@ -77,6 +77,17 @@ export const drawPure = (g: CanvasRenderingContext2D, kind: Kind, x: number, y: 
   const bl = B.belly * 40;
   const torso: P[] = sm([[-B.sh * 0.5, neck + 6], [B.sh * 0.5, neck + 6], [B.sh, chest + 10], [B.sh * 0.95, chest + 90], [B.waist + bl, hip - 120], [B.waist + bl * 1.2, hip - 50], [B.hip, hip + 10], [B.hip * 0.6, hip + 60], [0, hip + 70], [-B.hip * 0.6, hip + 60], [-B.hip, hip + 10], [-B.waist - bl * 1.2, hip - 50], [-B.waist - bl, hip - 120], [-B.sh * 0.95, chest + 90], [-B.sh, chest + 10]], 6);
   fill(g, torso, S.skin, 3.2, [[sm([[B.sh * 0.3, neck + 10], [B.sh, chest + 10], [B.sh * 0.95, chest + 90], [B.waist + bl, hip - 120], [B.hip, hip + 10], [B.hip * 0.5, hip + 60], [B.waist * 0.6, hip - 80], [B.sh * 0.6, chest + 80]], 4), S.skinS], [sm([[-B.sh * 0.7, chest + 20], [-B.sh * 0.3, chest + 16], [-B.sh * 0.35, chest + 70], [-B.sh * 0.75, chest + 76]], 3), S.skinL]]);
+  if (o.back) {
+    // back anatomy: spine groove, shoulder blades, lats, lower-back dimples, glute split
+    taper(g, curve([0, neck + 30], [3, chest + 140], [0, hip + 10]), 3.4, S.line);
+    for (const sd of [-1, 1]) { const M = (p: P[]) => (sd < 0 ? mx(p) : p);
+      taper(g, M(curve([B.sh * 0.2, chest + 30], [B.sh * 0.62, chest + 20], [B.sh * 0.55, chest + 120])), 3.2, S.line);
+      taper(g, M(curve([B.sh * 0.55, chest + 120], [B.sh * 0.35, chest + 140], [B.sh * 0.18, chest + 110])), 2.6, S.line);
+      taper(g, M(curve([B.sh * 0.9, chest + 40], [B.waist * 1.1, chest + 160], [B.waist * 0.8, hip - 90])), 2.6, S.line);
+      g.fillStyle = S.line; g.beginPath(); g.ellipse(sd * 22, hip - 30, 5, 4, 0, 0, Math.PI * 2); g.fill();
+      taper(g, M(curve([10, hip + 66], [B.hip * 0.5, hip + 76], [B.hip * 0.86, hip + 30])), 3, S.line); }
+    taper(g, curve([0, hip + 10], [2, hip + 40], [0, hip + 70]), 3, S.line);
+  } else {
   // anatomy lines: clavicles, pecs, sternum, belly / ribs, hip creases
   for (const sd of [-1, 1]) { const M = (p: P[]) => (sd < 0 ? mx(p) : p);
     taper(g, M(curve([10, neck + 26], [B.sh * 0.4, neck + 18], [B.sh * 0.8, chest + 12])), 3, S.line);
@@ -86,11 +97,18 @@ export const drawPure = (g: CanvasRenderingContext2D, kind: Kind, x: number, y: 
   taper(g, curve([0, chest + 30], [2, chest + 100], [0, chest + 150]), 2.6, S.line);
   if (B.belly > 0) taper(g, curve([-B.waist * 0.8, hip - 40], [0, hip - 10 + bl * 0.4], [B.waist * 0.8, hip - 40]), 3, S.line); else g.beginPath();
   g.fillStyle = S.line; g.beginPath(); g.ellipse(0, hip - 60, 4, 6, 0, 0, Math.PI * 2); g.fill();
+  }
   arm(1, ph);
   // neck + head
   const hs = B.head * 1.15, hc = neck - 72 * hs;
   fill(g, sm([[-36 * Math.min(hs, 1.4), neck + 20], [36 * Math.min(hs, 1.4), neck + 20], [32 * Math.min(hs, 1.4), neck - 40 * hs], [-32 * Math.min(hs, 1.4), neck - 40 * hs]], 3), S.skin, 3, [[[[8, neck - 60 * hs], [40, neck - 60 * hs], [40, neck + 20], [8, neck + 20]], S.skinS]]);
-  g.save(); g.translate(0, hc); g.rotate(-(o.lookUp ?? 0) * 0.3); g.scale(hs, hs); HEADS[kind](g, o.grin ?? 0.3, T); g.restore();
+  g.save(); g.translate(0, hc); g.rotate(-(o.lookUp ?? 0) * 0.3 + (o.slump ?? 0) * 0.5); g.scale(hs, hs); (o.back ? BACKHEADS : HEADS)[kind](g, o.grin ?? 0.3, T); g.restore();
+  // the nape wound: a deep horizontal slice across the back of the neck
+  const wd = o.wound ?? 0;
+  if (wd > 0 && o.back) { const ny = neck + 4 * hs, ww = 62 * Math.min(hs, 1.6) * Math.min(1, wd * 1.4), op = 4 + 16 * Math.min(1, wd);
+    const cut: P[] = sm([[-ww, ny - 2], [0, ny - op * 0.4], [ww, ny - 2], [ww * 0.6, ny + op * 0.5], [0, ny + op], [-ww * 0.6, ny + op * 0.5]], 4);
+    fill(g, cut, "#f08a8a", 3, [[sm([[-ww * 0.8, ny + 1], [ww * 0.8, ny + 1], [ww * 0.5, ny + op * 0.8], [-ww * 0.5, ny + op * 0.8]], 3), "#7a0a14"]]);
+    taper(g, curve([-ww * 0.7, ny + op * 0.35], [0, ny + op * 0.55], [ww * 0.7, ny + op * 0.35]), 2.4, "#3a0408"); }
   g.restore();
 };
 
@@ -112,6 +130,22 @@ const lidEyes = (g: CanvasRenderingContext2D, y: number, gap: number, open: numb
     taper(g, curve([ex - 17, y + 1], [ex, y - 10 * open - 3], [ex + 17, y + 1]), 4); taper(g, curve([ex - 13, y + 5], [ex, y + 9], [ex + 13, y + 4]), 1.8, S.line);
     taper(g, curve([ex - 12, y + 12], [ex, y + 16], [ex + 12, y + 11]), 1.6, S.line); }
 };
+const backSkull = (g: CanvasRenderingContext2D, ear = true) => { if (ear) for (const sd of [-1, 1]) fill(g, sd < 0 ? mx(sm([[54, -18], [66, -24], [70, 6], [58, 24]], 3)) : sm([[54, -18], [66, -24], [70, 6], [58, 24]], 3), S.skin, 3);
+  fill(g, sm([[-52, -64], [0, -76], [52, -64], [60, -10], [56, 34], [40, 66], [0, 78], [-40, 66], [-56, 34], [-60, -10]], 6), S.skin, 3, [[sm([[20, -60], [60, -10], [56, 34], [40, 66], [14, 74], [32, 0]], 4), S.skinS]]); };
+const hairBack = (g: CanvasRenderingContext2D, col: string, colS: string, low: number, long = 0) => {
+  const pts: P[] = [[-60, -20], [-56, -66], [-20, -84], [20, -84], [56, -66], [60, -20], [62, low + long * 0.4]]; for (let k = 6; k >= -6; k--) pts.push([k * 10, low + long + (k % 2 ? 10 : 0) + Math.abs(k) * (long ? -4 : 1)]); pts.push([-62, low + long * 0.4]);
+  fill(g, sm(pts, 3), col, 3, [[sm([[16, -80], [60, -20], [62, low + long], [20, low + long]], 3), colS]]);
+  for (const x of [-34, -14, 8, 30]) taper(g, curve([x * 0.4, -78], [x, -30], [x * 1.1, low + long - 6]), 2.2, colS);
+};
+const BACKHEADS: Record<Kind, (g: CanvasRenderingContext2D, grin: number, T: number) => void> = {
+  smile: (g) => { backSkull(g, false); hairBack(g, "#b8925a", "#7c5c30", 30, 60); },
+  bearded: (g) => { backSkull(g); hairBack(g, "#2a2220", "#120e0c", 6); },
+  old: (g) => { backSkull(g); fill(g, sm([[-62, -10], [-54, -40], [-20, -30], [20, -30], [54, -40], [62, -10], [54, 26], [0, 34], [-54, 26]], 4), "#d8d4d0", 2.6, [[[[20, -40], [62, -40], [62, 30], [20, 30]], "#a8a4a0"]]); },
+  bugeye: (g) => { backSkull(g); fill(g, sm([[-14, -70], [0, -86], [16, -72], [6, -64]], 3), "#2a2220", 2.4); },
+  tall: (g) => { backSkull(g); hairBack(g, "#4a3626", "#2a1c12", 4); },
+};
+/** screen position of a pure titan's nape (back of the neck) */
+export const napeOf = (kind: Kind, x: number, y: number, s: number): [number, number] => { const B = BUILD[kind], H2 = 900 * B.height, hs = B.head * 1.15; return [x, y + (-H2 * 0.84 + 4 * hs) * s]; };
 const HEADS: Record<Kind, (g: CanvasRenderingContext2D, grin: number, T: number) => void> = {
   smile: (g, grin) => {
     const hair = "#b8925a", hairS = "#7c5c30";

@@ -81,7 +81,7 @@ def score():
         if k % 2 == 1: P(S.taiko(r, 95, 0.6), tk, 0.3, 0.3 * ((-1) ** k))
         if k % 8 == 0: P(I.brass(m([38, 38, 41, 36][(k // 8) % 4]), B * 3.6, 0.9, r, kind="tuba"), tk, 0.5)
         if k % 8 == 4: [P(I.brass(m(f0 + [0, 0, 3, -2][(k // 8) % 4]), B * 1.8, 0.8, r, kind="horn"), tk, 0.25) for f0 in (62, 65, 69)]
-    for t0 in (46.2, 52.93): P(I.cymbal(1.0, r, 2.8), t0, 0.6); P(I.timpani(m(36), 1.0, r), t0, 0.7)
+    for t0 in (46.2, 52.93, 54.5): P(I.cymbal(1.0, r, 2.8), t0, 0.6); P(I.timpani(m(36), 1.0, r), t0, 0.7)
     # freeze sting
     P(I.glock(m(86), 0.5, r), FREEZE + 0.1, 0.4); P(I.pad([m(50), m(53), m(57)], 0.9, 0.4, r, att=0.05), FREEZE + 0.05, 0.4)
     M[:, ns(FREEZE):ns(FREEZE) + ns(0.04)] *= np.linspace(1, 0, ns(0.04))[None, :]
@@ -108,8 +108,8 @@ def sfx():
     # chase: running feet, titan steps, Levi's ODM, the cut
     for k in range(int((20.6 - 17.3) / 0.22)): P(S.thud(r, 180, 0.06, 0.3), 17.3 + k * 0.22, 0.25)
     for k in range(5): P(footstep(r, 1.0), 17.4 + k * 0.7, 0.6)
-    P(S.tape_zip(r, 0.5), 20.35, 0.5, 0.5); P(S.kettle_hiss(r, 0.6), 20.4, 0.4, 0.5); P(S.whip(r), 20.55, 0.7)
-    P(S.shing(r), 20.62, 0.6); P(S.punch(r, 0.8), 20.65, 0.6); P(S.kettle_hiss(r, 1.6), 20.7, 0.5); P(footstep(r, 1.2), 21.6, 0.8)
+    P(S.tape_zip(r, 0.5), 20.35, 0.5, 0.5); P(S.kettle_hiss(r, 0.6), 20.4, 0.4, 0.5); P(S.whip(r), 20.85, 0.7)
+    P(S.shing(r), 20.98, 0.7); P(S.punch(r, 0.9), 21.02, 0.7); P(S.kettle_hiss(r, 1.8), 21.05, 0.55); P(footstep(r, 1.4), 21.9, 0.9); P(S.impact_boom(r, 0.7), 22.3, 0.6)
     # gear
     P(S.shing(r), 24.95, 0.8, -0.4); P(S.shing(r), 25.05, 0.7, 0.4); P(S.kettle_hiss(r, 1.0), 25.9, 0.45, -0.5); P(S.kettle_hiss(r, 1.0), 26.1, 0.45, 0.5)
     P(S.stamp(r), 27.05, 0.6); P(S.stamp(r), 28.68, 0.7)
@@ -129,7 +129,8 @@ def sfx():
     # fight
     for k in range(4): P(footstep(r, 1.2), 51.4 + k * 0.33, 0.7)
     P(S.whoosh(r, 0.3, 400, 3000, 0.7), 52.7, 0.7); P(S.impact_boom(r, 1.0), 52.93, 1.2); P(S.glass_crack(r), 52.95, 0.7); P(S.punch(r, 1.0), 52.93, 1.0)
-    P(roar, 53.6, 0.7); P(S.impact_boom(r, 0.8), 54.9, 0.9); P(S.slam(r), 55.0, 0.7)
+    P(roar, 53.3, 0.7); P(S.whoosh(r, 0.4, 300, 2500, 0.6), 54.2, 0.6); P(S.impact_boom(r, 1.0), 54.5, 1.1); P(S.slam(r), 54.52, 0.8); P(S.glass_crack(r), 54.55, 0.5)
+    P(roar, 55.9, 0.9); P(S.whoosh(r, 0.6, 200, 3000, 0.8), 56.6, 0.7); P(S.riser(r, 1.0), 56.6, 0.4)
     B[:, ns(FREEZE):] *= 0
     P(S.stamp(r), FREEZE + 0.05, 0.6)
     return B

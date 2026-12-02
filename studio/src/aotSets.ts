@@ -69,6 +69,42 @@ const wall = (g: CanvasRenderingContext2D, c: Cam, L: Light, zW: number, Hm: num
   const p = proj(c, [0, 0, zW]); if (p) { const hg = g.createLinearGradient(0, p[1] - 140, 0, p[1] + 10); hg.addColorStop(0, "rgba(0,0,0,0)"); hg.addColorStop(1, PAL[L].haze); g.fillStyle = hg; g.fillRect(0, p[1] - 140, 4000, 150); }
 };
 
+// ------------------------------------------------------------------ the gate, and its breach (b 0 = intact, 0..1 = smashed open)
+const holePts = (b: number): [number, number][] => { const pts: [number, number][] = []; const n = 22;
+  for (let i = 0; i <= n; i++) { const u = i / n, a = Math.PI * u; const rx = (11 + 9 * b) * (1 + 0.18 * Math.sin(i * 3.7)), ry = (22 + 18 * b) * (1 + 0.14 * Math.sin(i * 5.3 + 1));
+    pts.push([-Math.cos(a) * rx * (i % 2 ? 0.9 : 1.05), Math.sin(a) * ry * (i % 2 ? 0.92 : 1.04)]); }
+  return pts; };
+const gateBreach = (g: CanvasRenderingContext2D, c: Cam, L: Light, zW: number, b: number, t: number, through?: (g: CanvasRenderingContext2D, c: Cam) => void) => {
+  const pal = PAL[L], z = zW - 0.2;
+  // stone arch frame (survives as a broken stump when breached)
+  const arch: V[] = []; for (let i = 0; i <= 16; i++) { const a = Math.PI * (i / 16); arch.push([-Math.cos(a) * 13, 4 + Math.sin(a) * 22, z - 1.2]); }
+  const ar = poly(g, c, [[-15, 0, z - 1.2], ...arch.map(([x, y, zz]) => [x * 1.18, y * 1.08, zz] as V), [15, 0, z - 1.2]]); if (ar) { g.fillStyle = mixc(pal.wall, "#5a4a3a", 0.25); g.fill(); g.lineWidth = 2; g.strokeStyle = mixc(pal.wall, "#2a1810", 0.6); g.stroke(); }
+  if (b <= 0) {
+    const d = poly(g, c, [[-13, 0, z - 1.3], ...arch.map(([x, y]) => [x, y, z - 1.3] as V), [13, 0, z - 1.3]]); if (d) { g.fillStyle = "#4a3020"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#1e120a"; g.stroke(); }
+    for (let k = -12; k <= 12; k += 3) seg(g, c, [k, 0, z - 1.35], [k, 4 + 22 * Math.sqrt(Math.max(0, 1 - (k / 13) ** 2)), z - 1.35], 1.2, "#2a1a10");
+    for (const y of [6, 14]) seg(g, c, [-13, y, z - 1.4], [13, y, z - 1.4], 3, "#3a3a40");
+    return;
+  }
+  // the hole: daylight outside (haze sky + fields), jagged broken rim, cracks
+  const hp = holePts(b).map(([x, y]) => [x, y, z - 1.5] as V);
+  const hs = hp.map((p) => proj(c, p)); if (hs.some((q) => !q)) return;
+  g.save(); g.beginPath(); hs.forEach((q, i) => (i ? g.lineTo(q![0], q![1]) : g.moveTo(q![0], q![1]))); g.closePath();
+  const top = Math.min(...hs.map((q) => q![1])), bot = Math.max(...hs.map((q) => q![1]));
+  const gr = g.createLinearGradient(0, top, 0, bot); gr.addColorStop(0, mixc(pal.haze, "#ffffff", 0.3)); gr.addColorStop(0.62, pal.haze); gr.addColorStop(0.7, L === "sunset" ? "#7a7a4a" : "#8ab070"); gr.addColorStop(1, L === "sunset" ? "#4a5a2a" : "#5a8a40");
+  g.fillStyle = gr; g.fill(); g.clip();
+  through?.(g, c);
+  g.restore();
+  // rim: thick broken stone edge
+  g.beginPath(); hs.forEach((q, i) => (i ? g.lineTo(q![0], q![1]) : g.moveTo(q![0], q![1]))); g.lineWidth = Math.max(3, (bot - top) * 0.03); g.strokeStyle = mixc(pal.wall, "#3a2418", 0.55); g.stroke(); g.lineWidth = 2; g.strokeStyle = "#1e120a"; g.stroke();
+  for (let k = 0; k < 14; k++) { const a = Math.PI * (k / 13), r0 = 16 + 14 * b, x0 = -Math.cos(a) * r0, y0 = Math.sin(a) * r0 * 1.9; let x = x0, y = y0; const pts: V[] = [[x, y, z - 1.5]];
+    for (let j = 0; j < 4; j++) { x += -Math.cos(a) * (3 + 4 * rnd(k, j)) + (rnd(k, j + 9) - 0.5) * 3; y += Math.sin(a) * (3 + 4 * rnd(k, j + 3)); pts.push([x, y, z - 1.5]); }
+    for (let j = 0; j < pts.length - 1; j++) seg(g, c, pts[j], pts[j + 1], 1.6 * (1 - j / 4) + 0.4, "#2a1a10"); }
+  // rubble heap at the foot of the breach (inside the city)
+  for (let k = 0; k < 26; k++) { const rx = (rnd(k, 1) - 0.5) * (30 + 20 * b), rz = z - 2 - rnd(k, 2) * 18 * b, sz = 1.5 + 4 * rnd(k, 3);
+    const bl = poly(g, c, [[rx - sz, 0, rz], [rx + sz, 0, rz], [rx + sz * 0.7, sz * 1.2, rz], [rx - sz * 0.6, sz, rz]]); if (bl) { g.fillStyle = mixc(pal.wall, "#5a4a3a", 0.2 + 0.3 * rnd(k, 4)); g.fill(); g.lineWidth = 1.5; g.strokeStyle = "#2a1a10"; g.stroke(); } }
+  void t;
+};
+
 // ------------------------------------------------------------------ one half-timbered house
 type House = { x0: number; x1: number; z0: number; z1: number; h: number; rh: number; ridgeZ: boolean; seed: number };
 const house = (g: CanvasRenderingContext2D, c: Cam, L: Light, H: House, detail: number) => {
@@ -138,7 +174,7 @@ const house = (g: CanvasRenderingContext2D, c: Cam, L: Light, H: House, detail: 
 };
 
 // ------------------------------------------------------------------ the street set
-export type StreetOpt = { behindWall?: (g: CanvasRenderingContext2D, c: Cam) => void; light?: Light; t?: number; camX?: number; camY?: number; camZ?: number; pitch?: number; yaw?: number; zoom?: number; wallZ?: number; shadowAt?: number };
+export type StreetOpt = { gate?: number; throughGate?: (g: CanvasRenderingContext2D, c: Cam) => void; behindWall?: (g: CanvasRenderingContext2D, c: Cam) => void; light?: Light; t?: number; camX?: number; camY?: number; camZ?: number; pitch?: number; yaw?: number; zoom?: number; wallZ?: number; shadowAt?: number };
 export const streetSet = (g: CanvasRenderingContext2D, W: number, H: number, o: StreetOpt = {}) => {
   const L = o.light ?? "day", t = o.t ?? 0, pal = PAL[L];
   const c: Cam = { x: o.camX ?? 0, y: o.camY ?? 26, z: o.camZ ?? -6, pitch: o.pitch ?? 0.17, yaw: o.yaw ?? 0, f: (o.zoom ?? 1) * W * 0.95, cx: W / 2, cy: H * 0.44 };
@@ -147,6 +183,7 @@ export const streetSet = (g: CanvasRenderingContext2D, W: number, H: number, o: 
   sky(g, W, hy + 40, hy, L, t);
   o.behindWall?.(g, c);
   wall(g, c, L, zW, 64);
+  if (o.gate !== undefined && o.gate >= 0) gateBreach(g, c, L, zW, o.gate, t, o.throughGate);
   // ground under everything
   { const gr0 = g.createLinearGradient(0, hy, 0, H); gr0.addColorStop(0, mixc(pal.road, pal.haze, 0.6)); gr0.addColorStop(1, pal.road); g.fillStyle = gr0; g.fillRect(0, hy, W, H - hy); }
   const z0g = Math.max(2, c.z + 1.2); const gp = poly(g, c, [[-2000, 0, z0g], [2000, 0, z0g], [2000, 0, zW], [-2000, 0, zW]]); if (gp) { g.fillStyle = mixc(pal.roofD, pal.haze, 0.5); g.fill(); }
