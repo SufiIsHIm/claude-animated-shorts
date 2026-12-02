@@ -138,13 +138,14 @@ const house = (g: CanvasRenderingContext2D, c: Cam, L: Light, H: House, detail: 
 };
 
 // ------------------------------------------------------------------ the street set
-export type StreetOpt = { light?: Light; t?: number; camX?: number; camY?: number; camZ?: number; pitch?: number; yaw?: number; zoom?: number; wallZ?: number; shadowAt?: number };
+export type StreetOpt = { behindWall?: (g: CanvasRenderingContext2D, c: Cam) => void; light?: Light; t?: number; camX?: number; camY?: number; camZ?: number; pitch?: number; yaw?: number; zoom?: number; wallZ?: number; shadowAt?: number };
 export const streetSet = (g: CanvasRenderingContext2D, W: number, H: number, o: StreetOpt = {}) => {
   const L = o.light ?? "day", t = o.t ?? 0, pal = PAL[L];
   const c: Cam = { x: o.camX ?? 0, y: o.camY ?? 26, z: o.camZ ?? -6, pitch: o.pitch ?? 0.17, yaw: o.yaw ?? 0, f: (o.zoom ?? 1) * W * 0.95, cx: W / 2, cy: H * 0.44 };
   const zW = o.wallZ ?? 520;
   const hz = proj(c, [0, 0, 6000]); const hy = hz ? hz[1] : H * 0.4;
   sky(g, W, hy + 40, hy, L, t);
+  o.behindWall?.(g, c);
   wall(g, c, L, zW, 64);
   // ground under everything
   { const gr0 = g.createLinearGradient(0, hy, 0, H); gr0.addColorStop(0, mixc(pal.road, pal.haze, 0.6)); gr0.addColorStop(1, pal.road); g.fillStyle = gr0; g.fillRect(0, hy, W, H - hy); }
